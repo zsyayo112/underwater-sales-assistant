@@ -62,7 +62,7 @@ export const Fact = z.object({
   subject: z.string(),
   statement: z.string(),
   status: FactStatus,
-  /** true 表示不能做的事，例如"不写检测结论"。起草时每次都带，不受条数限制 */
+  /** true 表示不能做的，或者必须照做的，例如"不写检测结论""写明是样例"。起草时每次都带，不受条数限制 */
   rule: z.boolean(),
   /** 谁说的；听不出是谁就是 null，这种不能当有效结论 */
   who: z.string().nullable(),
@@ -127,7 +127,7 @@ export const Draft = z.object({
   projectId: z.string(),
   /** 给谁看。检查时按这个人能看什么来查 */
   to: z.string(),
-  /** 经谁转交，例如样例页是给袁工看的，先发给贺旭；直接发就是 null */
+  /** 经谁转交，例如样例页是给袁工看的，先发给贺旭；直接发就是 null。转交的人也看得到，所以内容两个人都要能看 */
   via: z.string().nullable(),
   kind: z.enum(["消息", "一页资料"]),
   title: z.string(),
@@ -214,7 +214,7 @@ export const RunLog = z.object({
   step: RunStep.nullable(),
   text: z.string(),
   model: z.string().nullable(),
-  /** 第几次才成功；1 表示一次就成 */
+  /** 试了几次。1 表示一次就成；最后没成的，也记着试过几次 */
   tries: z.number().int(),
   /** 主模型不行，换了备用模型 */
   usedFallback: z.boolean(),
