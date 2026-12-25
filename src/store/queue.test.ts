@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -74,6 +75,25 @@ function setup(options: Partial<QueueOptions> = {}) {
 }
 
 const twice = (names: string[]) => names.filter((name, i) => names.indexOf(name) !== i);
+
+describe("预先跑好的小块", () => {
+  test("示例材料不用再做，谁都能用；没预先跑过的照常做", async () => {
+    const folder = tempFolder();
+    cleanups.push(folder.remove);
+    const file = folder.file("pieces.json");
+    writeFileSync(file, JSON.stringify({ "读 块0": { facts: ["预先跑好的"] } }));
+    const t = setup({ preparedFile: file });
+    t.start();
+    for (const visitor of ["甲", "乙"]) {
+      t.store.openVisitor(visitor);
+      t.addBlocks(visitor, 2);
+      await t.reach(visitor, t.add(visitor).run.id, "完成");
+      expect(t.got.get(`${visitor} bridge`)).toContainEqual({ facts: ["预先跑好的"] });
+      expect(t.made).toContain(`${visitor} 块1`);
+      expect(t.made).not.toContain(`${visitor} 块0`);
+    }
+  });
+});
 
 describe("停止和接着跑", () => {
   test("200 小块做到一半停止：不再开始新的，在途的存好；接着跑只做剩下的", async () => {

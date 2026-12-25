@@ -17,6 +17,8 @@ export interface QueueOptions extends Limits {
   heartbeatMs: number;
   /** 多久没报到就算没人管，别的进程可以接手 */
   staleMs: number;
+  /** 示例材料预先跑好的小块，由 scripts/prerun.ts 生成 */
+  preparedFile: string;
 }
 
 const usual = (): QueueOptions => ({
@@ -25,6 +27,7 @@ const usual = (): QueueOptions => ({
   maxWaiting: 200,
   heartbeatMs: 1_000,
   staleMs: 15_000,
+  preparedFile: "data/prerun/scene-b.pieces.json",
 });
 
 interface JobRow {
@@ -59,7 +62,7 @@ export function openQueue(path: string, options: Partial<QueueOptions> = {}): Qu
   const items = openItems(db);
   const me = randomUUID(); // 不用进程号：在容器里每次都可能是 1
   const running = new Map<string, Running>();
-  const pieces = openPieces(db, me, opts, opts.heartbeatMs, stillOn);
+  const pieces = openPieces(db, me, opts, opts.heartbeatMs, opts.preparedFile, stillOn);
   /** 没开始干活，或者正在收尾时是 null */
   let work: Work | null = null;
   let lastTick = 0;

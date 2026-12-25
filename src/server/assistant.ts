@@ -1,6 +1,7 @@
 // 后端共用的几样东西：资料库、排队、模型闸口。一个进程只开一份。
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fakeGate } from "../agent/fake";
 import { openGate } from "../agent/model";
 import type { ModelGate, Queue, Store } from "../shared/contracts";
 import { openStore } from "../store/db";
@@ -26,9 +27,10 @@ export function assistant(): Assistant {
 
 function open(file: string): Assistant {
   const networkDisk = process.env.BACKUP_DIR;
+  const pretend = process.env.FAKE_MODEL === "1"; // 本地试页面用：按很粗的规则回答，不连网、不花钱
   if (networkDisk && restore(file, networkDisk)) console.log("数据库从网络盘拷回来了");
   return {
-    store: openStore(file), queue: openQueue(file), gate: openGate(), product: readFileSync("data/product.txt", "utf8"),
+    store: openStore(file), queue: openQueue(file), gate: pretend ? fakeGate({ latency: 400 }) : openGate(), product: readFileSync("data/product.txt", "utf8"),
     copies: networkDisk ? keepCopies(file, networkDisk) : undefined,
   };
 }

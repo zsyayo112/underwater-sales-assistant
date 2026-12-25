@@ -1,5 +1,6 @@
 // 一小块一小块地做，每块只做一次。
 // key 由内容算出来，做完就存：停止、断电、去掉再恢复，再来时直接用存好的。
+import { existsSync, readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { StoppedError } from "../shared/contracts";
@@ -53,8 +54,16 @@ interface Waiting {
   wake(): void;
 }
 
+/** 示例材料预先跑好的小块，谁都能用：第一次点"重新整理"，没变过的材料就不用再问模型 */
+function readPrepared(file: string): Map<string, string> {
+  if (!existsSync(file)) return new Map();
+  const all = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  return new Map(Object.entries(all).map(([key, result]) => [key, JSON.stringify(result)]));
+}
+
 /** me 是这个进程的名字；stillOn 告诉我们这次整理还要不要往下做 */
-export function openPieces(db: DatabaseSync, me: string, limits: Limits, checkEveryMs: number, stillOn: (run: Run) => boolean) {
+export function openPieces(db: DatabaseSync, me: string, limits: Limits, checkEveryMs: number, preparedFile: string, stillOn: (run: Run) => boolean) {
+  const prepared = readPrepared(preparedFile);
   const look = db.prepare(`
     select result, owner <> $me and owner in (select worker from alive) as elsewhere
     from piece where visitor = $visitor and key = $key`);
@@ -104,6 +113,8 @@ export function openPieces(db: DatabaseSync, me: string, limits: Limits, checkEv
     const id = JSON.stringify([run.visitor, key]);
     for (;;) {
       if (!stillOn(run)) throw new StoppedError("整理停了");
+      const ready = prepared.get(key);
+      if (ready !== undefined) return JSON.parse(ready) as T;
       const piece = look.get({ visitor: run.visitor, key, me }) as { result: string | null; elsewhere: number | null } | undefined;
       if (piece?.result) return JSON.parse(piece.result) as T; // 第一次也用存下来的那份，免得和接着跑时拿到的不一样
       const same = doing.get(id);
