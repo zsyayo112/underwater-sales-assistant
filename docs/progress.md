@@ -21,7 +21,7 @@
 ## 等用户
 
 - 看一遍 `docs/answers.md`，哪条不对说编号。
-- 看一眼网页截图，哪里要改说一声。
+- 网页截图 12/26 05:40 看过，要求"避免不必要的辅助标签与说明"。已交给网页 agent 删，改完再看一遍。
 - 同意第一次上传代码。仓库已经建好：https://github.com/zsyayo112/underwater-sales-assistant
 
 ## 已经试通
