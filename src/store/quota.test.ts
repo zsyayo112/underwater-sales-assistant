@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { openStore } from "./db";
+import { beijing } from "./time";
+
+const at = (time: string) => vi.setSystemTime(Date.parse(time));
+const open = () => openStore(":memory:");
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  at("2026-12-25T23:40:00+08:00");
+  vi.stubEnv("RUNS_PER_HOUR", "3");
+  vi.stubEnv("ASKS_PER_HOUR", "2");
+  vi.stubEnv("RUNS_PER_DAY", "5");
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+test("写出来的时间是北京时间，不受电脑时区影响", () => {
+  expect(beijing(Date.parse("2026-12-25T16:05:09Z"))).toBe("2026-12-26T00:05:09+08:00");
+  expect(beijing()).toBe("2026-12-25T23:40:00+08:00");
+});
+
+test("每人每小时：到了上限就说清楚还要等多久，到整点重新算", () => {
+  const store = open();
+  expect([1, 2, 3].map(() => store.takeQuota("甲", "整理"))).toEqual([2, 1, 0].map(left => ({ ok: true, left, message: null })));
+  expect(store.takeQuota("甲", "整理")).toEqual({ ok: false, left: 0, message: "这个小时已经整理了 3 次，20 分钟以后可以再来。" });
+  at("2026-12-25T23:59:59+08:00");
+  expect(store.takeQuota("甲", "整理").ok).toBe(false);
+  at("2026-12-26T00:00:00+08:00");
+  expect(store.takeQuota("甲", "整理")).toMatchObject({ ok: true, left: 2 });
+});
+
+test("只看不扣：看几次都不少，扣完了也看得出来", () => {
+  const store = open();
+  for (let i = 0; i < 5; i++) expect(store.takeQuota("甲", "整理", 0)).toEqual({ ok: true, left: 3, message: null });
+  expect(store.takeQuota("甲", "整理", 1).left).toBe(2);
+  expect(store.takeQuota("甲", "整理", 0).left).toBe(2);
+  for (let i = 0; i < 2; i++) store.takeQuota("甲", "整理");
+  expect(store.takeQuota("甲", "整理", 0)).toEqual({ ok: false, left: 0, message: "这个小时已经整理了 3 次，20 分钟以后可以再来。" });
+  expect(store.takeQuota("乙", "整理", 0).left).toBe(2); // 全站今天只剩 2 次
+});
+
+test("整理和提问分开算，每个人也分开算", () => {
+  const store = open();
+  for (let i = 0; i < 3; i++) store.takeQuota("甲", "整理");
+  expect(store.takeQuota("甲", "提问")).toMatchObject({ ok: true, left: 1 });
+  expect(store.takeQuota("甲", "提问")).toMatchObject({ ok: true, left: 0 });
+  expect(store.takeQuota("甲", "提问")).toMatchObject({ ok: false, message: expect.stringContaining("提问了 2 次") });
+  expect(store.takeQuota("乙", "整理")).toMatchObject({ ok: true, left: 1 }); // 全站今天只剩 2 次
+});
+
+test("全站每天：按北京时间零点重新算，不是这台电脑的零点", () => {
+  const store = open();
+  at("2026-12-25T17:59:00+08:00"); // 夏威夷 12-24 23:59
+  expect(["甲", "乙", "丙", "丁", "戊"].map(visitor => store.takeQuota(visitor, "整理").ok)).toEqual([true, true, true, true, true]);
+  expect(store.takeQuota("己", "整理")).toMatchObject({ ok: false, left: 0, message: expect.stringContaining("明天") });
+  expect(store.takeQuota("己", "提问").ok).toBe(true); // 提问不受这个影响
+  at("2026-12-25T18:01:00+08:00"); // 夏威夷已经是第二天，北京还是 25 日
+  expect(store.takeQuota("己", "整理").ok).toBe(false);
+  at("2026-12-26T00:00:00+08:00");
+  expect(store.takeQuota("己", "整理").ok).toBe(true);
+});
+
+test("清空自己的数据，不会把次数也清掉", () => {
+  const store = open();
+  store.openVisitor("甲");
+  for (let i = 0; i < 3; i++) store.takeQuota("甲", "整理");
+  store.resetVisitor("甲");
+  expect(store.takeQuota("甲", "整理").ok).toBe(false);
+});
+
+test("没填环境变量用默认的数；填 0 就是一次都不让用", () => {
+  const store = open();
+  for (const name of ["RUNS_PER_HOUR", "ASKS_PER_HOUR", "RUNS_PER_DAY"]) vi.stubEnv(name, "");
+  expect([store.takeQuota("甲", "整理").left, store.takeQuota("甲", "提问").left]).toEqual([9, 59]);
+  vi.stubEnv("RUNS_PER_DAY", "0");
+  expect(store.takeQuota("甲", "整理").ok).toBe(false);
+});
