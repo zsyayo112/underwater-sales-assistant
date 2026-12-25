@@ -18,12 +18,15 @@ interface Label {
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const labelOf = (copy: string) => `${copy}.json`;
 
+/** 都是运行时才有的文件。不加这句注释，打包工具会以为整个项目都要带上 */
+const inside = (dir: string, name: string) => join(/* turbopackIgnore: true */ dir, name);
+
 /** 完整的那几份，新的在前。没拷完整的，内容和标签对不上，不算 */
 function goodCopies(dir: string): (Label & { bytes: Buffer })[] {
   return COPIES.flatMap(copy => {
     try {
-      const label = JSON.parse(readFileSync(join(dir, labelOf(copy)), "utf8")) as Label;
-      const bytes = readFileSync(join(dir, copy));
+      const label = JSON.parse(readFileSync(inside(dir, labelOf(copy)), "utf8")) as Label;
+      const bytes = readFileSync(inside(dir, copy));
       return hash(bytes) === label.sha256 ? [{ ...label, bytes }] : [];
     } catch {
       return [];
@@ -33,7 +36,7 @@ function goodCopies(dir: string): (Label & { bytes: Buffer })[] {
 
 /** 启动时调。机器自己的盘上已经有了，就用自己的。返回有没有拷回来 */
 export function restore(file: string, dir: string): boolean {
-  const [newest] = existsSync(file) ? [] : goodCopies(dir);
+  const [newest] = existsSync(/* turbopackIgnore: true */ file) ? [] : goodCopies(dir);
   if (!newest) return false;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, newest.bytes);
@@ -68,8 +71,8 @@ export function keepCopies(file: string, dir: string, everyMs = 20_000): Copies 
     const bytes = await readFile(mine);
     const name = COPIES[(n + 1) % COPIES.length]!;
     await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, name), bytes);
-    await writeFile(join(dir, labelOf(name)), JSON.stringify({ n: n + 1, sha256: hash(bytes) } satisfies Label));
+    await writeFile(inside(dir, name), bytes);
+    await writeFile(inside(dir, labelOf(name)), JSON.stringify({ n: n + 1, sha256: hash(bytes) } satisfies Label));
     n += 1;
   }
 

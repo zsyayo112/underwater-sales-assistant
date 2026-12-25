@@ -15,4 +15,4 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=7860 HOSTNAME=0.0.0.0 NEXT_MANUAL_SIG_HANDLE=true DATA_DIR=/app/.data BACKUP_DIR=/mnt/workspace
 COPY --from=build /app/.next/standalone ./
 EXPOSE 7860
-CMD ["node", "server.js"]
+CMD ["node", "--disable-warning=ExperimentalWarning", "server.js"]
