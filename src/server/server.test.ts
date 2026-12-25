@@ -1,0 +1,235 @@
+// 从接口进、从接口看：访客分不分得开、出错时说不说人话、连点会不会多跑。
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { PATCH as editMaterial } from "@/app/api/materials/[id]/route";
+import { POST as addMaterial } from "@/app/api/materials/route";
+import { POST as addProject } from "@/app/api/projects/route";
+import { POST as reset } from "@/app/api/reset/route";
+import { GET as getRun, POST as actOnRun } from "@/app/api/runs/[id]/route";
+import { POST as startRun } from "@/app/api/runs/route";
+import { PATCH as editSettings } from "@/app/api/settings/route";
+import { GET as getState } from "@/app/api/state/route";
+import { PATCH as editTodo } from "@/app/api/todos/[id]/route";
+import { PageState } from "../shared/api";
+import type { ModelGate } from "../shared/contracts";
+import { openStore } from "../store/db";
+import { openQueue } from "../store/queue";
+import { fact, result, tempFolder, todo } from "../store/testing";
+import { useAssistant } from "./assistant";
+import { connect } from "./state";
+
+const HOME = "http://localhost:3000";
+type Handler = (request: NextRequest, context: { params: Promise<any> }) => Promise<Response>;
+interface Options { method?: string; body?: unknown; id?: string; headers?: Record<string, string>; query?: string }
+
+/** 一个浏览器：记住 cookie，带着它再来 */
+function browser() {
+  let cookie = "";
+  return async (handler: Handler, { method = "GET", body, id = "", headers = {}, query = "" }: Options = {}) => {
+    const request = new NextRequest(`${HOME}/api${query}`, {
+      method, headers: { ...(cookie && { cookie }), ...headers }, body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+    });
+    const response = await handler(request, { params: Promise.resolve({ id }) });
+    const set = response.headers.get("set-cookie") ?? "";
+    cookie = set.split(";")[0]!;
+    return { status: response.status, data: await response.json() as any, set };
+  };
+}
+
+const note = { projectId: "bridge", kind: "note", title: "便签", time: null, by: "林可", text: "南渡也一起拍" };
+const post = (body: unknown, more: Options = {}): Options => ({ method: "POST", body, ...more });
+const patch = (id: string, body: unknown): Options => ({ method: "PATCH", id, body });
+
+let store: ReturnType<typeof openStore>;
+let queue: ReturnType<typeof openQueue>;
+let clean: () => void;
+
+beforeEach(() => {
+  const folder = tempFolder();
+  store = openStore(folder.file("test.db"));
+  queue = openQueue(folder.file("test.db"), { maxWaiting: 3 });
+  useAssistant({ store, queue, gate: {} as ModelGate, product: "标准包包括主机" });
+  clean = () => { store.close(); queue.close(); folder.remove(); };
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  clean();
+});
+
+describe("打开页面", () => {
+  test("第一次来就有示例材料，格式和约定的一样；再来还是同一个人", async () => {
+    const lin = browser();
+    const first = await lin(getState);
+    expect(PageState.parse(first.data)).toMatchObject({ projectId: "bridge", nowIsSet: true, product: "标准包包括主机", run: null });
+    expect(first.data.materials.length).toBeGreaterThanOrEqual(5);
+    await lin(addMaterial, post(note));
+    expect((await lin(getState)).data.materials).toHaveLength(first.data.materials.length + 1);
+  });
+
+  test("cookie：网页脚本读不到；本地用普通的，线上用能嵌在别的网站里的", async () => {
+    const { set } = await browser()(getState);
+    expect(set).toMatch(/HttpOnly/i);
+    expect(set).toMatch(/SameSite=lax/i);
+    expect(set).not.toMatch(/Secure/i);
+    const online = (await browser()(getState, { headers: { "x-forwarded-proto": "https" } })).set;
+    expect(online).toMatch(/SameSite=none/i);
+    expect(online).toMatch(/Secure/i);
+    expect(online).toMatch(/Partitioned/i);
+  });
+
+  test("别人加的材料、编号，我都看不到也改不了", async () => {
+    const [lin, other] = [browser(), browser()];
+    const mine = (await lin(addMaterial, post(note))).data;
+    expect((await other(getState)).data.materials.map((m: { id: string }) => m.id)).not.toContain(mine.id);
+    expect(await other(editMaterial, patch(mine.id, { version: 1, patch: { text: "改别人的" } }))).toMatchObject({ status: 404, data: { code: "not_found" } });
+  });
+
+  test("别的项目的材料：被这个项目引用了原话的才显示", async () => {
+    const lin = browser();
+    const wharf = (await lin(addProject, post({ name: "码头", code: null }))).data;
+    const [quoted, unrelated, unsorted] = await Promise.all([wharf.id, wharf.id, null].map(async (projectId, i) => (await lin(addMaterial, post({ ...note, projectId, text: `第 ${i} 份` }))).data));
+    const visitor = (await lin(getState)).set.match(/visitor=([^;]+)/)![1]!;
+    store.saveResult(visitor, "bridge", "r1", result({ facts: [fact("f1", "第 0 份", { quotes: [{ materialId: quoted.id, text: "第 0 份" }] })] }));
+    const ids = (await lin(getState)).data.materials.map((m: { id: string }) => m.id);
+    expect(ids).toContain(quoted.id);
+    expect(ids).toContain(unsorted.id);
+    expect(ids).not.toContain(unrelated.id);
+    expect((await lin(getState, { query: `?project=${wharf.id}` })).data.projectId).toBe(wharf.id);
+  });
+
+  test("拨时间、清空，都马上生效", async () => {
+    const lin = browser();
+    await lin(getState);
+    const now = "2026-12-21T16:00:00+08:00";
+    expect((await lin(editSettings, patch("", { now }))).data).toEqual({ now, nowIsSet: true, pretendPrimaryDown: false });
+    expect((await lin(editSettings, patch("", { now: "明天" }))).status).toBe(400);
+    await lin(addMaterial, post(note));
+    await lin(reset, { method: "POST" });
+    const { data } = await lin(getState);
+    expect(data.now).toBe("2026-12-18T14:10:00+08:00");
+    expect(data.materials.every((m: { origin: string }) => m.origin === "given")).toBe(true);
+  });
+});
+
+describe("改材料", () => {
+  test("两个页面同时改：后保存的收到 409 和现在的内容", async () => {
+    const lin = browser();
+    const { id } = (await lin(addMaterial, post(note))).data;
+    expect((await lin(editMaterial, patch(id, { version: 1, patch: { text: "先改的" } }))).data).toMatchObject({ text: "先改的", version: 2 });
+    expect(await lin(editMaterial, patch(id, { version: 1, patch: { text: "后改的" } }))).toMatchObject({ status: 409, data: { code: "conflict", current: { text: "先改的", version: 2 } } });
+  });
+
+  test("去掉、恢复，也能和别的改动一起", async () => {
+    const lin = browser();
+    const { id } = (await lin(addMaterial, post(note))).data;
+    expect((await lin(editMaterial, patch(id, { version: 1, patch: { removed: true } }))).data.removed).toBe(true);
+    expect((await lin(editMaterial, patch(id, { version: 1, patch: { removed: false, title: "新标题" } }))).data).toMatchObject({ removed: false, title: "新标题", version: 2 });
+  });
+
+  test.each([
+    ["空的", { ...note, text: "   " }, /没填或者填得不对/],
+    ["太长", { ...note, text: "字".repeat(60_001) }, /太长/],
+    ["别的项目编号", { ...note, projectId: "没有这个" }, /找不到这个项目/],
+    ["不是 JSON", "{坏的", /没传完整/],
+  ])("%s：不收，说清楚原因，不露技术细节", async (_, body, why) => {
+    const { status, data } = await browser()(addMaterial, post(body));
+    expect(status).toBeGreaterThanOrEqual(400);
+    expect(status).toBeLessThan(500);
+    expect(data.message).toMatch(why);
+  });
+
+  test("超过 10 MB：边收边数，不等收完就拒绝", async () => {
+    const { status, data } = await browser()(addMaterial, post("字".repeat(4_000_000)));
+    expect([status, data.message]).toEqual([400, "太大了，一次最多 10 MB。"]);
+  });
+
+  test("别的网站的页面发来的，不收", async () => {
+    const lin = browser();
+    await lin(getState);
+    expect((await lin(reset, { method: "POST", headers: { "sec-fetch-site": "cross-site" } })).status).toBe(400);
+    expect((await lin(reset, { method: "POST", headers: { "sec-fetch-site": "same-origin" } })).status).toBe(200);
+  });
+
+  test("程序自己出错：只说一句人话，细节留在服务器", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(store, "addMaterial").mockImplementation(() => { throw new Error("SQLITE_BUSY at C:/secret/path"); });
+    const { status, data } = await browser()(addMaterial, post(note));
+    expect([status, data]).toEqual([500, { code: "server", message: "服务器出了点问题，过一会儿再试。" }]);
+    expect(log).toHaveBeenCalled();
+  });
+});
+
+describe("重新整理", () => {
+  const start = (lin: ReturnType<typeof browser>) => lin(startRun, post({ projectId: "bridge" }));
+
+  test("连点 10 次只有 1 个任务，也只算 1 次", async () => {
+    vi.stubEnv("RUNS_PER_HOUR", "2");
+    const lin = browser();
+    await lin(getState);
+    const clicks = await Promise.all(Array.from({ length: 10 }, () => start(lin)));
+    expect(new Set(clicks.map(click => click.data.run.id)).size).toBe(1);
+    await lin(addMaterial, post(note));
+    expect((await start(lin)).data.reused).toBe(false); // 第 2 次还有
+    await lin(addMaterial, post(note));
+    expect((await start(lin)).data.reused).toBe(true); // 用完了，但正在排队的那次还能看
+  });
+
+  test("次数用完，又没有在跑的：说明什么时候可以再来", async () => {
+    vi.stubEnv("RUNS_PER_HOUR", "0");
+    const lin = browser();
+    await lin(getState);
+    expect(await start(lin)).toMatchObject({ status: 429, data: { code: "too_many", message: expect.stringContaining("分钟以后") } });
+  });
+
+  test("人太多排不进去：不扣次数", async () => {
+    vi.stubEnv("RUNS_PER_HOUR", "1");
+    for (let i = 0; i < 3; i++) await start(browser());
+    const late = browser();
+    await late(getState);
+    expect(await start(late)).toMatchObject({ status: 429, data: { message: expect.stringContaining("人太多") } });
+    const visitor = (await late(getState)).set.match(/visitor=([^;]+)/)![1]!;
+    expect(store.takeQuota(visitor, "整理", 0).left).toBe(1);
+  });
+
+  test("停止、接着跑；别人的任务动不了", async () => {
+    const lin = browser();
+    await lin(getState);
+    const { id } = (await start(lin)).data.run;
+    expect((await lin(actOnRun, post({ action: "stop" }, { id }))).data.state).toBe("停了");
+    expect((await lin(actOnRun, post({ action: "resume" }, { id }))).data.state).toBe("排队");
+    expect((await lin(getRun, { id })).data.id).toBe(id);
+    for (const attempt of [browser()(getRun, { id }), browser()(actOnRun, post({ action: "stop" }, { id }))]) expect((await attempt).status).toBe(404);
+  });
+
+  test("新建的空项目不能整理，先请她加材料", async () => {
+    const lin = browser();
+    await lin(getState);
+    const { id } = (await lin(addProject, post({ name: "码头", code: null }))).data;
+    expect(await lin(startRun, post({ projectId: id }))).toMatchObject({ status: 400, data: { message: expect.stringContaining("先加一份") } });
+  });
+});
+
+describe("待办接不接得上", () => {
+  const ask = todo("t1", "问闫姐怎么报", { key: "价格|问|闫姐" });
+  const quote = todo("t2", "报价给贺旭", { key: "价格|报|贺旭", state: "在等", waitingFor: "闫姐", after: ["价格|问|闫姐"] });
+
+  test("前一条去掉，后一条写明缺什么；恢复以后提示消失", async () => {
+    expect(connect([{ ...ask, removed: true }, quote])[1]!.missing).toBe("缺“问闫姐怎么报”的结果，那一条去掉了。");
+    expect(connect([ask, quote])[1]!.missing).toBeNull();
+  });
+
+  test("前一条已经做完再去掉，或者她自己补上改成要做，都不提示", () => {
+    expect(connect([{ ...ask, removed: true, state: "已解决" }, quote])[1]!.missing).toBeNull();
+    expect(connect([{ ...ask, removed: true }, { ...quote, state: "要做" }])[1]!.missing).toBeNull();
+  });
+
+  test("从接口去掉，页面马上看得到", async () => {
+    const lin = browser();
+    const visitor = (await lin(getState)).set.match(/visitor=([^;]+)/)![1]!;
+    store.saveResult(visitor, "bridge", "r1", result({ todos: [ask, quote] }));
+    await lin(editTodo, patch("t1", { removed: true }));
+    expect((await lin(getState)).data.todos.find((t: { id: string }) => t.id === "t2").missing).toContain("问闫姐怎么报");
+    await lin(editTodo, patch("t1", { removed: false }));
+    expect((await lin(getState)).data.todos.find((t: { id: string }) => t.id === "t2").missing).toBeNull();
+  });
+});

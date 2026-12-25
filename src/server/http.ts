@@ -1,0 +1,87 @@
+// 每个接口都从 route() 过：认出访客、检查内容、把错误写成人能看懂的话。
+import { randomUUID } from "node:crypto";
+import { type NextRequest, NextResponse } from "next/server";
+import type { z } from "zod";
+import { assistant } from "./assistant";
+import { explain, Refusal } from "./errors";
+
+const COOKIE = "visitor";
+const KEEP_SECONDS = 7 * 24 * 3600;
+const MAX_BYTES = 10 * 1024 * 1024;
+
+export interface Call<P> {
+  visitor: string;
+  params: P;
+  request: NextRequest;
+  /** 读请求内容，并按格式检查 */
+  body<T>(schema: z.ZodType<T>): Promise<T>;
+  /** 读上传的文件 */
+  form(): Promise<FormData>;
+}
+
+export function route<P = object>(handle: (call: Call<P>) => unknown) {
+  return async (request: NextRequest, context: { params: Promise<P> }): Promise<NextResponse> => {
+    const known = request.cookies.get(COOKIE)?.value;
+    const visitor = known && /^[0-9a-f-]{36}$/.test(known) ? known : randomUUID();
+    const response = await answer(request, async () => {
+      refuseOtherSites(request);
+      assistant().store.openVisitor(visitor);
+      return handle({
+        visitor, request,
+        params: await context.params,
+        body: async schema => check(schema, await readBytes(request)),
+        form: async () => new Response(await readBytes(request), { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData(),
+      });
+    });
+    remember(response, visitor, request);
+    return response;
+  };
+}
+
+async function answer(request: NextRequest, work: () => Promise<unknown>): Promise<NextResponse> {
+  try {
+    return NextResponse.json((await work()) ?? {});
+  } catch (error) {
+    const { status, body } = explain(error);
+    return NextResponse.json(body, { status });
+  }
+}
+
+/** 线上可能嵌在别的网站里显示，那种情况下浏览器只肯存下面这种 cookie；本地没有 https，用普通的 */
+function remember(response: NextResponse, visitor: string, request: NextRequest): void {
+  const https = (request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol).startsWith("https");
+  response.cookies.set(COOKIE, visitor, {
+    httpOnly: true, path: "/", maxAge: KEEP_SECONDS, secure: https, sameSite: https ? "none" : "lax", partitioned: https,
+  });
+}
+
+/** 别的网站的页面不能替访客改东西 */
+function refuseOtherSites(request: NextRequest): void {
+  const from = request.headers.get("sec-fetch-site");
+  if (request.method !== "GET" && from && from !== "same-origin") throw new Refusal("bad_input", "这个操作不是从助手的页面发出来的。");
+}
+
+/** 边收边数，超了就不收，免得有人传一个很大的文件把内存占满 */
+async function readBytes(request: Request): Promise<Buffer<ArrayBuffer>> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    size += part.length;
+    if (size > MAX_BYTES) throw new Refusal("bad_input", "太大了，一次最多 10 MB。");
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
+}
+
+function check<T>(schema: z.ZodType<T>, bytes: Buffer): T {
+  let input: unknown;
+  try {
+    input = JSON.parse(bytes.toString("utf8"));
+  } catch {
+    throw new Refusal("bad_input", "内容没传完整，再试一次。");
+  }
+  const result = schema.safeParse(input);
+  if (result.success) return result.data;
+  const tooLong = result.error.issues.some(issue => issue.code === "too_big");
+  throw new Refusal("bad_input", tooLong ? "内容太长了，分成几份再试。" : "有一项没填或者填得不对，看一下再试。");
+}
