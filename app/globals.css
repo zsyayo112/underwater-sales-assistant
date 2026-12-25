@@ -1,1 +1,159 @@
 @import "tailwindcss";
+
+/* 颜色只有一套名字，深色时换值。wash 是页面底色，paper 是要读的内容，main 是唯一的主色；
+   soon 表示快到期、还没定，late 表示过期、不能用。状态色旁边一定有文字。 */
+:root {
+  color-scheme: light dark;
+  --wash: #f0f4f4;
+  --paper: #ffffff;
+  --ink: #15211f;
+  --soft: #54625f;
+  --line: #d6dedd;
+  --main: #0a5a68;
+  --main-soft: #dcebed;
+  --on-main: #ffffff;
+  --soon: #874800;
+  --soon-soft: #fbecd0;
+  --late: #a5261c;
+  --late-soft: #fae5e2;
+  --mark: #ffe28a;
+  /* 屏幕比 90rem 还宽时，左右各多出来的那一块 */
+  --side: max(0px, (100vw - 90rem) / 2);
+  /* 嵌在别的网站里时要让开的：右边缘的小标签、最下面被工具栏盖住的一截。见 components/frame.ts */
+  --edge: 0px;
+  --covered: 0px;
+  --right: max(var(--side), var(--edge));
+}
+[data-framed] { --edge: 2.75rem; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wash: #0e1514;
+    --paper: #17201f;
+    --ink: #e5ecea;
+    --soft: #9fadaa;
+    --line: #2b3836;
+    --main: #7fcbd6;
+    --main-soft: #17353b;
+    --on-main: #06262c;
+    --soon: #f1b863;
+    --soon-soft: #38290f;
+    --late: #f49c92;
+    --late-soft: #41201c;
+    --mark: #67520f;
+  }
+}
+
+@custom-variant framed (&:where([data-framed] *));
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", MiSans, "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --color-wash: var(--wash);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-main: var(--main);
+  --color-main-soft: var(--main-soft);
+  --color-on-main: var(--on-main);
+  --color-soon: var(--soon);
+  --color-soon-soft: var(--soon-soft);
+  --color-late: var(--late);
+  --color-late-soft: var(--late-soft);
+  --color-mark: var(--mark);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1rem;
+  --text-base--line-height: 1.65;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.45;
+  --animate-from-right: from-right 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  --animate-from-below: from-below 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes from-right {
+  from { transform: translateX(2.5rem); opacity: 0; }
+}
+@keyframes from-below {
+  from { transform: translateY(100%); }
+}
+
+@layer base {
+  html {
+    background: var(--wash);
+    scroll-behavior: smooth;
+    /* 手机上面板打开时，后面的页面不跟着滚 */
+    &:has(dialog:modal) { overflow: hidden; }
+  }
+  body {
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.65;
+    /* 中文和数字之间留一点空，不支持的浏览器会忽略 */
+    text-autospace: normal;
+    overflow-wrap: anywhere;
+  }
+  /* 避免最后一行只剩一个字 */
+  h2, h3 { text-wrap: balance; }
+  h1, h4, p, li, dd { text-wrap: pretty; }
+  button, select, summary, [role="button"] { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--main); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--main-soft); }
+  ::placeholder { color: var(--soft); opacity: 1; }
+}
+
+/* 左右两栏的留白。底色一直铺到屏幕边上，字留在中间，屏幕再宽也不用来回转头看 */
+@utility left-x {
+  padding-inline: 1.25rem;
+  @variant lg { padding-inline: calc(3rem + var(--side)) 3rem; }
+}
+@utility right-x {
+  padding-inline: 1.25rem;
+  @variant lg { padding-inline: 2rem calc(2rem + var(--right)); }
+}
+
+/* 每一栏都是左边写"什么时候、哪件事"，右边写内容，从上到下对成一条线。手机上变成一上一下 */
+@utility ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  @variant lg {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+}
+
+/* 右边正在显示这件事的消息时，这一行变成白的，和右边连成一张纸 */
+@utility joined {
+  @variant lg {
+    position: relative;
+    isolation: isolate;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0 calc(-3rem - 1px) 0 calc(-0.75rem - var(--side));
+      background: var(--paper);
+      border-block: 1px solid var(--line);
+    }
+    & + li { border-color: transparent; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 打印只出那一页资料。页边距写在内容里，浏览器就不会在页眉页脚印上网址和网页标题 */
+@page { size: A4 landscape; margin: 0; }
+@media print {
+  :root {
+    color-scheme: light;
+    --paper: #fff; --wash: #fff; --ink: #000; --soft: #333; --line: #666;
+  }
+}

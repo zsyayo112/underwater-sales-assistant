@@ -129,6 +129,8 @@ export const Draft = z.object({
   to: z.string(),
   /** 经谁转交，例如样例页是给袁工看的，先发给贺旭；直接发就是 null。转交的人也看得到，所以内容两个人都要能看 */
   via: z.string().nullable(),
+  /** 和哪条消息一起发，写那条消息的 id，例如样例页和给贺旭的那条一起发。单独发的不写 */
+  sendWith: z.string().optional(),
   kind: z.enum(["消息", "一页资料"]),
   title: z.string(),
   body: z.string(),

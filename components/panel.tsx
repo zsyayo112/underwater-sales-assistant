@@ -1,0 +1,88 @@
+"use client";
+// 滑出来的那一块：电脑上从右边盖住消息那一栏，左边照样能点；手机上从下面升起
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { PageState } from "@/src/shared/api";
+import { type PanelView, useApp } from "./app-context";
+import { Ask } from "./ask";
+import { DraftPicker } from "./drafts";
+import { FactEvidence, SourceEvidence, TodoEvidence } from "./evidence";
+import { MaterialForm } from "./material-form";
+import { Memory } from "./memory";
+import { Process } from "./process";
+import { Button, Phrases, useWide } from "./ui";
+import { sourceTitle } from "./words";
+
+export function Panel({ view, onBack }: { view: PanelView; onBack: (() => void) | null }) {
+  const { state, close } = useApp();
+  const wide = useWide();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // 用 useLayoutEffect：关上时元素还在页面里，焦点才能回到原来点的那个按钮
+  useLayoutEffect(() => {
+    const box = dialog.current!;
+    if (wide) box.show();
+    else box.showModal();
+    return () => box.close();
+  }, [wide]);
+
+  // 要打字的，光标直接放进框里；别的放在标题上，读屏软件从标题念起
+  useEffect(() => {
+    const target = dialog.current!.querySelector<HTMLElement>("[data-focus]") ?? heading.current;
+    target?.focus({ preventScroll: true });
+  }, [view, wide]);
+
+  // 电脑上不是独占的弹窗，浏览器不管 Esc，要自己接
+  useEffect(() => {
+    if (!wide) return;
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented) close(); };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [wide, close]);
+
+  return (
+    <dialog
+      ref={dialog} aria-labelledby="panel-title"
+      onCancel={event => { event.preventDefault(); close(); }}
+      onClick={event => { if (!wide && event.target === event.currentTarget) close(); }}
+      className="z-10 max-h-none max-w-none flex-col border-line bg-paper text-ink open:flex backdrop:bg-black/40 max-lg:fixed max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:h-[88dvh] max-lg:w-full max-lg:pb-[max(var(--covered),env(safe-area-inset-bottom))] max-lg:rounded-t-2xl max-lg:animate-from-below lg:absolute lg:inset-0 lg:size-full lg:animate-from-right print:hidden"
+    >
+      <header className="flex items-start justify-between gap-x-4 right-x pt-3 pb-1 lg:pt-5">
+        <h2 id="panel-title" ref={heading} tabIndex={-1} className="py-2 text-xl font-semibold text-balance outline-none"><Phrases text={titleOf(view, state)} fit={13} /></h2>
+        <div className="flex gap-x-5">
+          {onBack && <Button look="quiet" onClick={onBack}>返回</Button>}
+          <Button look="quiet" onClick={close}>关上</Button>
+        </div>
+      </header>
+      <Content view={view} />
+    </dialog>
+  );
+}
+
+function titleOf(view: PanelView, state: PageState): string {
+  switch (view.kind) {
+    case "fact": return state.facts.find(fact => fact.id === view.id)?.subject ?? "依据";
+    case "todo": return state.todos.find(todo => todo.id === view.id)?.title ?? "依据";
+    case "source": return sourceTitle(state, view.materialId);
+    case "material": return view.id ? "改材料" : "加材料";
+    case "draft": return "写好的内容";
+    case "ask": return "问助手";
+    case "memory": return "助手记住了什么";
+    case "process": return "运行过程";
+  }
+}
+
+function Content({ view }: { view: PanelView }) {
+  const { state } = useApp();
+  const scroll = "right-x min-h-0 flex-1 overflow-y-auto pb-8";
+  switch (view.kind) {
+    case "fact": return <FactEvidence key={view.id} id={view.id} edit={view.edit ?? false} />;
+    case "todo": return <TodoEvidence key={view.id} id={view.id} />;
+    case "source": return <SourceEvidence key={view.materialId} materialId={view.materialId} quote={view.quote} />;
+    case "ask": return <Ask />;
+    case "material": return <div className={scroll}><MaterialForm key={view.id} material={state.materials.find(one => one.id === view.id) ?? null} /></div>;
+    case "memory": return <div className={scroll}><Memory /></div>;
+    case "process": return <div className={scroll}><Process /></div>;
+    case "draft": return <div className={scroll}><DraftPicker /></div>;
+  }
+}

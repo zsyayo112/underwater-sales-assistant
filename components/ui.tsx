@@ -1,0 +1,157 @@
+"use client";
+// 到处都用的小零件：按钮、状态文字、一栏的标题、下拉的选项
+import { type ComponentProps, Fragment, type MouseEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useFormStatus } from "react-dom";
+import { useNames } from "./app-context";
+import { chunks, phrases, widthOf } from "./line-break";
+
+const BUTTON = {
+  /** 一屏里最该点的那个 */
+  main: "bg-main text-on-main font-semibold px-5 hover:opacity-90",
+  plain: "border border-line bg-paper px-4 hover:border-main hover:text-main",
+  /** 一行里好几个按钮时用，不抢眼 */
+  quiet: "text-main hover:underline underline-offset-4",
+  faint: "text-soft hover:text-ink hover:underline underline-offset-4",
+  /** 夹在一句话后面的。手指点得到 44 像素高，但不把这一行撑高 */
+  inline: "-my-3 text-main hover:underline underline-offset-4",
+};
+
+type ButtonProps = Omit<ComponentProps<"button">, "onClick"> & { look?: keyof typeof BUTTON; onClick?(): unknown };
+
+/** 还没做完时再点没有反应，免得连点做两遍。表单里的"存好"也一样 */
+export function Button({ look = "plain", onClick, className = "", ...rest }: ButtonProps) {
+  const [pressed, setBusy] = useState(false);
+  const { pending } = useFormStatus();
+  const busy = pressed || (pending && rest.type === "submit");
+  async function press(event: MouseEvent) {
+    if (busy) return event.preventDefault();
+    setBusy(true);
+    try {
+      await onClick?.();
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button
+      type="button" aria-busy={busy} onClick={press} {...rest}
+      className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg whitespace-nowrap transition-colors lg:min-h-10 ${busy ? "opacity-60" : ""} ${BUTTON[look]} ${className}`}
+    />
+  );
+}
+
+/** 所有输入框一个样子 */
+export const FIELD = "block min-h-11 w-full rounded-lg border border-line bg-paper px-3 lg:min-h-10";
+
+/** 文字多长，框就多高，不用在小框里上下滚 */
+export function GrowingText({ value, onChange, className = "", ...rest }: Omit<ComponentProps<"textarea">, "onChange"> & { value: string; onChange(value: string): void }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!box.current) return;
+    box.current.style.height = "auto";
+    box.current.style.height = `${box.current.scrollHeight + 2}px`;
+  }, [value]);
+  return <textarea ref={box} rows={1} {...rest} value={value} onChange={event => onChange(event.target.value)} className={`${FIELD} resize-none py-1.5 ${className}`} />;
+}
+
+const TAG = { late: "bg-late-soft text-late", soon: "bg-soon-soft text-soon", main: "bg-main-soft text-main", soft: "border border-line text-soft" };
+
+/** 状态：颜色旁边一定有文字 */
+export function Tag({ tone, children }: { tone: keyof typeof TAG; children: ReactNode }) {
+  return <span className={`inline-block rounded px-1.5 text-sm font-semibold ${TAG[tone]}`}>{children}</span>;
+}
+
+export function Section({ id, title, count, aside, children }: { id: string; title: string; count?: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-32 pt-9 lg:pt-13">
+      <div className="mb-1 flex lg:mb-3 min-h-11 flex-wrap items-center justify-between gap-x-4">
+        <h2 id={`${id}-title`} className="text-xl font-semibold">
+          {title}
+          {count && <span className="ml-2 text-base font-normal text-soft">{count}</span>}
+        </h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** 换行只在词和词之间，不把一个词、一个人名拆成两行 */
+export function Words({ text }: { text: string }) {
+  const parts = chunks(text, useNames());
+  return <span className="break-keep">{parts.map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</span>;
+}
+
+/**
+ * 先在标点后面换行，短句不会断成两截。太长的一句接着前面写，在词和词之间换，免得前面空出一大块。
+ * fit 是多长算太长，按字数：正文在手机上一行 19 个字，大标题 13 个
+ */
+export function Phrases({ text, fit = 18 }: { text: string; fit?: number }) {
+  return phrases(text).map((part, index) => <span key={index} className={widthOf(part) <= fit ? "inline-block" : ""}><Words text={part} /></span>);
+}
+
+/** 下拉里的一行 */
+export const OPTION = "flex w-full min-h-11 flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-main-soft";
+
+/** 按钮下面展开一块。点外面、按 Esc 都会收起来 */
+export function Menu({ label, children, align = "left" }: { label: ReactNode; align?: "left" | "right"; children(close: () => void): ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault(); // 只收起这一块，不连外面那层一起关
+      setOpen(false);
+      box.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="lg:relative">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 max-w-full items-center gap-1.5 text-left hover:text-main">
+        {label}
+        <Chevron />
+      </button>
+      {open && (
+        <div className={`absolute inset-x-5 top-full z-40 mt-1.5 max-h-[70dvh] overflow-y-auto rounded-xl border border-line bg-paper p-2 shadow-lg lg:inset-x-auto lg:w-96 ${align === "right" ? "lg:right-0" : "lg:left-0"}`}>
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0 text-soft">
+      <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const WIDE = "(min-width: 64rem)";
+function watchWide(changed: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+}
+/** 屏幕够不够宽，能不能左右两栏。和样式里的 lg 是同一条线 */
+export const useWide = () => useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => true);
+
+/**
+ * 滚到某一栏。不用 scrollIntoView：嵌在别的网站里时，它会把外面那个网页也推着滚，手机上推上去就拉不回来了。
+ * 要不要平滑滚动写在样式里，这样"减少动态效果"也管得到它。
+ */
+export function jumpTo(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const space = Number.parseFloat(getComputedStyle(target).scrollMarginTop);
+  window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - space });
+}
