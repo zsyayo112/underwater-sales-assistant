@@ -7,24 +7,18 @@
 //   --rescore=旧报告.json  改了打分规则以后，拿旧的原始结果重新打分，不重跑
 //   --check-judge         不跑助手，只考一考判卷的模型准不准，两百来次很短的请求
 //   --name=名字           报告文件的名字
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { ModelGate, PipelineHooks, PipelineInput, RunPipeline } from "../src/shared/contracts";
 import type { RunLog } from "../src/shared/types";
+import { beijing } from "../src/store/time";
 import { runBaseline } from "./baseline";
 import { checkJudge } from "./check-judge";
+import { newFile, noKey, resultsDir, Stop } from "./files";
 import { SYSTEM_NAME, toMarkdown, type Report, type RunRecord, type System } from "./report";
 import { ONE_SHOT } from "./samples/one-shot";
 import { loadScene, type Scene } from "./scene";
 import { scoreResult, type Judge } from "./score";
-
-/** 要告诉用户怎么办的错，只打印这句话，不打印一堆英文 */
-class Stop extends Error {}
-
-const NO_KEY = `还没填 DeepSeek 的 Key，跑不了真实模型。
-怎么填：把 .env.example 复制成 .env.local，在 DEEPSEEK_API_KEY= 后面填上 Key，保存后再跑一次。
-只想看看流程通不通，不用 Key：npm run eval -- --fake`;
 
 const USAGE = "用法：npm run eval -- --system=full,baseline --times=3 --scene=scene-b [--add=u1,n25] [--now=2026-12-21T09:30:00+08:00] [--backup-only] [--fake] [--rescore=旧报告.json] [--check-judge] [--name=名字]";
 
@@ -50,8 +44,6 @@ function readOptions(argv: string[]) {
   return { ...given, systems: systems as System[], times, scene: given.scene ?? "scene-b", add: list(given.add), backupOnly: given["backup-only"], argv: args };
 }
 type Options = ReturnType<typeof readOptions>;
-
-const beijing = () => `${new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 19)}+08:00`;
 
 function openScene(options: Pick<Options, "scene" | "add" | "now" | "backupOnly">): Scene {
   try {
@@ -119,23 +111,13 @@ async function openGates(fake: boolean): Promise<Gates> {
     const full = existsSync("src/agent/fake.ts") ? (await import("../src/agent/fake")).fakeGate() : baseline;
     return { of: system => (system === "full" ? full : baseline) };
   }
-  if (!process.env.DEEPSEEK_API_KEY) throw new Stop(NO_KEY);
+  if (!process.env.DEEPSEEK_API_KEY) throw new Stop(noKey("npm run eval -- --fake"));
   const gate = (await import("../src/agent/model")).openGate();
   // 判卷不受"只用备用模型"影响，不然分数变了，分不清是谁的原因
   return { of: () => gate, judge: { gate, caller: { visitorId: "eval-judge", pretendPrimaryDown: false } } };
 }
 
 // ---------- 报告 ----------
-
-/** 每次运行都留着，不覆盖以前的 */
-function newFile(dir: string, name: string): string {
-  mkdirSync(dir, { recursive: true });
-  const time = beijing().slice(0, 16).replace(/[-:]/g, "").replace("T", "-");
-  for (let i = 1; ; i++) {
-    const path = join(dir, `${time}-${name}${i > 1 ? `-${i}` : ""}`);
-    if (!existsSync(`${path}.json`) && !existsSync(`${path}.md`)) return path;
-  }
-}
 
 function save(path: string, report: Report, scene: Scene) {
   writeFileSync(`${path}.json`, `${JSON.stringify(report, null, 1)}\n`);
@@ -172,8 +154,7 @@ async function measure(options: Options): Promise<string> {
     command: ["npm run eval --", ...options.argv].join(" "),
     runs: [],
   };
-  // 假模型的分数没有意义，放进不提交的目录，免得和真的混在一起
-  const path = newFile(options.out ?? (options.fake ? ".data/eval" : "eval/results"), report.name);
+  const path = newFile(options.out ?? resultsDir(options.fake), report.name);
   const jobs = systems.flatMap(system => Array.from({ length: options.times }, (_, i) => ({ system, n: i + 1 })));
   console.log(`${scene.name}，"现在"是 ${scene.input.now}${options.add.length ? `，加了 ${options.add.join("、")}` : ""}。一共跑 ${jobs.length} 次……`);
 
@@ -199,7 +180,7 @@ async function rescore(options: Options): Promise<string> {
   const { runs } = old;
   await Promise.all(runs.map(r => score(r, scene, gates?.judge)));
   const report: Report = { ...old, name: options.name ?? `${old.name}-rescore`, at: beijing(), command: ["npm run eval --", ...options.argv].join(" "), runs };
-  const path = newFile(options.out ?? (old.fake ? ".data/eval" : "eval/results"), report.name);
+  const path = newFile(options.out ?? resultsDir(old.fake), report.name);
   save(path, report, scene);
   runs.forEach(r => console.log(printed(r)));
   return path;

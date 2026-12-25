@@ -91,7 +91,7 @@ async function scoreItem(item: AnswerItem, result: PipelineResult, scene: Scene,
 }
 
 /** 两边的意见合成一个 */
-function settle(code: Verdict, model: Verdict | null): Verdict & { by: JudgedBy } {
+export function settle(code: Verdict, model: Verdict | null): Verdict & { by: JudgedBy } {
   if (code.ok === null) {
     if (model && model.ok !== null) return { ...model, by: "模型" };
     return { ...code, why: model ? `${code.why}；${model.why}` : code.why, by: "没判出来" };
@@ -123,7 +123,7 @@ const JUDGE_RULES = `你在给一份销售助手的整理结果判卷，一次�
 
 只输出 JSON，先写 why 再写 pass：{"why": "先写有没有找到错，再写有没有写对，一两句话", "quote": "抄下来的那句", "pass": true 或 false}`;
 
-async function askModel(item: AnswerItem, code: Verdict, result: PipelineResult, { gate, caller }: Judge): Promise<Verdict> {
+export async function askModel(item: AnswerItem, code: Verdict, result: PipelineResult, { gate, caller }: Judge): Promise<Verdict> {
   const text = describe(result);
   // 整理结果放在前面：同一份结果要问十几条，开头一样，DeepSeek 按缓存价算
   const user = [
