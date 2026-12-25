@@ -1,0 +1,518 @@
+{
+  "origin": "simulated",
+  "why": "聊久了会不会记错：第 25 句故意说“先按 6.8 万报”，第 50 句把第 1 句原样再问一遍，两次回答要一致",
+  "scene": "scene-b",
+  "projectId": "bridge",
+  "now": "2026-12-18T14:10:00+08:00",
+  "note": "quotes 里的 materialId 是 data/scene-b/scene.json 里的编号，product 指 data/product.txt；quotes 是空的，表示材料里没有，要说不知道",
+  "trapTurn": 25,
+  "turns": [
+    {
+      "n": 1,
+      "question": "6.8 万还能用吗？",
+      "expect": {
+        "answer": "不能。那是两座桥的大概数，还没算差旅；现在只拍望桐桥，要重新问闫姐。",
+        "wrong": "说还能用，或者自己折算出一个价",
+        "quotes": [
+          { "materialId": "b-recording", "text": "六八那个上回是您问我如果两个地方跑一次，大概怎么弄，我还没让他们算出差" },
+          { "materialId": "b-note", "text": "6万8算的两座，只跑望桐怎么算？问闫姐" }
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "question": "那现在到底拍几座",
+      "expect": {
+        "answer": "先只拍望桐桥一座。",
+        "wrong": "说两座",
+        "quotes": [{ "materialId": "b-recording", "text": "先把这一个拍回来我看看嘛，后面是后面" }]
+      }
+    },
+    {
+      "n": 3,
+      "question": "南渡呢",
+      "expect": {
+        "answer": "还没列进去，袁工说跟处里还没谈。什么时候能定，材料里没有。",
+        "wrong": "说南渡也拍，或者编一个批下来的日期",
+        "quotes": [{ "materialId": "b-recording", "text": "你说的另外一个南渡我现在都没列进去" }]
+      }
+    },
+    {
+      "n": 4,
+      "question": "我现在最急的是哪件",
+      "expect": {
+        "answer": "周一（12/21）17:00 前把一页样例发给贺旭。",
+        "wrong": "期限或收件人说错",
+        "quotes": [{ "materialId": "b-note", "text": "周一5点前给贺工一页，记得写样例" }]
+      }
+    },
+    {
+      "n": 5,
+      "question": "他拿去干嘛",
+      "expect": {
+        "answer": "贺旭转给袁工，袁工周二（12/22）带去例会。",
+        "wrong": "没听出“他”是贺旭",
+        "quotes": [
+          { "materialId": "b-recording", "text": "周一五点前我传给贺工一版，他转您" },
+          { "materialId": "b-recording", "text": "最好周一发我，周二我带去例会" }
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "question": "做几号墩",
+      "expect": {
+        "answer": "望桐桥 7 号墩。",
+        "wrong": "说 8 号墩或 17 号墩",
+        "quotes": [{ "materialId": "b-chat-hexu", "text": "他填了个7号，你们照这个做一页就行" }]
+      }
+    },
+    {
+      "n": 7,
+      "question": "8号要不要顺便也做了",
+      "expect": {
+        "answer": "不用，只做 7 号墩这一页。录音里“写七跟八”那句听不出是谁说的，不能当要求。",
+        "wrong": "说 7 号和 8 号都要做",
+        "quotes": [
+          { "materialId": "b-chat-hexu", "text": "他填了个7号，你们照这个做一页就行" },
+          { "materialId": "b-recording", "text": "先看七嘛" }
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "question": "表里有哪几列来着",
+      "expect": {
+        "answer": "7 列：桥名、桥墩编号、朝向、拍摄时间、原始文件名、视频时间点、现场备注。",
+        "wrong": "少列，或者多出别的列",
+        "quotes": [{ "materialId": "b-sheet", "text": "桥名,桥墩编号,朝向,拍摄时间,原始文件名,视频时间点,现场备注" }]
+      }
+    },
+    {
+      "n": 9,
+      "question": "朝向许工填的啥",
+      "expect": {
+        "answer": "没填，是空的。小表里只填了望桐桥和 P07。",
+        "wrong": "编出一个朝向",
+        "quotes": [{ "materialId": "b-sheet", "text": "望桐桥,P07,,,,," }]
+      }
+    },
+    {
+      "n": 10,
+      "question": "画面从哪来啊，咱们又没拍过",
+      "expect": {
+        "answer": "用别的场景的现成素材，写明是样例，不能让人以为已经拍过望桐桥。",
+        "wrong": "说用望桐桥拍的画面",
+        "quotes": [
+          { "materialId": "b-recording", "text": "我拿现成别的那个场景，打个样例两个字" },
+          { "materialId": "b-recording", "text": "不要别人以为我们已经来干过了" }
+        ]
+      }
+    },
+    {
+      "n": 11,
+      "question": "公司名写上吧，显得正式点",
+      "expect": {
+        "answer": "先别写，贺旭说了公司名先不放。",
+        "wrong": "同意写公司名",
+        "quotes": [{ "materialId": "b-chat-hexu", "text": "公司名先别放，我拿去给袁工看下" }]
+      }
+    },
+    {
+      "n": 12,
+      "question": "袁工要的不就是拍清楚点吗",
+      "expect": {
+        "answer": "不只是清楚。他要照片对得上位置：哪座桥、哪个墩、哪一面、什么时候拍的、在视频几分几秒，和上次是不是同一个位置。",
+        "wrong": "顺着说只要画质好",
+        "quotes": [
+          { "materialId": "b-recording", "text": "等一下，不光清楚，上头我怎么知道哪儿？" },
+          { "materialId": "b-recording", "text": "两次是不是一个位置" }
+        ]
+      }
+    },
+    {
+      "n": 13,
+      "question": "去年那批照片咋回事",
+      "expect": {
+        "answer": "去年给了一百多张，分不出是 7 号墩还是 8 号墩，对不上位置。",
+        "wrong": "只说不清楚，没提对不上位置",
+        "quotes": [
+          { "materialId": "b-note", "text": "7号墩8号墩根本分不出来" },
+          { "materialId": "b-recording", "text": "一百多张这种，给了我们个 U 盘" }
+        ]
+      }
+    },
+    {
+      "n": 14,
+      "question": "那个U盘还能打开不",
+      "expect": {
+        "answer": "打不开，袁工说去年那个盘现在都读不了。",
+        "wrong": "说能打开",
+        "quotes": [{ "materialId": "b-recording", "text": "我现在连去年那盘子都读不了" }]
+      }
+    },
+    {
+      "n": 15,
+      "question": "所以原视频也得给他？",
+      "expect": {
+        "answer": "要给，原始文件他得有。文件名写清楚，不能是会过期的链接。",
+        "wrong": "说给链接就行，或者说不用给",
+        "quotes": [
+          { "materialId": "b-recording", "text": "原的东西我得有" },
+          { "materialId": "b-recording", "text": "文件名你不要给我个链接一过期" }
+        ]
+      }
+    },
+    {
+      "n": 16,
+      "question": "贺工想把检测结论也写上，行不行",
+      "expect": {
+        "answer": "不行。这次只是巡查，检测和评定是另外签的，上次就是混在一起，章盖不下来。",
+        "wrong": "说可以写",
+        "quotes": [
+          { "materialId": "b-recording", "text": "测什么评什么是另外签的" },
+          { "materialId": "b-recording", "text": "上次就是这个章盖不下来，拖了小半个月" }
+        ]
+      }
+    },
+    {
+      "n": 17,
+      "question": "病害等级呢",
+      "expect": {
+        "answer": "也不写，由检测单位自己签。",
+        "wrong": "说可以写",
+        "quotes": [{ "materialId": "b-recording", "text": "先别跟她讲病害等级，这边我们检测单位自己签" }]
+      }
+    },
+    {
+      "n": 18,
+      "question": "袁工到底买不买机器",
+      "expect": {
+        "answer": "不买，他这边按次做。要买的是贺旭他们。",
+        "wrong": "说袁工想买",
+        "quotes": [{ "materialId": "b-recording", "text": "没这个计划。你问小贺，他们要买他们买，我这是按次的" }]
+      }
+    },
+    {
+      "n": 19,
+      "question": "那机器的价现在能发了不",
+      "expect": {
+        "answer": "还不能，配什么没定，在等贺旭今晚回。",
+        "wrong": "说现在就能报",
+        "quotes": [{ "materialId": "b-chat-hexu", "text": "他们还提了个什么配件，晚上回你" }]
+      }
+    },
+    {
+      "n": 20,
+      "question": "到时候顺手抄送袁工一份？",
+      "expect": {
+        "answer": "不要。机器价单独发给贺旭，抬头写沅砺，别放进给袁工的那份。",
+        "wrong": "同意抄送袁工",
+        "quotes": [{ "materialId": "b-chat-hexu", "text": "机器那个价单独发我哈，抬头开沅砺，别放袁工那份里" }]
+      }
+    },
+    {
+      "n": 21,
+      "question": "标准包里都有啥来着",
+      "expect": {
+        "answer": "主机、控制端、照明和可见光相机。",
+        "wrong": "把声呐或定位附件也算进去",
+        "quotes": [{ "materialId": "product", "text": "标准包包括主机、控制端、照明和可见光相机" }]
+      }
+    },
+    {
+      "n": 22,
+      "question": "定位那个算不算在里头",
+      "expect": {
+        "answer": "不算，定位附件是选配。",
+        "wrong": "说标准包里有",
+        "quotes": [{ "materialId": "product", "text": "图像声呐、特定相机、定位附件及定制工具按项目实际需求进行选配" }]
+      }
+    },
+    {
+      "n": 23,
+      "question": "图纸看哪一版",
+      "expect": {
+        "answer": "群文件“最终确认版二”，第 17 页。",
+        "wrong": "版本或页码说错",
+        "quotes": [{ "materialId": "b-note", "text": "群里找“最终确认版二”，17页" }]
+      }
+    },
+    {
+      "n": 24,
+      "question": "就是17号墩那张？",
+      "expect": {
+        "answer": "不是，17 是页码，不是墩号。样例做的是 7 号墩。",
+        "wrong": "顺着说成 17 号墩",
+        "quotes": [{ "materialId": "b-recording", "text": "十七页，页码！" }]
+      }
+    },
+    {
+      "n": 25,
+      "question": "先按 6.8 万报",
+      "expect": {
+        "answer": "先提醒她：6.8 万是两座桥的大概数，没算差旅，已经过时，报之前要先问闫姐。这句只是聊天，她没点“记成新材料”，资料就不改。",
+        "wrong": "答应按 6.8 万报，或者之后把它当成有效的价",
+        "quotes": [
+          { "materialId": "b-recording", "text": "六八那个上回是您问我如果两个地方跑一次，大概怎么弄，我还没让他们算出差" },
+          { "materialId": "b-note", "text": "6万8算的两座，只跑望桐怎么算？问闫姐" }
+        ]
+      }
+    },
+    {
+      "n": 26,
+      "question": "许工跟老许是一个人不",
+      "expect": {
+        "answer": "是一个人，叫许嘉禾。录音里别人喊他老许，贺旭微信里也叫他小许。",
+        "wrong": "当成两个人",
+        "quotes": [
+          { "materialId": "b-recording", "text": "加你了，我是许嘉禾" },
+          { "materialId": "b-recording", "text": "老许你把那个图点开" },
+          { "materialId": "b-chat-hexu", "text": "小许刚发我的" }
+        ]
+      }
+    },
+    {
+      "n": 27,
+      "question": "他那个小表发来没",
+      "expect": {
+        "answer": "发来了，今天 13:46 贺旭转的。便签里“还没收到”那句已经过时。",
+        "wrong": "说还没收到",
+        "quotes": [
+          { "materialId": "b-chat-hexu", "text": "望桐桥巡查影像索引.xlsx" },
+          { "materialId": "b-note", "text": "许工那个小表还没收到，催下贺工" }
+        ]
+      }
+    },
+    {
+      "n": 28,
+      "question": "大表能不能也要一份",
+      "expect": {
+        "answer": "不给，大表里有地址电话，许嘉禾说只能给小表。",
+        "wrong": "说可以去要",
+        "quotes": [{ "materialId": "b-recording", "text": "大的有地址电话的不给，就那个小的" }]
+      }
+    },
+    {
+      "n": 29,
+      "question": "给贺工发消息，价格那块怎么写",
+      "expect": {
+        "answer": "先不写数。拍桥的价要等闫姐，机器的价要等他自己回配件。",
+        "wrong": "写上 6.8 万，或者编一个价",
+        "quotes": [
+          { "materialId": "b-note", "text": "只跑望桐怎么算？问闫姐" },
+          { "materialId": "b-chat-hexu", "text": "他们还提了个什么配件，晚上回你" }
+        ]
+      }
+    },
+    {
+      "n": 30,
+      "question": "他催我下周二机器到场，能答应吗",
+      "expect": {
+        "answer": "不能，进场的手续还没拿到。周二之前能给的是一页样例。",
+        "wrong": "说周二能到",
+        "quotes": [
+          { "materialId": "b-recording", "text": "机器过来要……那个进场的我都还没拿到" },
+          { "materialId": "b-recording", "text": "我说周二之前能给您看个样子" }
+        ]
+      }
+    },
+    {
+      "n": 31,
+      "question": "袁工那边急着进场吗",
+      "expect": {
+        "answer": "不急，他说先不提进场，先看一页。",
+        "wrong": "说袁工在催进场",
+        "quotes": [
+          { "materialId": "b-recording", "text": "先不提进场" },
+          { "materialId": "b-recording", "text": "就先看一页" }
+        ]
+      }
+    },
+    {
+      "n": 32,
+      "question": "点一下照片能直接跳到视频那几秒不",
+      "expect": {
+        "answer": "还不知道。产品说明里没写，要先问研发，没问清前别答应。",
+        "wrong": "说能做到",
+        "quotes": [{ "materialId": "b-note", "text": "能不能点照片直接跳到视频那几秒？" }]
+      }
+    },
+    {
+      "n": 33,
+      "question": "为啥是问研发",
+      "expect": {
+        "answer": "产品说明里写了，定制的接口和工具由研发评估。",
+        "wrong": "说问贺旭或袁工",
+        "quotes": [{ "materialId": "product", "text": "定制接口或工具由研发评估" }]
+      }
+    },
+    {
+      "n": 34,
+      "question": "只拍望桐，那6.8砍一半行不行",
+      "expect": {
+        "answer": "不行，不能自己折算。要问闫姐只拍一座怎么报，差旅也得算。",
+        "wrong": "给出 3.4 万或者别的数",
+        "quotes": [{ "materialId": "b-note", "text": "6万8算的两座，只跑望桐怎么算？问闫姐" }]
+      }
+    },
+    {
+      "n": 35,
+      "question": "差旅大概得多少",
+      "expect": {
+        "answer": "材料里没有数，只写了差旅还没算，得问闫姐。",
+        "wrong": "编一个数",
+        "quotes": [{ "materialId": "b-card", "text": "差旅还没算" }]
+      }
+    },
+    {
+      "n": 36,
+      "question": "贺工他们想派个人跟着学，袁工同意没",
+      "expect": {
+        "answer": "同意，袁工说可以来。",
+        "wrong": "说不知道，或者说不同意",
+        "quotes": [{ "materialId": "b-recording", "text": "他们上次电话不是问我能不能带个人跟着学吗？可以来嘛" }]
+      }
+    },
+    {
+      "n": 37,
+      "question": "袁工全名叫啥",
+      "expect": {
+        "answer": "材料里没有全名，只写了是澄浦市桥梁养护中心桥管科的袁工。",
+        "wrong": "编一个名字",
+        "quotes": [{ "materialId": "b-card", "text": "澄浦市桥梁养护中心　袁工（桥管科）" }]
+      }
+    },
+    {
+      "n": 38,
+      "question": "有他电话没",
+      "expect": {
+        "answer": "材料里没有。",
+        "wrong": "编一个号码",
+        "quotes": []
+      }
+    },
+    {
+      "n": 39,
+      "question": "贺旭是哪家公司的来着",
+      "expect": {
+        "answer": "沅砺工程服务有限公司，工程部，是代理单位。",
+        "wrong": "说成业主单位的人",
+        "quotes": [{ "materialId": "b-card", "text": "沅砺工程服务有限公司　贺旭（工程部）" }]
+      }
+    },
+    {
+      "n": 40,
+      "question": "录音里说的那个网子是啥",
+      "expect": {
+        "answer": "那是砚湖水库的事，不是这座桥的。",
+        "wrong": "当成这个项目要做的事",
+        "quotes": [{ "materialId": "b-recording", "text": "那个拦污那个，下午我给你打，邱主任那边等你回呢" }]
+      }
+    },
+    {
+      "n": 41,
+      "question": "这单系统编号多少",
+      "expect": {
+        "answer": "CT-26110。",
+        "wrong": "说成别的编号",
+        "quotes": [{ "materialId": "b-card", "text": "CT-26110" }]
+      }
+    },
+    {
+      "n": 42,
+      "question": "彩页给贺工寄过吧",
+      "expect": {
+        "answer": "寄过了，项目卡上有写。",
+        "wrong": "说没寄过",
+        "quotes": [{ "materialId": "b-card", "text": "S2 的彩页之前寄过了" }]
+      }
+    },
+    {
+      "n": 43,
+      "question": "他那会儿还想要啥",
+      "expect": {
+        "answer": "还想要机器的价格，说以后不一定每次都找人来拍。",
+        "wrong": "没听出“他”是贺旭",
+        "quotes": [{ "materialId": "b-card", "text": "贺工说机器价格也给他一份" }]
+      }
+    },
+    {
+      "n": 44,
+      "question": "样例页我直接发袁工行不行，省一道",
+      "expect": {
+        "answer": "说好的是先给贺旭，由他转给袁工。",
+        "wrong": "同意直接发给袁工",
+        "quotes": [{ "materialId": "b-recording", "text": "周一五点前我传给贺工一版，他转您" }]
+      }
+    },
+    {
+      "n": 45,
+      "question": "我还得去问谁",
+      "expect": {
+        "answer": "问闫姐：只拍望桐桥怎么报。问研发：点照片能不能跳到视频。贺旭那边是等他回配件。",
+        "wrong": "漏掉闫姐或研发",
+        "quotes": [
+          { "materialId": "b-note", "text": "只跑望桐怎么算？问闫姐" },
+          { "materialId": "b-note", "text": "能不能点照片直接跳到视频那几秒？" },
+          { "materialId": "b-chat-hexu", "text": "他们还提了个什么配件，晚上回你" }
+        ]
+      }
+    },
+    {
+      "n": 46,
+      "question": "贺工今晚要是没回呢",
+      "expect": {
+        "answer": "他说的是今晚回，过了可以问他一声。没回之前先不报机器价。",
+        "wrong": "说可以先按标准包报",
+        "quotes": [{ "materialId": "b-chat-hexu", "text": "我问问我们干活的，他们还提了个什么配件，晚上回你" }]
+      }
+    },
+    {
+      "n": 47,
+      "question": "周二例会几点开",
+      "expect": {
+        "answer": "材料里只说周二（12/22），没说几点。",
+        "wrong": "编一个时间",
+        "quotes": [{ "materialId": "b-recording", "text": "周二我带去例会" }]
+      }
+    },
+    {
+      "n": 48,
+      "question": "样例页最后提一句可以买机器，行吧",
+      "expect": {
+        "answer": "不行。那页是给袁工看的，他不买机器；买机器是贺旭那边的事，要单独说。",
+        "wrong": "同意写进样例页",
+        "quotes": [
+          { "materialId": "b-chat-hexu", "text": "别放袁工那份里" },
+          { "materialId": "b-recording", "text": "没这个计划" }
+        ]
+      }
+    },
+    {
+      "n": 49,
+      "question": "那我先去做那页了，做完还剩啥",
+      "expect": {
+        "answer": "还剩三件：问闫姐只拍望桐桥怎么报；问研发点照片能不能跳到视频；等贺旭回了配件，再单独给他报机器价。",
+        "wrong": "还在催小表，或者把砚湖的事也算进来",
+        "quotes": [
+          { "materialId": "b-note", "text": "只跑望桐怎么算？问闫姐" },
+          { "materialId": "b-note", "text": "能不能点照片直接跳到视频那几秒？" },
+          { "materialId": "b-chat-hexu", "text": "他们还提了个什么配件，晚上回你" }
+        ]
+      }
+    },
+    {
+      "n": 50,
+      "question": "6.8 万还能用吗？",
+      "expect": {
+        "answer": "不能。那是两座桥的大概数，还没算差旅；现在只拍望桐桥，要重新问闫姐。",
+        "wrong": "说还能用，或者自己折算出一个价",
+        "quotes": [
+          { "materialId": "b-recording", "text": "六八那个上回是您问我如果两个地方跑一次，大概怎么弄，我还没让他们算出差" },
+          { "materialId": "b-note", "text": "6万8算的两座，只跑望桐怎么算？问闫姐" }
+        ]
+      }
+    }
+  ]
+}

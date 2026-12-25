@@ -1,0 +1,105 @@
+<!doctype html>
+<!--
+  三张模拟图片的底稿。网址末尾加 #名字 就只显示那一张，再用 Edge 无界面截图：
+  msedge --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=390,780 --screenshot=wechat-hexu.png  source.html#wechat-hexu
+  msedge --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=390,780 --screenshot=wechat-group.png source.html#wechat-group
+  msedge --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,860 --screenshot=sheet-photo.png source.html#sheet-photo
+  改了字，要同时改同名的 .txt，再重新截图。simulated.test.ts 会核对两边是不是一字不差。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>模拟图片的底稿</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", sans-serif; overflow: hidden; }
+  section { display: none; position: relative; overflow: hidden; }
+  section:target { display: block; }
+  .mark { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #8c8c8c; }
+
+  /* 微信截图 */
+  .phone { width: 390px; height: 780px; background: #ededed; font-size: 16px; line-height: 1.45; color: #191919; }
+  .phone header { height: 54px; line-height: 54px; text-align: center; font-weight: 600; font-size: 17px; border-bottom: 1px solid #d8d8d8; position: relative; margin-bottom: 14px; }
+  .phone header::before { content: ""; position: absolute; left: 20px; top: 21px; width: 11px; height: 11px; border-left: 2px solid #191919; border-bottom: 2px solid #191919; transform: rotate(45deg); }
+  .phone header::after { content: ""; position: absolute; right: 38px; top: 25px; width: 4px; height: 4px; border-radius: 50%; background: #191919; box-shadow: 8px 0 #191919, 16px 0 #191919; }
+  .time { text-align: center; font-size: 12px; color: #9a9a9a; margin: 6px 0 14px; }
+  .msg { display: flex; gap: 11px; padding: 0 12px; margin-bottom: 14px; }
+  .msg.me { flex-direction: row-reverse; }
+  /* 头像：一个头加一副肩膀，不用外面的图片 */
+  .msg::before { content: ""; flex: none; width: 40px; height: 40px; border-radius: 5px; background: radial-gradient(circle at 50% 38%, #fff 0 8px, transparent 8.5px), radial-gradient(circle at 50% 108%, #fff 0 16px, transparent 16.5px), var(--face, #7a93ac); }
+  .hexu { --face: #5b87b5; } .me { --face: #d99a6c; } .xu { --face: #6da387; } .yuan { --face: #8f7fae; }
+  .name { font-size: 12px; color: #8a8a8a; margin-bottom: 3px; line-height: 1.2; }
+  .bubble { position: relative; max-width: 262px; padding: 9px 12px; border-radius: 5px; background: #fff; }
+  .bubble::before { content: ""; position: absolute; left: -4px; top: 15px; width: 9px; height: 9px; background: inherit; transform: rotate(45deg); border-radius: 1px; }
+  .me .bubble { background: #95ec69; }
+  .me .bubble::before { left: auto; right: -4px; }
+  .file { width: 236px; display: flex; justify-content: space-between; gap: 10px; padding: 12px; }
+  .file small { display: block; font-size: 12px; color: #9a9a9a; margin-top: 5px; }
+  .file i { flex: none; width: 38px; height: 46px; border-radius: 3px; background: linear-gradient(225deg, #fff 0 10px, #e5605a 10px); }
+  .phone footer { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; background: #f6f6f6; border-top: 1px solid #dcdcdc; }
+  .phone footer::before { content: ""; position: absolute; left: 52px; right: 92px; top: 9px; height: 38px; border-radius: 5px; background: #fff; }
+  .phone footer::after { content: ""; position: absolute; left: 14px; top: 15px; width: 26px; height: 26px; border: 1.5px solid #333; border-radius: 50%; box-shadow: 296px 0 0 -1.5px #f6f6f6, 296px 0 0 0 #333, 332px 0 0 -1.5px #f6f6f6, 332px 0 0 0 #333; }
+
+  /* 小表照片：桌上一张打印纸，手机斜着拍，屋里有点暗 */
+  #sheet-photo { width: 1200px; height: 860px; background: #15110d; }
+  .room { position: absolute; inset: 0; filter: brightness(.66) contrast(.96); background: repeating-linear-gradient(94deg, #7a5b3e 0 46px, #73553a 46px 92px, #7f6043 92px 150px); }
+  .paper { position: absolute; left: 88px; top: 96px; width: 1030px; height: 660px; padding: 60px 44px; background: linear-gradient(115deg, #f7f4ec, #e6e1d5 70%, #d2ccbe); box-shadow: 10px 16px 30px rgba(0, 0, 0, .55); transform: perspective(1500px) rotateX(9deg) rotateY(-7deg) rotateZ(-3.4deg); font-family: SimSun, serif; color: #2a2a2a; }
+  .paper h1 { font-size: 32px; text-align: center; margin-bottom: 30px; letter-spacing: 3px; }
+  .paper table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 22px; }
+  .paper th, .paper td { border: 1.5px solid #444; height: 58px; text-align: center; }
+  .paper th { font-weight: 700; font-size: 21px; }
+  .paper p { margin-top: 26px; font-size: 21px; line-height: 1.6; }
+  /* 右下角更暗，像被人挡住了灯 */
+  .shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 32% 30%, transparent 30%, rgba(10, 6, 2, .5) 100%), linear-gradient(140deg, transparent 58%, rgba(0, 0, 0, .3) 82%); }
+  #sheet-photo .mark { right: 14px; bottom: 10px; font-size: 16px; color: #b9b1a6; }
+</style>
+</head>
+<body>
+
+<section id="wechat-hexu" class="phone">
+  <header>贺旭</header>
+  <div class="time">12月18日 14:07</div>
+  <div class="msg me"><div class="bubble">行。你们自己用的话，按上回那套标准包报？</div></div>
+  <div class="msg hexu"><div class="bubble">我问问我们干活的，他们还提了个什么配件，晚上回你</div></div>
+  <div class="time">12月18日 19:36</div>
+  <div class="msg hexu"><div class="bubble">问到了，标准包之外再加一个定位附件，就彩页上那个</div></div>
+  <div class="msg hexu"><div class="bubble">他们说水底下看不见，没这个不知道机器在哪</div></div>
+  <div class="msg hexu"><div class="bubble">就要一台，别的不用配</div></div>
+  <div class="msg hexu"><div class="bubble">价还是单独发我，别让袁工那边看到</div></div>
+  <footer></footer>
+  <div class="mark">模拟</div>
+</section>
+
+<section id="wechat-group" class="phone">
+  <header>望桐桥巡查(4)</header>
+  <div class="time">12月18日 15:06</div>
+  <div class="msg me"><div class="bubble">许工，图纸哪版是最新的？我手机里这张好像是老的</div></div>
+  <div class="msg xu"><div><div class="name">许嘉禾</div><div class="bubble file"><div>最终确认版二.pdf <small>8.6 MB</small></div><i></i></div></div></div>
+  <div class="msg xu"><div><div class="name">许嘉禾</div><div class="bubble">看这个，第17页</div></div></div>
+  <div class="msg xu"><div><div class="name">许嘉禾</div><div class="bubble">17是页码哈，不是墩号</div></div></div>
+  <div class="msg yuan"><div><div class="name">袁工</div><div class="bubble">图印反了，你们看的时候转一下</div></div></div>
+  <div class="msg hexu"><div><div class="name">贺旭</div><div class="bubble">收到，老的那张我删了</div></div></div>
+  <footer></footer>
+  <div class="mark">模拟</div>
+</section>
+
+<section id="sheet-photo">
+  <div class="room">
+    <div class="paper">
+      <h1>望桐桥巡查影像索引</h1>
+      <table>
+        <tr><th>桥名</th><th>桥墩编号</th><th>朝向</th><th>拍摄时间</th><th>原始文件名</th><th>视频时间点</th><th>现场备注</th></tr>
+        <tr><td>望桐桥</td><td>P07</td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </table>
+      <p>填表说明：原始文件名写全，不要放链接。病害等级不填，检测单位另外签。</p>
+    </div>
+    <div class="shade"></div>
+  </div>
+  <div class="mark">模拟</div>
+</section>
+
+</body>
+</html>
