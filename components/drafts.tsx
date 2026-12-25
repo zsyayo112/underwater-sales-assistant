@@ -102,7 +102,7 @@ function Reading({ draft, onEdit }: { draft: Draft; onEdit(): void }) {
       {draft.sheet ? <SheetButtons draft={draft} sheet={draft.sheet} box={box} onEdit={onEdit} /> : <MessageButtons draft={draft} box={box} onEdit={onEdit} />}
       {together.map(other => (
         <p key={other.id} className="mt-3">
-          和这条一起发：<Button look="quiet" onClick={() => pickDraft(other.id)}>{other.title}</Button>
+          要一起发的附件：<Button look="quiet" onClick={() => pickDraft(other.id)}>{other.title}</Button>
         </p>
       ))}
       {draft.status === "可以用" && <p className="mt-3 text-sm text-soft">{draft.editedByUser ? "你改过，以你改的为准。" : `检查过：没有${[draft.to, draft.via].filter(Boolean).join("和")}不该看的，也没有多答应的事。`}</p>}
@@ -222,7 +222,7 @@ function LeftOut({ items }: { items: Draft["leftOut"] }) {
   const [all, setAll] = useState(false);
   return (
     <div className="mt-6 border-t border-line pt-4">
-      <h3 className="font-semibold text-soft">没写进去的 <span className="font-normal">{items.length} 条</span></h3>
+      <h3 className="font-semibold text-soft">故意没写的 <span className="font-normal">{items.length} 条，只给你看</span></h3>
       <ul className="mt-2 space-y-3">
         {items.slice(0, all ? undefined : 3).map(({ what, why }, index) => {
           const [reason = "", ...detail] = why.split("：");
