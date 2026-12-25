@@ -1,6 +1,12 @@
-// 网页和后端之间的接口。访客编号放在只读 cookie 里，不出现在网址和请求内容里。
+// 网页和后端之间的接口。访客编号放在 cookie 里，不出现在网址和请求内容里。
 import { z } from "zod";
 import { Change, ChatTurn, Draft, Fact, Habit, Material, MaterialKind, Person, Project, RunView, Sheet, Todo } from "./types";
+
+/**
+ * 线上，我们的页面是嵌在魔搭的页面里显示的，有些手机浏览器在这种情况下不肯存 cookie。
+ * 所以每次回应都在这个头里带上访客编号，网页记下来，以后每次请求再用同一个头带回去。
+ */
+export const VISITOR_HEADER = "x-visitor";
 
 /** GET /api/state?project=项目编号 → 整个页面要用的数据 */
 export const PageState = z.object({

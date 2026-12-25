@@ -11,7 +11,7 @@ const KEEP_DAYS = 7;
 const WAIT_BEFORE_EXIT = 8_000;
 
 async function work({ runId, visitorId, projectId, hooks }: Job): Promise<void> {
-  const { store, gate, product } = assistant();
+  const { store, gate, product, copies } = assistant();
   const { now, pretendPrimaryDown } = store.settings(visitorId);
   const { facts, todos, drafts } = store.knowledge(visitorId, projectId);
   try {
@@ -23,19 +23,27 @@ async function work({ runId, visitorId, projectId, hooks }: Job): Promise<void> 
       previous: { facts, todos, drafts },
       people: store.people(visitorId),
       habits: store.habits(visitorId).filter(habit => !habit.removed),
-    }, hooks, gate);
+    }, {
+      ...hooks,
+      progress(at) {
+        hooks.progress(at);
+        copies?.changed(); // 又做完了几块
+      },
+    }, gate);
     store.saveResult(visitorId, projectId, runId, result);
   } catch (error) {
     if (isA(error, "StoppedError")) throw error;
     console.error(`整理 ${runId} 没做完`, error);
     // 这句会显示在页面上
     throw new Error(isA(error, "ModelsDownError") ? "助手暂时连不上，换了备用的也不行。" : "做到一半出了点问题，已经做完的都存着。");
+  } finally {
+    copies?.changed();
   }
 }
 
 /** 服务器启动时调一次：接着做没做完的任务，再定时清掉很久没来的访客 */
 export function startWork(): void {
-  const { store, queue } = assistant();
+  const { store, queue, copies } = assistant();
   const stop = queue.start(work);
   store.dropOldVisitors(KEEP_DAYS);
   setInterval(() => store.dropOldVisitors(KEEP_DAYS), 6 * HOUR).unref();
@@ -45,6 +53,7 @@ export function startWork(): void {
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
     process.once(signal, async () => {
       await Promise.race([stop(), sleep(WAIT_BEFORE_EXIT)]);
+      await Promise.race([copies?.close(), sleep(WAIT_BEFORE_EXIT)]);
       process.exit(0);
     });
   }

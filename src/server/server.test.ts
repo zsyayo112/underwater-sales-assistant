@@ -10,7 +10,7 @@ import { POST as startRun } from "@/app/api/runs/route";
 import { PATCH as editSettings } from "@/app/api/settings/route";
 import { GET as getState } from "@/app/api/state/route";
 import { PATCH as editTodo } from "@/app/api/todos/[id]/route";
-import { PageState } from "../shared/api";
+import { PageState, VISITOR_HEADER } from "../shared/api";
 import type { ModelGate } from "../shared/contracts";
 import { openStore } from "../store/db";
 import { openQueue } from "../store/queue";
@@ -32,7 +32,7 @@ function browser() {
     const response = await handler(request, { params: Promise.resolve({ id }) });
     const set = response.headers.get("set-cookie") ?? "";
     cookie = set.split(";")[0]!;
-    return { status: response.status, data: await response.json() as any, set };
+    return { status: response.status, data: await response.json() as any, set, visitor: response.headers.get(VISITOR_HEADER)! };
   };
 }
 
@@ -75,6 +75,15 @@ describe("打开页面", () => {
     expect(online).toMatch(/SameSite=none/i);
     expect(online).toMatch(/Secure/i);
     expect(online).toMatch(/Partitioned/i);
+  });
+
+  test("不肯存 cookie 的浏览器：把头里的编号带回来，还是同一个人；编号写得不对就当新来的", async () => {
+    const first = await browser()(addMaterial, post(note));
+    const again = (visitor: string) => browser()(getState, { headers: { [VISITOR_HEADER]: visitor } }); // 每次都是空的 cookie
+    const mine = (state: { data: any }) => state.data.materials.some((m: { id: string }) => m.id === first.data.id);
+    expect(mine(await again(first.visitor))).toBe(true);
+    expect(mine(await again("lin"))).toBe(false);
+    expect((await again(first.visitor)).visitor).toBe(first.visitor);
   });
 
   test("别人加的材料、编号，我都看不到也改不了", async () => {

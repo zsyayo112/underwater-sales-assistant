@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 import type { z } from "zod";
+import { VISITOR_HEADER } from "../shared/api";
 import { assistant } from "./assistant";
 import { explain, Refusal } from "./errors";
 
@@ -21,8 +22,8 @@ export interface Call<P> {
 
 export function route<P = object>(handle: (call: Call<P>) => unknown) {
   return async (request: NextRequest, context: { params: Promise<P> }): Promise<NextResponse> => {
-    const known = request.cookies.get(COOKIE)?.value;
-    const visitor = known && /^[0-9a-f-]{36}$/.test(known) ? known : randomUUID();
+    const known = [request.cookies.get(COOKIE)?.value, request.headers.get(VISITOR_HEADER)].find(id => id && /^[0-9a-f-]{36}$/.test(id));
+    const visitor = known ?? randomUUID();
     const response = await answer(request, async () => {
       refuseOtherSites(request);
       assistant().store.openVisitor(visitor);
@@ -33,6 +34,7 @@ export function route<P = object>(handle: (call: Call<P>) => unknown) {
         form: async () => new Response(await readBytes(request), { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData(),
       });
     });
+    if (request.method !== "GET") assistant().copies?.changed();
     remember(response, visitor, request);
     return response;
   };
@@ -47,12 +49,13 @@ async function answer(request: NextRequest, work: () => Promise<unknown>): Promi
   }
 }
 
-/** 线上可能嵌在别的网站里显示，那种情况下浏览器只肯存下面这种 cookie；本地没有 https，用普通的 */
+/** 线上嵌在魔搭的页面里显示，那种情况下浏览器只肯存下面这种 cookie；有的手机浏览器连这种也不存，所以头里也带一份 */
 function remember(response: NextResponse, visitor: string, request: NextRequest): void {
   const https = (request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol).startsWith("https");
   response.cookies.set(COOKIE, visitor, {
     httpOnly: true, path: "/", maxAge: KEEP_SECONDS, secure: https, sameSite: https ? "none" : "lax", partitioned: https,
   });
+  response.headers.set(VISITOR_HEADER, visitor);
 }
 
 /** 别的网站的页面不能替访客改东西 */

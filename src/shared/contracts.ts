@@ -227,6 +227,7 @@ export interface Job {
 export interface Queue {
   /** 同样的材料已经在跑或在排队，就返回那一个；排队超过上限返回 full */
   enqueue(visitorId: string, projectId: string): { run: RunView; reused: boolean } | { full: true; waiting: number };
+  /** 停掉这一次，连同这个项目还在排队、在跑的别的几次：页面上只看得到最后一次，点一下就该全停 */
   stop(visitorId: string, runId: string): RunView;
   resume(visitorId: string, runId: string): RunView;
   get(visitorId: string, runId: string): RunView | null;

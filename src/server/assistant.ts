@@ -5,6 +5,7 @@ import { openGate } from "../agent/model";
 import type { ModelGate, Queue, Store } from "../shared/contracts";
 import { openStore } from "../store/db";
 import { openQueue } from "../store/queue";
+import { type Copies, keepCopies, restore } from "./backup";
 
 export interface Assistant {
   store: Store;
@@ -12,6 +13,8 @@ export interface Assistant {
   gate: ModelGate;
   /** 公司和产品说明 */
   product: string;
+  /** 往网络盘拷数据库。没有网络盘就没有它 */
+  copies?: Copies;
 }
 
 // 每个接口是分开打包的，各有一份模块里的变量，所以放在 globalThis 上才是同一份
@@ -22,7 +25,12 @@ export function assistant(): Assistant {
 }
 
 function open(file: string): Assistant {
-  return { store: openStore(file), queue: openQueue(file), gate: openGate(), product: readFileSync("data/product.txt", "utf8") };
+  const networkDisk = process.env.BACKUP_DIR;
+  if (networkDisk && restore(file, networkDisk)) console.log("数据库从网络盘拷回来了");
+  return {
+    store: openStore(file), queue: openQueue(file), gate: openGate(), product: readFileSync("data/product.txt", "utf8"),
+    copies: networkDisk ? keepCopies(file, networkDisk) : undefined,
+  };
 }
 
 /** 测试时换成自己准备的 */
