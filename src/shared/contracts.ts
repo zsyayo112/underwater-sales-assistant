@@ -78,6 +78,7 @@ export interface PipelineHooks {
 export interface PipelineResult {
   /** 页面最上面那一两句话 */
   headline: string;
+  /** 只写分得出来的；哪个项目都不像的不写，页面会标"还没分到项目" */
   assigned: { materialId: string; projectId: string }[];
   facts: Fact[];
   todos: Todo[];
@@ -150,6 +151,11 @@ export interface Knowledge {
   lastRunAt: string | null;
   /** 现在显示的是预先跑好的示例结果 */
   isSample: boolean;
+  /**
+   * 结果是不是旧了：上次整理开始以后，材料加过、改过、去掉过、恢复过，或者林可改过结论。
+   * 勾掉待办、改消息、拨时间都不算。从没整理过的，有材料就是 true。
+   */
+  isStale: boolean;
 }
 
 export type NewMaterial = Pick<Material, "projectId" | "kind" | "title" | "time" | "by" | "text" | "origin">;
@@ -203,8 +209,8 @@ export interface Store {
 
   lookup(visitorId: string, opts: { projectId: string; to: string }): Lookup;
 
-  /** 今天还能整理几次、问几次。到了上限就只看示例结果 */
-  takeQuota(visitorId: string, what: "整理" | "提问"): { ok: boolean; left: number; message: string | null };
+  /** 今天还能整理几次、问几次。到了上限就只看示例结果。count 传 0 表示只看不扣 */
+  takeQuota(visitorId: string, what: "整理" | "提问", count?: 0 | 1): { ok: boolean; left: number; message: string | null };
 }
 
 // ---------- 任务排队：src/store/queue.ts ----------

@@ -47,6 +47,9 @@ export type Topic = z.infer<typeof Topic>;
 export const FactStatus = z.enum(["有效", "已过时", "待确认"]);
 export type FactStatus = z.infer<typeof FactStatus>;
 
+/** 依据来自公司和产品说明（data/product.txt）时，materialId 写这个 */
+export const PRODUCT_ID = "product";
+
 /** 原话。text 必须能在那份材料里一字不差地找到 */
 export const Quote = z.object({ materialId: z.string(), text: z.string() });
 export type Quote = z.infer<typeof Quote>;
@@ -95,7 +98,9 @@ export const Todo = z.object({
   state: TodoState,
   /** 在等谁；state 是"在等"时必填 */
   waitingFor: z.string().nullable(),
-  /** 前一步被去掉后，这一步缺什么 */
+  /** 要等哪几条待办先有结果，写它们的 key，例如报价要等"价格|问|闫姐"。没有就不写 */
+  after: z.array(z.string()).optional(),
+  /** 前一步被去掉后，这一步缺什么。由接口按 after 现算，流程一律写 null */
   missing: z.string().nullable(),
   why: z.string(),
   factIds: z.array(z.string()),

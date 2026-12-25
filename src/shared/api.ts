@@ -14,7 +14,10 @@ export const PageState = z.object({
   todos: z.array(Todo),
   drafts: z.array(Draft),
   facts: z.array(Fact),
+  /** 这个项目的、还没分到项目的（projectId 是 null），和别的项目里被这个项目引用了原话的 */
   materials: z.array(Material),
+  /** 公司和产品说明的原文。依据的 materialId 是 "product" 时显示它 */
+  product: z.string(),
   changes: z.array(Change),
   people: z.array(Person),
   habits: z.array(Habit),
