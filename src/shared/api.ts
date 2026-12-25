@@ -39,6 +39,10 @@ export const ApiError = z.object({
 });
 export type ApiError = z.infer<typeof ApiError>;
 
+/** POST /api/projects → Project。评审可以新建一个空项目，放进自己的材料 */
+export const AddProject = z.object({ name: z.string().trim().min(1).max(50), code: z.string().trim().max(30).nullable() });
+export type AddProject = z.infer<typeof AddProject>;
+
 /** POST /api/materials → Material */
 export const AddMaterial = z.object({
   /** null 表示让助手自己分项目 */

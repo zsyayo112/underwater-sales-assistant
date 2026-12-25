@@ -1,0 +1,8 @@
+node_modules
+.next
+.data
+.git
+.env*
+*.log
+docs/screens
+eval/results

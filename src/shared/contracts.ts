@@ -61,6 +61,8 @@ export interface PipelineInput {
   previous: { facts: Fact[]; todos: Todo[]; drafts: Draft[] };
   people: Person[];
   habits: Habit[];
+  /** 页面上的"假装主模型出错"开关。打开以后要重新做一遍，不能用平时存过的小块，不然看不到备用模型起作用 */
+  pretendPrimaryDown: boolean;
 }
 
 export interface PipelineHooks {
