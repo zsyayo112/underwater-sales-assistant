@@ -19,7 +19,7 @@
 ## 等用户
 
 - 看一遍 `docs/answers.md`，哪条不对说编号。
-- 建一个公开的 GitHub 空仓库，把网址发过来。
+- 同意第一次上传代码。仓库已经建好：https://github.com/zsyayo112/underwater-sales-assistant
 
 ## 已经试通
 
