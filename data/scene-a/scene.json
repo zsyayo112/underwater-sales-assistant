@@ -1,0 +1,50 @@
+{
+  "project": {
+    "id": "university",
+    "name": "近岸水下观测移动实验平台",
+    "code": "CT-26107"
+  },
+  "now": "2026-12-16T15:30:00+08:00",
+  "materials": [
+    {
+      "id": "a-card",
+      "kind": "card",
+      "title": "项目卡 CT-26107",
+      "time": "2026-12-08T17:43:00+08:00",
+      "by": "林可",
+      "file": "card.txt"
+    },
+    {
+      "id": "a-recording",
+      "kind": "recording",
+      "title": "现场录音转写",
+      "time": "2026-12-16T14:07:00+08:00",
+      "by": null,
+      "file": "recording.txt"
+    },
+    {
+      "id": "a-note",
+      "kind": "note",
+      "title": "手机便签",
+      "time": "2026-12-16T14:22:00+08:00",
+      "by": "林可",
+      "file": "note.txt"
+    },
+    {
+      "id": "a-chat-tangmu",
+      "kind": "chat",
+      "title": "微信：唐沐",
+      "time": "2026-12-16T15:19:00+08:00",
+      "by": null,
+      "file": "chat-tangmu.txt"
+    },
+    {
+      "id": "a-chat-weiwei",
+      "kind": "chat",
+      "title": "微信：魏巍",
+      "time": "2026-12-16T15:29:00+08:00",
+      "by": null,
+      "file": "chat-weiwei.txt"
+    }
+  ]
+}

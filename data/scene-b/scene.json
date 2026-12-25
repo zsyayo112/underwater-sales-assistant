@@ -1,0 +1,50 @@
+{
+  "project": {
+    "id": "bridge",
+    "name": "北洄河跨河桥梁水下巡查",
+    "code": "CT-26110"
+  },
+  "now": "2026-12-18T14:10:00+08:00",
+  "materials": [
+    {
+      "id": "b-card",
+      "kind": "card",
+      "title": "项目卡 CT-26110",
+      "time": "2026-12-14T10:19:00+08:00",
+      "by": "林可",
+      "file": "card.txt"
+    },
+    {
+      "id": "b-recording",
+      "kind": "recording",
+      "title": "现场录音转写",
+      "time": "2026-12-18T09:46:00+08:00",
+      "by": null,
+      "file": "recording.txt"
+    },
+    {
+      "id": "b-note",
+      "kind": "note",
+      "title": "手机便签",
+      "time": "2026-12-18T11:58:00+08:00",
+      "by": "林可",
+      "file": "note.txt"
+    },
+    {
+      "id": "b-sheet",
+      "kind": "sheet",
+      "title": "望桐桥巡查影像索引.xlsx（节选）",
+      "time": "2026-12-18T13:46:00+08:00",
+      "by": "贺旭",
+      "file": "sheet.csv"
+    },
+    {
+      "id": "b-chat-hexu",
+      "kind": "chat",
+      "title": "微信：贺旭",
+      "time": "2026-12-18T14:09:00+08:00",
+      "by": null,
+      "file": "chat-hexu.txt"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "project": {
+    "id": "reservoir",
+    "name": "砚湖大坝水下检查及进水口杂物清理",
+    "code": "CT-26114"
+  },
+  "now": "2026-12-22T17:45:00+08:00",
+  "materials": [
+    {
+      "id": "c-card",
+      "kind": "card",
+      "title": "项目卡 CT-26114",
+      "time": "2026-12-15",
+      "by": "林可",
+      "file": "card.txt"
+    },
+    {
+      "id": "c-recording",
+      "kind": "recording",
+      "title": "现场录音转写",
+      "time": "2026-12-22T15:18:00+08:00",
+      "by": null,
+      "file": "recording.txt"
+    },
+    {
+      "id": "c-note",
+      "kind": "note",
+      "title": "手机便签",
+      "time": "2026-12-22T16:39:00+08:00",
+      "by": "林可",
+      "file": "note.txt"
+    },
+    {
+      "id": "c-chat-qiuzhuren",
+      "kind": "chat",
+      "title": "微信：邱主任",
+      "time": "2026-12-22T17:18:00+08:00",
+      "by": null,
+      "file": "chat-qiuzhuren.txt"
+    },
+    {
+      "id": "c-chat-hexu",
+      "kind": "chat",
+      "title": "微信：贺旭",
+      "time": "2026-12-22T17:42:00+08:00",
+      "by": null,
+      "file": "chat-hexu.txt"
+    }
+  ]
+}
