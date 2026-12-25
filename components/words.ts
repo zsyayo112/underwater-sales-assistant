@@ -1,4 +1,5 @@
 // 把数据变成给林可看的话。这里不写任何具体的人名和金额，换个项目也能用。
+import { amounts } from "@/src/agent/money";
 import type { PageState } from "@/src/shared/api";
 import type { Draft, Fact, Material, MaterialKind, Person, RunStep, RunView, Todo } from "@/src/shared/types";
 import { PRODUCT_ID } from "./shared-names";
@@ -8,13 +9,13 @@ export const KIND_NAMES: Record<MaterialKind, string> = {
   card: "项目卡", recording: "录音转写", note: "便签", chat: "聊天", sheet: "表格", image: "图片", document: "文件", other: "其他",
 };
 
-export const STEPS: { step: RunStep; name: string; doing: string }[] = [
-  { step: "转文字", name: "转成文字", doing: "把图片和录音转成文字" },
-  { step: "分项目", name: "分项目", doing: "看每份材料说的是哪个项目" },
-  { step: "读", name: "读材料", doing: "读材料，记下谁说了什么" },
-  { step: "合并", name: "对说法", doing: "把同一件事的几种说法放到一起比" },
-  { step: "起草", name: "列事、写消息", doing: "列出要做的事，写消息" },
-  { step: "检查", name: "检查", doing: "检查有没有写错、有没有对方不该看的" },
+export const STEPS: { step: RunStep; name: string }[] = [
+  { step: "转文字", name: "转成文字" },
+  { step: "分项目", name: "分项目" },
+  { step: "读", name: "读材料" },
+  { step: "合并", name: "对说法" },
+  { step: "起草", name: "写消息" },
+  { step: "检查", name: "检查" },
 ];
 
 export const isWorking = (run: RunView | null) => run?.state === "排队" || run?.state === "在跑";
@@ -34,8 +35,10 @@ export function startLabel({ run, lastRunAt }: PageState): string {
   return lastRunAt ? "重新整理" : "开始整理";
 }
 
-/** 后面还要接别的话时，先补上句号，不然两句会连成一句 */
-export const endSentence = (text: string) => (/[。！？…”）]$/.test(text) ? text : `${text}。`);
+/** 只有一份没读成，最上面那一条又正好在说它：原因写在那里，材料那一栏就不再写 */
+export function failedAlone({ run, isStale }: PageState): RunView["failed"][number] | null {
+  return run?.state === "完成" && !isStale && run.failed.length === 1 ? run.failed[0]! : null;
+}
 
 // ---------- 要做的事 ----------
 
@@ -81,9 +84,6 @@ export function remindersOf(todos: Todo[], now: number): Reminder[] {
 
 // ---------- 哪个数不能再用 ----------
 
-const AMOUNT = /\d[\d,.]*\s*(?:万元|万|千元|元|块)/;
-
-/** 划掉的只有不能再用的数。整句话都划掉会看不清，"一"字更是直接没了 */
 export const isDeadPrice = (fact: Fact) => fact.topic === "价格" && fact.status === "已过时";
 
 export interface DeadNumber {
@@ -91,29 +91,38 @@ export interface DeadNumber {
   fact: Fact;
 }
 
+/** 同一个数有好几种写法："6 万 8""6.8 万元"。认数用流程里那一套，两边说的才是同一个数 */
 export function deadNumbers(facts: Fact[]): DeadNumber[] {
-  const seen = new Map<string, DeadNumber>();
-  for (const fact of facts) {
-    if (!isDeadPrice(fact)) continue;
-    const amount = fact.statement.match(AMOUNT)?.[0].replace("万元", "万");
-    if (amount && !seen.has(amount)) seen.set(amount, { amount, fact });
+  const seen = new Map<number, DeadNumber>();
+  for (const fact of facts.filter(isDeadPrice)) {
+    const yuan = amounts(fact.statement).find(amount => amount.yuan !== null)?.yuan;
+    if (yuan && !seen.has(yuan)) seen.set(yuan, { amount: yuan < 10_000 ? `${yuan} 元` : `${yuan / 10_000} 万`, fact });
   }
   return [...seen.values()];
+}
+
+/** 把一句话在金额前后切开，第 2、4、6……段是金额 */
+export function cutAtAmounts(text: string): string[] {
+  // 认数的时候去掉了空格，回来找的时候空格可有可无
+  const loose = amounts(text).map(({ raw }) => [...raw].map(char => char.replace(/[.*+?^${}()|[\]\\]/, "\\$&")).join("\\s*"));
+  return loose.length ? text.split(new RegExp(`(${loose.join("|")})`, "i")) : [text];
 }
 
 // ---------- 项目情况：同一件事的现在和原来放在一行 ----------
 
 export interface FactRow {
-  now: Fact;
+  subject: string;
+  /** 现在的说法。只剩过时的说法时是 null */
+  now: Fact | null;
   before: Fact[];
 }
 
 export function factRows(facts: Fact[]): FactRow[] {
   const bySubject = new Map<string, Fact[]>();
   for (const fact of facts) bySubject.set(fact.subject, [...(bySubject.get(fact.subject) ?? []), fact]);
-  return [...bySubject.values()].map(same => {
-    const now = same.find(fact => fact.status === "有效") ?? same.find(fact => fact.status === "待确认") ?? same[0]!;
-    return { now, before: same.filter(fact => fact !== now) };
+  return [...bySubject].map(([subject, same]) => {
+    const now = same.find(fact => fact.status === "有效") ?? same.find(fact => fact.status === "待确认") ?? null;
+    return { subject, now, before: same.filter(fact => fact !== now) };
   });
 }
 
@@ -124,29 +133,16 @@ export const isUnwritten = (draft: Draft) => !draft.sheet && !draft.body.trim();
 /** 没通过检查，她也还没改过。这时候最该点的是"改一改"，不是"复制" */
 export const needsFix = (draft: Draft) => draft.status === "要林可看" && !draft.editedByUser;
 
-/** 同一个人有两份时，把标题也写上才分得清 */
+/** 给谁的。同一个人有两份时，把标题也写上才分得清 */
 export function draftLabel(draft: Draft, all: Draft[]): string {
-  if (draft.kind === "一页资料") return draft.title;
-  const same = all.filter(other => other.kind === "消息" && other.to === draft.to);
-  return same.length > 1 ? `给${draft.to}：${draft.title}` : `给${draft.to}`;
+  const who = draft.via ? `给${draft.to}，${draft.via}转交` : `给${draft.to}`;
+  const same = all.filter(other => other.to === draft.to && other.via === draft.via);
+  return same.length > 1 ? `${who}：${draft.title}` : who;
 }
 
-/**
- * 请人转交的那一页，要和哪条消息一起发。数据里没写，就看标题一样不一样、依据有几条相同。
- * 都对不上时返回 null，不猜：把给甲看的东西说成和给乙的报价一起发，会出大错。
- */
-export function messageFor(page: Draft, all: Draft[]): Draft | null {
-  if (!page.via) return null;
-  const likeness = (one: Draft) => (one.title === page.title ? 100 : 0) + one.factIds.filter(id => page.factIds.includes(id)).length;
-  const best = all.filter(one => one.kind === "消息" && one.to === page.via).toSorted((a, b) => likeness(b) - likeness(a))[0];
-  return best && likeness(best) > 0 ? best : null;
-}
-
-/** 这一份是为哪件要做的事写的 */
-export function todoOf(draft: Draft, { todos, drafts }: PageState): Todo | undefined {
-  const message = messageFor(draft, drafts);
-  return todos.find(todo => todo.draftId === draft.id) ?? todos.find(todo => message !== null && todo.draftId === message.id);
-}
+/** 这一份是为哪件要做的事写的。附件跟着和它一起发的那条消息走 */
+export const todoOf = (draft: Draft, todos: Todo[]): Todo | undefined =>
+  todos.find(todo => todo.draftId === draft.id) ?? todos.find(todo => todo.draftId !== null && todo.draftId === draft.sendWith);
 
 /** 那一页最上面的标题。助手没写时用这一份的名字，打印出来总得有个标题 */
 export const headingOf = (draft: Draft) => draft.sheet?.heading.trim() || draft.title;

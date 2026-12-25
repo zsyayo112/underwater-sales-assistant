@@ -9,6 +9,7 @@ export type PanelView =
   | { kind: "fact"; id: string; edit?: boolean }
   | { kind: "todo"; id: string }
   | { kind: "source"; materialId: string; quote: string | null }
+  | { kind: "person"; id: string }
   | { kind: "material"; id: string | null }
   | { kind: "draft" }
   | { kind: "ask" }

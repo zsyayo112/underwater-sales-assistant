@@ -202,7 +202,7 @@ const ANSWERS: [RegExp, Reply][] = [
 
 function answer(question: string): Reply {
   const isNews = /批了|改到|改成|提前|推迟|同意|回了|刚说/.test(question) && !/[?？吗]/.test(question);
-  if (isNews) return reply("材料里还没有这件事。记成新材料再整理一遍，要做的事就会跟着变。", [], question);
+  if (isNews) return reply("材料里还没有这件事。", [], question);
   return ANSWERS.find(([pattern]) => pattern.test(question))?.[1] ?? reply("材料里没有提到这件事，我不能乱说。有新消息的话，可以加进来。");
 }
 

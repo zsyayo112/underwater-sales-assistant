@@ -1,23 +1,25 @@
 "use client";
-// 加材料、改材料。能粘贴文字，也能传文件；两个页面同时改了同一份，让林可选留哪一份
+// 加材料、改材料。粘贴文字或者选文件，是什么由代码猜；两个页面同时改了同一份，让林可选留哪一份
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import type { AddMaterial } from "@/src/shared/api";
 import type { Material, MaterialKind } from "@/src/shared/types";
 import { RequestError } from "./api";
 import { useApp } from "./app-context";
+import { guessKind } from "./guess-kind";
 import { fromInput, toInput } from "./time";
-import { Button, FIELD } from "./ui";
-import { KIND_NAMES, startLabel } from "./words";
+import { Button, FIELD, useWide } from "./ui";
+import { KIND_NAMES } from "./words";
 
-type Input = Omit<AddMaterial, "projectId">;
+/** kind 是 null，表示存的时候再猜。加材料时，title 是选的那个文件的名字，没选文件就空着 */
+type Input = Omit<AddMaterial, "projectId" | "kind"> & { kind: MaterialKind | null };
 const KINDS: MaterialKind[] = ["chat", "note", "recording", "sheet", "document", "other"];
 
 /** 没存就关掉的内容先留着，再打开时还在。每个项目各留各的，免得放错项目 */
 const unsaved = new Map<string, Input>();
 
 export function MaterialForm({ material }: { material: Material | null }) {
-  const { state, act, open, close, setToast } = useApp();
-  const [input, setInput] = useState<Input>(material ?? unsaved.get(state.projectId) ?? { kind: "chat", title: "", time: state.now, by: null, text: "" });
+  const { state, act, open, close, start, setToast } = useApp();
+  const [input, setInput] = useState<Input>(material ?? unsaved.get(state.projectId) ?? { kind: null, title: "", time: state.now, by: null, text: "" });
   const [anyProject, setAnyProject] = useState(false);
   const [conflict, setConflict] = useState<Material | null>(null);
   const update = (patch: Partial<Input>) => {
@@ -27,9 +29,10 @@ export function MaterialForm({ material }: { material: Material | null }) {
   };
 
   async function save(version = material?.version) {
-    const { kind, time, text } = input;
+    const { time, text } = input;
     const by = input.by?.trim() || null;
-    // 没起名字就按"类型：谁"来，和助手自带的材料一个样子
+    const kind = input.kind ?? guessKind(text, { fileName: input.title, by });
+    // 没有名字就按"类型：谁"来，和助手自带的材料一个样子
     const title = input.title.trim() || [KIND_NAMES[kind], by].filter(Boolean).join("：");
     const values = { kind, time, by, text, title };
     const saved = await act(async backend => {
@@ -44,71 +47,78 @@ export function MaterialForm({ material }: { material: Material | null }) {
     });
     if (!saved) return;
     close();
-    if (material) return setToast({ text: `改好了。点“${startLabel(state)}”，看哪些会跟着变。` });
+    if (material) return setToast({ text: "改好了", button: { label: "重新整理", press: start } });
     unsaved.delete(state.projectId);
-    setToast({ text: `加好了。都加完了再点“${startLabel(state)}”。`, button: { label: "再加一份", press: () => open({ kind: "material", id: null }) } });
+    setToast({ text: "加好了", button: { label: "再加一份", press: () => open({ kind: "material", id: null }) } });
   }
 
-  if (conflict) return <Conflict mine={input.text} theirs={conflict.text} onKeepMine={() => save(conflict.version)} onKeepTheirs={() => { close(); setToast({ text: "留下了别处改的那一份。" }); }} />;
+  if (conflict) return <Conflict mine={input.text} theirs={conflict.text} onKeepMine={() => save(conflict.version)} onKeepTheirs={close} />;
 
   return (
     <form action={() => save()} className="space-y-5">
-      {!material && <PickFile onRead={update} />}
-      <Field label={material ? "原文" : "或者把文字粘贴到这里"}>
-        <textarea required value={input.text} onChange={event => update({ text: event.target.value })} rows={material ? 14 : 8} placeholder={material ? "" : "微信、便签、录音转写、邮件都行，不用整理"} className="block w-full rounded-lg border border-line bg-paper px-3 py-2" />
-      </Field>
-      <fieldset>
-        <legend className="mb-1 font-semibold">这是什么</legend>
-        <div className="flex flex-wrap gap-2">
-          {[...new Set([...KINDS, input.kind])].map(kind => (
-            <label key={kind} className="flex min-h-11 items-center rounded-lg border border-line px-4 has-checked:border-main has-checked:bg-main-soft has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-main lg:min-h-10">
-              <input type="radio" name="kind" className="sr-only" checked={input.kind === kind} onChange={() => update({ kind })} />{KIND_NAMES[kind]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
-        <Field label="谁发的" hint="认不出是谁说的话，会先标成“待确认”。"><input value={input.by ?? ""} maxLength={50} onChange={event => update({ by: event.target.value })} className={FIELD} /></Field>
-        <Field label="什么时候的"><input type="datetime-local" value={toInput(input.time)} onChange={event => update({ time: fromInput(event.target.value) })} className={FIELD} /></Field>
+      {material
+        ? <textarea required aria-label="原文" value={input.text} onChange={event => update({ text: event.target.value })} rows={14} className={`${FIELD} py-2`} />
+        : <PasteOrPick text={input.text} fileName={input.title} onChange={update} />}
+      {material && <Field label="名字"><input value={input.title} maxLength={100} onChange={event => update({ title: event.target.value })} className={FIELD} /></Field>}
+      {material && <PickKind kind={input.kind} onPick={kind => update({ kind })} />}
+      <div className="grid grid-cols-[minmax(0,1fr)_12.5rem] gap-3">
+        <Field label="谁发的"><input value={input.by ?? ""} maxLength={50} onChange={event => update({ by: event.target.value })} className={FIELD} /></Field>
+        <Field label="什么时候"><input type="datetime-local" value={toInput(input.time)} onChange={event => update({ time: fromInput(event.target.value) })} className={FIELD} /></Field>
       </div>
-      <Field label="起个名字（可以不填）"><input value={input.title} maxLength={100} onChange={event => update({ title: event.target.value })} className={FIELD} /></Field>
       {!material && (
         <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={anyProject} onChange={event => setAnyProject(event.target.checked)} className="size-5 accent-main" />
-          不确定是哪个项目的，让助手来分
+          不确定是哪个项目
         </label>
       )}
-      <div className="flex gap-3"><Button type="submit" look="main">{material ? "存好" : "加进去"}</Button><Button onClick={close}>{material ? "不改了" : "先不加"}</Button></div>
+      <Button type="submit" look="main">{material ? "存好" : "加进去"}</Button>
     </form>
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <label className="block"><span className="mb-1 block font-semibold">{label}</span>{children}{hint && <span className="mt-1 block text-sm text-soft">{hint}</span>}</label>;
+const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="block"><span className="mb-1 block text-sm text-soft">{label}</span>{children}</label>;
+
+function PickKind({ kind, onPick }: { kind: MaterialKind | null; onPick(kind: MaterialKind): void }) {
+  // 原来是图片、项目卡的，也要留一个能选回来的
+  const kinds = new Set([...KINDS, ...(kind ? [kind] : [])]);
+  return (
+    <div role="radiogroup" aria-label="这是什么" className="flex flex-wrap gap-2">
+      {[...kinds].map(one => (
+        <label key={one} className="flex min-h-11 items-center rounded-lg border border-line px-4 has-checked:border-main has-checked:bg-main-soft has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-main lg:min-h-10">
+          <input type="radio" name="kind" className="sr-only" checked={kind === one} onChange={() => onPick(one)} />{KIND_NAMES[one]}
+        </label>
+      ))}
+    </div>
+  );
 }
 
-function PickFile({ onRead }: { onRead(patch: Partial<Input>): void }) {
+/** 一个大框：粘贴，或者选文件，读出来的字也放在框里。框里有字以后就不能再选文件，免得盖掉她写的 */
+function PasteOrPick({ text, fileName, onChange }: { text: string; fileName: string; onChange(patch: Partial<Input>): void }) {
   const { act } = useApp();
-  const [name, setName] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [reading, setReading] = useState<string | null>(null);
+  const wide = useWide();
   async function read(file: File | undefined) {
     if (!file) return;
-    setDone(false);
-    setName(file.name);
+    setReading(file.name);
     const result = await act(backend => backend.upload(file));
-    if (result) onRead(result);
-    setName(result ? file.name : null);
-    setDone(result !== null);
+    if (result) onChange({ title: result.title, text: result.text });
+    setReading(null);
   }
   return (
-    <div>
-      <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-lg border border-dashed border-soft px-4 text-center hover:border-main hover:text-main has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-main">
-        <input type="file" className="sr-only" accept=".docx,.xlsx,.csv,.txt,.png,.jpg,.jpeg" onChange={event => read(event.target.files?.[0])} />
-        <span className="min-w-0"><b>选一个文件</b><span className="text-soft">　Word、Excel、图片、文本</span></span>
-      </label>
-      <p role="status" className="mt-1 text-sm text-soft">
-        {name && (done ? `“${name}”读好了，文字在下面，看一眼对不对，有错直接改。` : `正在读“${name}”…`)}
-      </p>
+    <div className="rounded-lg border border-line has-[textarea:focus]:border-main">
+      <textarea
+        // 手机上不自动弹键盘，弹出来会盖住"选文件"
+        required data-focus={wide || undefined} rows={11} aria-label="原文" placeholder="粘贴微信、便签、录音转写" disabled={reading !== null} value={text}
+        onChange={event => onChange({ text: event.target.value, ...(!event.target.value && { title: "" }) })}
+        className="block w-full resize-none bg-transparent px-3 pt-2 outline-none"
+      />
+      <div role="status" className="flex min-h-11 items-center px-3 pb-1 text-soft">
+        {reading ? `正在读“${reading}”…` : text ? fileName : (
+          <label className="flex min-h-11 cursor-pointer items-center text-main underline-offset-4 hover:underline has-focus-visible:outline-2 has-focus-visible:outline-main">
+            <input type="file" className="sr-only" accept=".docx,.xlsx,.csv,.txt,.png,.jpg,.jpeg" onChange={event => read(event.target.files?.[0])} />选文件
+          </label>
+        )}
+      </div>
     </div>
   );
 }
@@ -120,10 +130,10 @@ function Conflict({ mine, theirs, onKeepMine, onKeepTheirs }: { mine: string; th
   return (
     <div className="space-y-5">
       <p ref={notice} tabIndex={-1} role="alert" className="outline-none">
-        你改的时候，别处也改了这份材料。留哪一份？{mine === theirs ? "原文一样，不同的是名字、时间，或者别处已经把它去掉了。" : "下面只写不一样的地方。"}
+        别处也改了这份材料，留哪一份？{mine === theirs && "原文一样，不同的是名字、时间，或者已经去掉了。"}
       </p>
-      <Version title="你改的" text={mine} other={theirs}><Button look="main" onClick={onKeepMine}>留我改的</Button></Version>
-      <Version title="别处改的" text={theirs} other={mine}><Button onClick={onKeepTheirs}>留别处改的</Button></Version>
+      <Version title="你改的" text={mine} other={theirs}><Button look="main" onClick={onKeepMine}>留这份</Button></Version>
+      <Version title="别处改的" text={theirs} other={mine}><Button onClick={onKeepTheirs}>留这份</Button></Version>
     </div>
   );
 }
@@ -139,13 +149,14 @@ function Version({ title, text, other, children }: { title: string; text: string
   const lines = differences(text, other);
   return (
     <section>
-      <div className="mb-2 flex items-center justify-between gap-4"><h3 className="font-semibold">{title}</h3>{children}</div>
+      {/* 按钮挨着标题放，不靠右边：手机上右边会被那个网站的小标签压住 */}
+      <div className="mb-2 flex items-center gap-x-4"><h3 className="w-18 font-semibold">{title}</h3>{children}</div>
       {text !== other && (
         <div tabIndex={0} role="region" aria-label={title} className="max-h-64 overflow-y-auto rounded-lg bg-wash px-4 py-3 whitespace-pre-wrap">
-          {!lines.length && <p className="text-soft">比另一份少了几行，没有多写什么。</p>}
+          {!lines.length && <p className="text-soft">比另一份少几行</p>}
           {lines.map(({ line, at, isNew }, index) => (
             <Fragment key={at}>
-              {at > (lines[index - 1]?.at ?? -1) + 1 && <p className="text-soft">（{index ? "中间" : "前面"}一样，省略）</p>}
+              {at > (lines[index - 1]?.at ?? -1) + 1 && <p className="text-soft">……</p>}
               <p>{isNew ? <mark className="bg-mark text-ink">{line}</mark> : line || " "}</p>
             </Fragment>
           ))}

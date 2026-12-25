@@ -53,14 +53,14 @@ async function loadProject(backend: Backend, id: string | null): Promise<PageSta
 function doneToast(old: PageState | null, now: PageState): Toast {
   if (!old?.lastRunAt) {
     const count = now.todos.filter(todo => groupOf(todo) === "要做").length;
-    return { text: count ? `整理好了，有 ${count} 件事要做。` : "整理好了，材料里没有要做的事。" };
+    return { text: count ? `有 ${count} 件事要做` : "没有要做的事" };
   }
-  if (now.changes.length) return { text: `整理好了，变了 ${now.changes.length} 处。`, button: { label: "看变化", press: () => jumpTo("changes") } };
+  if (now.changes.length) return { text: `变了 ${now.changes.length} 处`, button: { label: "去看", press: () => jumpTo("changes") } };
   // 拿不准的说法不算"变了"，但要说一声，不然像是新材料白加了
   const known = new Set(old.facts.map(fact => fact.id));
   const unsure = now.facts.filter(fact => fact.status === "待确认" && !known.has(fact.id)).length;
-  if (unsure) return { text: `整理好了，多了 ${unsure} 件要你确认的。`, button: { label: "去看", press: () => jumpTo("facts") } };
-  return { text: "整理好了，和上次一样，没有变化。" };
+  if (unsure) return { text: `有 ${unsure} 件要确认`, button: { label: "去看", press: () => jumpTo("facts") } };
+  return { text: "整理好了，没有变化" };
 }
 
 export function useAssistant(demo: boolean, scenario: string | null, firstProject: string | null) {

@@ -1,11 +1,11 @@
 "use client";
-// 要做的事：排第一的字最大。分成要做、在等对方、已解决、去掉的
+// 要做的事：排第一的字最大，在等别人的排后面、字细一点。已解决的、去掉的收成一行
 import { type ReactNode, useState } from "react";
 import type { EditTodo } from "@/src/shared/api";
 import type { Draft, Todo } from "@/src/shared/types";
 import { useApp } from "./app-context";
 import { describeDue, toIso } from "./time";
-import { Button, FIELD, Phrases, Section, Tag, useWide } from "./ui";
+import { Button, Cross, FIELD, Folded, Phrases, Section, Tag, TwoLines, useWide } from "./ui";
 import { groupOf, isUnwritten, mentions, sortTodos, todoOf } from "./words";
 
 /** 改一条待办：先在页面上变，再存。没存上就变回原来的样子 */
@@ -20,49 +20,26 @@ function useEditTodo() {
   };
 }
 
+/** 先放最前面几件，其余的点了再看 */
+const FIRST = 7;
+
 export function Todos() {
   const { state } = useApp();
+  const [all, setAll] = useState(false);
   const sorted = sortTodos(state.todos);
   const inGroup = (group: ReturnType<typeof groupOf>) => sorted.filter(todo => groupOf(todo) === group);
-  const doing = inGroup("要做");
-  const waiting = inGroup("在等");
+  const open = [...inGroup("要做"), ...inGroup("在等")];
   const solved = inGroup("已解决");
   const removed = inGroup("去掉的");
+  const closed = [solved.length && `已解决 ${solved.length}`, removed.length && `去掉 ${removed.length}`].filter(Boolean);
   if (!state.lastRunAt) return null;
   return (
-    <Section id="todos" title="要做的事" count={`${doing.length} 件`}>
-      {!doing.length && <p className="text-soft">{nothingToDo(waiting.length, solved.length)}</p>}
-      <List todos={doing} first={6} lead />
-      {waiting.length > 0 && <Group title="在等对方" todos={waiting} />}
-      {solved.length > 0 && <Group title="已解决" todos={solved} />}
-      {removed.length > 0 && <Group title="去掉的" todos={removed} />}
+    <Section id="todos" title="要做的事">
+      {!open.length && <p className="pb-3 text-soft">{solved.length ? "都做完了" : "没有要做的事"}</p>}
+      <ul>{open.slice(0, all ? undefined : FIRST).map((todo, index) => <TodoRow key={todo.id} todo={todo} lead={index === 0 && groupOf(todo) === "要做"} />)}</ul>
+      {!all && open.length > FIRST && <Button look="quiet" onClick={() => setAll(true)}>再看 {open.length - FIRST} 件</Button>}
+      {closed.length > 0 && <Folded label={closed.join("，")}><ul>{[...solved, ...removed].map(todo => <TodoRow key={todo.id} todo={todo} />)}</ul></Folded>}
     </Section>
-  );
-}
-
-/** 一件要做的都没有时，说清楚是在等别人、都做完了，还是材料里本来就没有 */
-function nothingToDo(waiting: number, solved: number): string {
-  if (waiting) return "你这边没有要做的，都在等对方。";
-  return `${solved ? "都做完了" : "这些材料里没有要你做的事"}。有新消息就加进材料，再整理一遍。`;
-}
-
-function Group({ title, todos }: { title: string; todos: Todo[] }) {
-  return (
-    <>
-      <h3 className="mt-8 mb-1 font-semibold text-soft">{title} <span className="font-normal">{todos.length} 件</span></h3>
-      <List todos={todos} first={3} />
-    </>
-  );
-}
-
-/** 先放最前面几件，其余的点了再看。lead 表示第一件字最大 */
-function List({ todos, first, lead = false }: { todos: Todo[]; first: number; lead?: boolean }) {
-  const [all, setAll] = useState(false);
-  return (
-    <>
-      <ul>{todos.slice(0, all ? undefined : first).map((todo, index) => <TodoRow key={todo.id} todo={todo} lead={lead && index === 0} />)}</ul>
-      {!all && todos.length > first && <Button look="quiet" onClick={() => setAll(true)}>再看 {todos.length - first} 件</Button>}
-    </>
   );
 }
 
@@ -74,14 +51,13 @@ function TodoRow({ todo, lead = false }: { todo: Todo; lead?: boolean }) {
   const draft = state.drafts.find(one => one.id === todo.draftId);
   // 右边正在看这件事的消息，或者要跟着消息一起发的那一页
   const shown = state.drafts.find(one => one.id === draftId);
-  const active = !closed && shown !== undefined && todoOf(shown, state)?.id === todo.id;
+  const active = !closed && shown !== undefined && todoOf(shown, state.todos)?.id === todo.id;
   const buttons = (
     <>
       {draft && !closed && <DraftButton draft={draft} lead={lead} />}
-      {todo.factIds.length > 0 && group !== "去掉的" && <Button look="quiet" onClick={() => open({ kind: "todo", id: todo.id })}>看依据</Button>}
-      {closed
-        ? <Button look="quiet" onClick={() => edit(todo, group === "去掉的" ? { removed: false } : { state: stateBefore(todo) })}>恢复</Button>
-        : <RemoveTodo todo={todo} />}
+      {todo.factIds.length > 0 && !todo.removed && <Button look="quiet" onClick={() => open({ kind: "todo", id: todo.id })}>依据</Button>}
+      {todo.removed && <Button look="quiet" onClick={() => edit(todo, { removed: false })}>恢复</Button>}
+      {!closed && <RemoveTodo todo={todo} />}
     </>
   );
   return (
@@ -90,13 +66,12 @@ function TodoRow({ todo, lead = false }: { todo: Todo; lead?: boolean }) {
       <div className="ledger min-w-0 flex-1">
         <When todo={todo} />
         <div className="min-w-0">
-          <h4 className={`text-balance ${lead ? "text-xl font-semibold" : closed ? "text-soft" : "font-semibold"} ${group === "去掉的" ? "line-through" : ""}`}>
+          <h3 className={`text-balance ${lead ? "text-xl font-semibold" : closed ? "text-soft" : group === "在等" ? "" : "font-semibold"} ${todo.removed ? "line-through" : ""}`}>
             <Phrases text={todo.title} fit={lead ? 14 : 18} />
-          </h4>
-          {todo.to && !mentions(todo.title, todo.to, state.people) && <p className="text-sm text-soft">对方：{todo.to}</p>}
-          {/* 手机上先看两行，"看消息"才不会被挤到屏幕外面。全文在"看依据"里 */}
-          <p className={closed ? "text-sm text-soft" : "mt-0.5 text-soft max-lg:line-clamp-2"}><Phrases text={todo.why} /></p>
-          {draft?.status === "要林可看" && !closed && <DraftProblem draft={draft} />}
+          </h3>
+          {todo.to && !mentions(todo.title, todo.to, state.people) && <p className="text-sm text-soft">找{todo.to}</p>}
+          <div className={closed ? "text-sm text-soft" : "mt-0.5 text-soft"}><TwoLines text={todo.why} /></div>
+          {draft?.status === "要林可看" && !closed && <p className="mt-1"><Tag tone="soon">{isUnwritten(draft) ? "消息没写出来" : "消息没通过检查"}</Tag></p>}
           {todo.missing && !closed ? <Missing todo={todo}>{buttons}</Missing> : <Buttons>{buttons}</Buttons>}
         </div>
       </div>
@@ -106,21 +81,15 @@ function TodoRow({ todo, lead = false }: { todo: Todo; lead?: boolean }) {
 
 const Buttons = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-x-5">{children}</div>;
 
-const DraftProblem = ({ draft }: { draft: Draft }) => (
-  <p className="mt-1">{isUnwritten(draft) ? <><Tag tone="soon">消息没写出来</Tag> 要你自己写。</> : <><Tag tone="soon">消息没通过检查</Tag> 看过再发。</>}</p>
-);
-
 /** 勾掉之前在等人的，恢复以后还是在等人 */
 const stateBefore = (todo: Todo) => (todo.waitingFor ? "在等" : "要做");
 
 /** 电脑上消息就在右边，点了换过去；手机上点了从下面升起 */
 function DraftButton({ draft, lead }: { draft: Draft; lead: boolean }) {
-  const { draftId, showDraft } = useApp();
-  const wide = useWide();
-  const name = draft.kind === "消息" ? "消息" : "这一页";
-  if (wide && draft.id === draftId) return <span className="text-soft">{name}在右边</span>;
-  const strong = lead && !wide;
-  return <Button look={strong ? "main" : "quiet"} className={strong ? "my-2" : ""} onClick={() => showDraft(draft.id)}>看{name}</Button>;
+  const { showDraft } = useApp();
+  const name = draft.kind === "消息" ? "消息" : "资料";
+  const strong = !useWide() && lead;
+  return <Button look={strong ? "main" : "quiet"} className={strong ? "my-2" : ""} onClick={() => showDraft(draft.id)}>{strong && "看"}{name}</Button>;
 }
 
 /** 左边那一栏：什么时候，或者在等谁 */
@@ -142,11 +111,11 @@ function When({ todo }: { todo: Todo }) {
     );
   }
   if (!due) return todo.dueText ? <p className="font-semibold max-lg:text-sm"><Phrases text={todo.dueText} /></p> : nothing;
-  const urgent = due.urgency !== "还早";
+  if (due.urgency === "还早") return <p className="font-semibold max-lg:mb-1">{due.when}</p>;
   return (
     <div className="max-lg:mb-1 max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-2">
-      <p className={`font-semibold ${urgent ? "lg:order-2" : ""}`}>{urgent ? <Tag tone={due.urgency === "过期" ? "late" : "soon"}>{due.left}</Tag> : due.when}</p>
-      <p className="text-sm text-soft">{urgent ? `${due.urgency === "过期" ? "原定" : ""}${due.when}` : due.left}</p>
+      <p><Tag tone={due.urgency === "过期" ? "late" : "soon"}>{due.left}</Tag></p>
+      <p className="text-sm text-soft">{due.when}</p>
     </div>
   );
 }
@@ -160,7 +129,7 @@ function Check({ todo }: { todo: Todo }) {
   async function toggle() {
     const before = todo.state;
     const saved = await edit(todo, { state: done ? stateBefore(todo) : "已解决" });
-    if (saved && !done) setToast({ text: `勾掉了“${todo.title}”。`, button: { label: "恢复", press: () => edit(todo, { state: before }) } });
+    if (saved && !done) setToast({ text: "勾掉了", button: { label: "恢复", press: () => edit(todo, { state: before }) } });
   }
   return (
     <label className="-m-2.5 flex size-11 shrink-0 items-center justify-center self-start">
@@ -177,9 +146,9 @@ function RemoveTodo({ todo }: { todo: Todo }) {
   const edit = useEditTodo();
   async function remove() {
     const saved = await edit(todo, { removed: true });
-    if (saved) setToast({ text: `去掉了“${todo.title}”，再整理也不会自己冒出来。`, button: { label: "恢复", press: () => edit(todo, { removed: false }) } });
+    if (saved) setToast({ text: "去掉了", button: { label: "恢复", press: () => edit(todo, { removed: false }) } });
   }
-  return <Button look="faint" className="ml-auto" onClick={remove}>去掉</Button>;
+  return <Cross name={`去掉：${todo.title}`} className="-mr-3 ml-auto" onClick={remove} />;
 }
 
 /** 前一步去掉以后，这一步缺了东西：自己补上，或者把前一步恢复 */
@@ -206,14 +175,14 @@ function Missing({ todo, children }: { todo: Todo; children: ReactNode }) {
       <p className="mt-0.5"><Phrases text={todo.missing ?? ""} /></p>
       {filling ? (
         <form action={fill} className="mt-2 flex flex-wrap gap-2">
-          <input name="text" autoFocus aria-label="把缺的写在这里" placeholder="把缺的写在这里" className={`${FIELD} min-w-0 flex-1 basis-52`} />
+          <input name="text" autoFocus aria-label="把缺的写在这里" className={`${FIELD} min-w-0 basis-full lg:flex-1 lg:basis-52`} />
           <Button type="submit" look="main">补上</Button>
-          <Button onClick={() => setFilling(false)}>先不补</Button>
+          <Button onClick={() => setFilling(false)}>取消</Button>
         </form>
       ) : (
         <Buttons>
           {before && <Button look="quiet" onClick={() => edit(before, { removed: false })}>恢复前一步</Button>}
-          <Button look="quiet" onClick={() => setFilling(true)}>我来补上</Button>
+          <Button look="quiet" onClick={() => setFilling(true)}>自己补上</Button>
           {children}
         </Buttons>
       )}

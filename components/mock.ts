@@ -150,7 +150,7 @@ export const todos: Todo[] = [
 
 // ---------- 写好的内容 ----------
 
-const LEFT_PRICE = { what: "6.8 万", why: "两座桥的大概数，已经过时。" };
+const LEFT_PRICE = { what: "6.8 万", why: "已经不算数" };
 function draft(id: string, to: string, title: string, body: string, factIds: string[], more: Partial<Draft>): Draft {
   return {
     id, projectId: BRIDGE, to, title, body, factIds, via: null, kind: "消息", sheet: null, leftOut: [], status: "可以用",
@@ -164,13 +164,14 @@ export const drafts: Draft[] = [
     ["next", "sample", "mark-sample", "no-company", "machine-config"], {
       leftOut: [
         LEFT_PRICE,
-        { what: "机器周二能到场", why: "进场手续还没拿到，先不答应。" },
-        { what: "点照片能跳到视频", why: "还没问过研发，先不答应。" },
+        { what: "机器哪天到场", why: "还没定" },
+        { what: "点照片跳到视频", why: "还没定" },
       ],
     }),
   draft("d-page", "袁工", "一页样例", "每张照片一行：哪座桥、哪个墩、哪一面、什么时候拍的，在原始视频的几分几秒。这一页先看格式。",
     ["sample", "need", "mark-sample"], {
       via: "贺旭",
+      sendWith: "d-hexu",
       kind: "一页资料",
       sheet: {
         heading: "望桐桥 7 号墩影像索引（样例）",
@@ -179,15 +180,14 @@ export const drafts: Draft[] = [
         rows: [["望桐桥", "P07", "", "", "", "", ""]],
       },
       leftOut: [
-        { what: "机器报价", why: "只能单独发给贺旭。" },
+        { what: "机器报价", why: "只能告诉贺旭" },
         LEFT_PRICE,
-        { what: "公司名", why: "贺旭说先别放。" },
-        { what: "检测结论、病害等级", why: "检测和评定是另外签的。" },
+        { what: "公司名", why: "贺旭说先别放" },
       ],
     }),
   draft("d-yanjie", "闫姐", "问拍桥的价",
     "闫姐，北洄河那个项目，客户现在先只拍望桐一座桥。之前说的 6.8 万是两座桥跑一趟的大概数，还没算差旅。只拍望桐桥，加上差旅怎么报？",
-    ["price", "price-old", "scope"], { leftOut: [{ what: "机器报价", why: "还在等贺旭回配件，定了再问。" }] }),
+    ["price", "price-old", "scope"], { leftOut: [{ what: "机器报价", why: "等贺旭回配件" }] }),
   draft("d-rd", "研发", "问点照片跳到视频",
     "想确认一个功能：客户看照片的时候，点一下能不能直接跳到原始视频的那几秒？产品说明里没有写。能做的话，需要什么条件？没确认之前，我先不答应客户。",
     ["video-jump"], {}),

@@ -1,5 +1,5 @@
 "use client";
-// 整个页面。左边从上到下：最急的事、这次变了什么、要做的事、项目情况、材料；右边一直是写好的内容
+// 整个页面。左边从上到下：最急的事、这次变了什么、要做的事、项目情况、材料；右边一直是写好的消息
 import { useCallback, useState } from "react";
 import { type App, AppContext, type PanelView, useApp } from "./app-context";
 import { AskBox, AskSection } from "./ask";
@@ -47,6 +47,8 @@ export function Workbench({ demo, scenario, project }: { demo: boolean; scenario
     switchProject: id => { setPanels([]); setPicked(null); return assistant.switchProject(id); },
   };
   const view = panels.at(-1);
+  // 还没有结果时，右边没东西可放，就不画出来；打开加材料、看原文时才有
+  const hasAside = state.lastRunAt !== null || view !== undefined;
 
   return (
     <AppContext value={app}>
@@ -56,9 +58,9 @@ export function Workbench({ demo, scenario, project }: { demo: boolean; scenario
           <RunStrip />
           <div className="left-x"><Headline /><Changes /><Todos /></div>
         </div>
-        <aside className={`relative flex flex-col bg-paper max-lg:mt-12 ${drafts.length ? "" : "max-lg:*:first:hidden max-lg:mt-0"} lg:sticky lg:top-14 lg:row-span-2 lg:h-[calc(100dvh-3.5rem-var(--covered))] lg:self-start lg:overflow-clip lg:border-l lg:border-line`}>
+        <aside className={`relative flex flex-col lg:sticky lg:top-14 lg:row-span-2 lg:h-[calc(100dvh-3.5rem-var(--covered))] lg:self-start lg:overflow-clip ${drafts.length ? "max-lg:mt-12" : "max-lg:*:first:hidden"} ${hasAside ? "bg-paper lg:border-l lg:border-line" : ""}`}>
           <Drafts />
-          <div className="right-x border-t border-line py-3 max-lg:hidden"><AskBox /></div>
+          {state.lastRunAt && <div className="right-x border-t border-line py-3 max-lg:hidden"><AskBox /></div>}
           {view && <Panel view={view} onBack={panels.length > 1 ? () => setPanels(old => old.slice(0, -1)) : null} />}
         </aside>
         <div className="left-x min-w-0 pb-16"><Facts /><Materials /><AskSection /><Footer /></div>
@@ -70,13 +72,14 @@ export function Workbench({ demo, scenario, project }: { demo: boolean; scenario
   );
 }
 
-/** 手机上拇指够得到的地方：问助手，和这时候最该点的那个按钮。它们在页面里别的地方也都有 */
+/** 手机上拇指够得到的地方：问助手，和这时候最该点的那个按钮。它们在页面里别的地方也都有。还没有结果时，只有正在整理才需要 */
 function Dock() {
-  const { open } = useApp();
+  const { state, open } = useApp();
   const next = useNextButton();
+  if (!state.lastRunAt && !next) return null;
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-line bg-paper px-5 pt-2 pb-[calc(max(0.5rem,env(safe-area-inset-bottom))+var(--covered))] lg:hidden print:hidden">
-      <Button className="flex-1" onClick={() => open({ kind: "ask" })}>问助手</Button>
+      {state.lastRunAt && <Button className="flex-1" onClick={() => open({ kind: "ask" })}>问助手</Button>}
       {next
         ? <Button look={next.look} className="flex-1" onClick={next.press}>{next.label}</Button>
         : <Button className="flex-1" onClick={() => open({ kind: "material", id: null })}>加材料</Button>}

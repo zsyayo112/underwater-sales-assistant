@@ -74,19 +74,19 @@ export function describeDue(due: string, now: number): DueInfo {
 // ---------- 把"现在"往后拨 ----------
 
 export interface NowChoice {
+  name: string;
   time: string;
-  why: string;
 }
 
 /** 几个现成的时间：明天上午、最近一个期限的前 1 小时和后 2 小时、最后一份材料刚到的时候 */
-export function nowChoices(now: number, due: { time: string; title: string } | null, lastMaterial: string | null): NowChoice[] {
+export function nowChoices(now: number, due: string | null, lastMaterial: string | null): NowChoice[] {
   const tomorrow = (dayNumber(now) + 1) * DAY - BEIJING + 9 * HOUR;
-  const choices: NowChoice[] = [{ time: toIso(tomorrow), why: "明天上午" }];
+  const choices: NowChoice[] = [{ name: "明天上午", time: toIso(tomorrow) }];
   if (due) {
-    choices.push({ time: toIso(toMs(due.time) - HOUR), why: `“${due.title}”只剩 1 小时` });
-    choices.push({ time: toIso(toMs(due.time) + 2 * HOUR), why: `“${due.title}”过期 2 小时` });
+    choices.push({ name: "到期前 1 小时", time: toIso(toMs(due) - HOUR) });
+    choices.push({ name: "过期 2 小时", time: toIso(toMs(due) + 2 * HOUR) });
   }
-  if (lastMaterial) choices.push({ time: toIso(toMs(lastMaterial) + MINUTE), why: "刚收到最后一份材料" });
+  if (lastMaterial) choices.push({ name: "刚收到材料", time: toIso(toMs(lastMaterial) + MINUTE) });
   return choices.filter(choice => Math.abs(toMs(choice.time) - now) > MINUTE);
 }
 

@@ -1,11 +1,11 @@
 "use client";
-// 看依据：上面写结论和原话，下面是那份材料的原文，把那句话标出来，并滚动到它
+// 依据：上面是结论和原话，下面是那份材料的原文，把那句话标出来，并滚动到它
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Fact, Quote } from "@/src/shared/types";
 import { useApp } from "./app-context";
 import { formatTime } from "./time";
-import { Button, Phrases, Tag } from "./ui";
-import { findSource, isDeadPrice, sourceTitle, startLabel } from "./words";
+import { Button, Phrases, Struck, Tag } from "./ui";
+import { findSource, isDeadPrice, isFromElsewhere, sourceTitle } from "./words";
 
 export function FactEvidence({ id, edit }: { id: string; edit: boolean }) {
   const { state, openNext } = useApp();
@@ -14,42 +14,42 @@ export function FactEvidence({ id, edit }: { id: string; edit: boolean }) {
   if (!fact) return <Gone />;
   const before = state.facts.filter(old => old.replacedBy === fact.id);
   const after = state.facts.find(one => one.id === fact.replacedBy);
-  const sources = fact.quotes.map(quote => ({ quote, label: sourceTitle(state, quote.materialId) }));
   return (
-    <Evidence sources={sources}>
+    <Evidence quotes={fact.quotes}>
       {editing ? <FactEditor fact={fact} onDone={() => setEditing(false)} /> : (
         <>
-          <p className={`text-lg ${fact.status === "已过时" ? "text-soft" : ""}`}>{isDeadPrice(fact) ? <s>{fact.statement}</s> : <Phrases text={fact.statement} />}</p>
-          <Status fact={fact} />
+          <p className={`text-lg ${fact.status === "已过时" ? "text-soft" : ""}`}>{isDeadPrice(fact) ? <Struck text={fact.statement} /> : <Phrases text={fact.statement} />}</p>
+          <Status fact={fact} replaced={after !== undefined} />
           <p className="text-sm text-soft"><Phrases text={aboutWho(fact)} /></p>
           {after && <OtherVersion name="现在" fact={after} onOpen={() => openNext({ kind: "fact", id: after.id })} />}
           {before.map(old => <OtherVersion key={old.id} name="原来" fact={old} onOpen={() => openNext({ kind: "fact", id: old.id })} />)}
-          <Button onClick={() => setEditing(true)}>这条不对，改一下</Button>
+          <Button onClick={() => setEditing(true)}>改</Button>
         </>
       )}
     </Evidence>
   );
 }
 
+/** 谁说的、什么时候、能告诉谁。听不出是谁说的，"待确认"后面已经写了原因 */
 function aboutWho(fact: Fact): string {
-  const from = [fact.who ? `${fact.who}说的` : "听不出是谁说的", fact.time && formatTime(fact.time)].filter(Boolean).join("，");
-  return `${from}。${fact.audience.length ? `可以告诉${fact.audience.join("、")}。` : "只给你看，先别跟客户说。"}`;
+  const from = [fact.who, fact.time && formatTime(fact.time)].filter(Boolean).join("，");
+  const tell = fact.audience.length ? `可以告诉${fact.audience.join("、")}` : "先别跟客户说";
+  return [from, tell].filter(Boolean).join("。");
 }
 
 function OtherVersion({ name, fact, onOpen }: { name: string; fact: Fact; onOpen(): void }) {
   return (
     <button type="button" onClick={onOpen} className="block min-h-11 w-full border-l-2 border-line py-1 pl-3 text-left hover:border-main">
-      <span className="text-soft">{name}：</span>{isDeadPrice(fact) ? <s className="text-soft">{fact.statement}</s> : fact.statement}{" "}
-      <span className="whitespace-nowrap text-main">看依据</span>
+      <span className="text-soft">{name}：</span>{isDeadPrice(fact) ? <Struck text={fact.statement} /> : fact.statement}
     </button>
   );
 }
 
-function Status({ fact }: { fact: Fact }) {
-  if (fact.confirmedByUser) return <p className="text-sm"><Tag tone="soft">你改过</Tag> 以你改的为准，旧材料盖不掉它。</p>;
+/** 有了新说法，下面那句"现在"就是原因，不写两遍 */
+function Status({ fact, replaced }: { fact: Fact; replaced: boolean }) {
   if (fact.status === "待确认") return <p className="text-sm"><Tag tone="soon">待确认</Tag> {fact.reason}</p>;
-  if (fact.status === "已过时") return <p className="text-sm"><Tag tone="late">不能再用</Tag> {fact.reason}</p>;
-  return null;
+  if (fact.status === "已过时") return <p className="text-sm"><Tag tone="late">不能再用</Tag> {!replaced && fact.reason}</p>;
+  return fact.confirmedByUser && <p className="text-sm"><Tag tone="soft">你改过</Tag></p>;
 }
 
 const CHOICES: { status: Fact["status"]; label: string }[] = [
@@ -59,13 +59,13 @@ const CHOICES: { status: Fact["status"]; label: string }[] = [
 ];
 
 function FactEditor({ fact, onDone }: { fact: Fact; onDone(): void }) {
-  const { state, act, setToast } = useApp();
+  const { act, start, setToast } = useApp();
   async function save(form: FormData) {
     const statement = String(form.get("statement")).trim();
     const status = form.get("status") as Fact["status"];
     if (!statement) return;
     if (!(await act(backend => backend.editFact(fact.id, { statement, status })))) return;
-    setToast({ text: `改好了，以后以你改的为准。要让待办和消息跟着变，点“${startLabel(state)}”。` });
+    setToast({ text: "改好了", button: { label: "重新整理", press: start } });
     onDone();
   }
   return (
@@ -78,7 +78,7 @@ function FactEditor({ fact, onDone }: { fact: Fact; onDone(): void }) {
           </label>
         ))}
       </div>
-      <div className="flex gap-3"><Button type="submit" look="main">存好</Button><Button onClick={onDone}>不改了</Button></div>
+      <div className="flex gap-3"><Button type="submit" look="main">存好</Button><Button onClick={onDone}>取消</Button></div>
     </form>
   );
 }
@@ -90,47 +90,53 @@ export function TodoEvidence({ id }: { id: string }) {
   // 靠好几条结论时，每条先放一句原话，免得一上来就是一大串
   const facts = todo.factIds.map(factId => state.facts.find(fact => fact.id === factId)).filter(fact => fact !== undefined);
   const each = facts.length > 1 ? 1 : 5;
-  const sources = facts.flatMap(({ quotes, subject }) => quotes.slice(0, each).map(quote => ({ quote, label: `${subject}，${sourceTitle(state, quote.materialId)}` })));
-  return <Evidence sources={sources}><p><Phrases text={todo.why} /></p></Evidence>;
+  return <Evidence quotes={facts.flatMap(({ quotes }) => quotes.slice(0, each))} />;
 }
 
+/** 一份材料的原文。要改也在这里 */
 export function SourceEvidence({ materialId, quote }: { materialId: string; quote: string | null }) {
-  const { state } = useApp();
+  const { state, openNext } = useApp();
   const source = findSource(state, materialId);
   if (!source) return <Gone />;
+  const canEdit = state.materials.some(material => material.id === materialId && !material.removed && !isFromElsewhere(state, material));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {source.about && <p className="right-x pb-2 text-sm text-soft">{source.about}</p>}
+      {(source.about || canEdit) && (
+        <div className="right-x flex items-center justify-between gap-x-4 pb-2 max-lg:framed:pr-20">
+          <p className="text-sm text-soft">{source.about}</p>
+          {canEdit && <Button onClick={() => openNext({ kind: "material", id: materialId })}>改</Button>}
+        </div>
+      )}
       <SourceText text={source.text} quotes={quote ? [quote] : []} active={quote} />
     </div>
   );
 }
 
-const Gone = () => <p className="right-x pb-8">这一条已经不在了，可能是材料去掉以后撤掉的。</p>;
+const Gone = () => <p className="right-x pb-8">这一条已经撤掉了</p>;
 
-function Evidence({ sources, children }: { sources: { quote: Quote; label: string }[]; children: ReactNode }) {
+export function Evidence({ quotes, children }: { quotes: Quote[]; children?: ReactNode }) {
   const { state } = useApp();
   const [at, setAt] = useState(0);
-  const current = (sources[at] ?? sources[0])?.quote;
+  const current = quotes[at] ?? quotes[0];
   const source = current ? findSource(state, current.materialId) : null;
-  const inSame = sources.map(({ quote }) => quote).filter(quote => quote.materialId === current?.materialId).map(quote => quote.text);
+  const inSame = quotes.filter(quote => quote.materialId === current?.materialId).map(quote => quote.text);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* 这两块不跟着滚，手机上右边让开那个网站的小标签 */}
-      <div className="right-x space-y-2 pb-3 max-lg:framed:pr-20">{children}</div>
+      {children && <div className="right-x space-y-2 pb-3 max-lg:framed:pr-20">{children}</div>}
       <ul className="right-x max-h-[38%] max-lg:framed:pr-20 shrink-0 overflow-y-auto border-t border-line py-2">
-        {sources.map(({ quote, label }, index) => (
+        {quotes.map((quote, index) => (
           <li key={index}>
             <button type="button" aria-pressed={index === at} onClick={() => setAt(index)} className={`-mx-2 min-h-11 w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left ${index === at ? "bg-main-soft" : "hover:bg-wash"}`}>
               <span className="block font-semibold">「{quote.text}」</span>
-              <span className="block text-sm text-soft">{label}</span>
+              <span className="block text-sm text-soft">{sourceTitle(state, quote.materialId)}</span>
             </button>
           </li>
         ))}
       </ul>
-      {source
-        ? <SourceText key={current?.materialId} text={source.text} quotes={inSame} active={current?.text ?? null} />
-        : <p className="right-x border-t border-line py-4 text-soft">这份材料已经去掉了，看不到原文。</p>}
+      {current && (source
+        ? <SourceText key={current.materialId} text={source.text} quotes={inSame} active={current.text} />
+        : <p className="right-x border-t border-line py-4 text-soft">这份材料已经去掉了</p>)}
     </div>
   );
 }
@@ -148,7 +154,7 @@ function SourceText({ text, quotes, active }: { text: string; quotes: string[]; 
   const missing = active !== null && !text.includes(active);
   return (
     <div ref={box} tabIndex={0} role="region" aria-label="原文" className="relative min-h-40 flex-1 overflow-y-auto right-x scroll-smooth border-t border-line bg-wash py-4">
-      {missing && <p className="mb-3"><Tag tone="soon">原文里找不到这句了</Tag> 材料后来改过，重新整理一遍就会更新。</p>}
+      {missing && <p className="mb-3"><Tag tone="soon">原文改过，找不到这句了</Tag></p>}
       <p className="whitespace-pre-wrap">
         {split(text, quotes).map((part, index) => part.quote === null ? part.text : (
           <mark key={index} data-active={part.quote === active || undefined} className={`rounded-sm bg-mark text-ink ${part.quote === active ? "font-semibold" : ""}`}>{part.text}</mark>

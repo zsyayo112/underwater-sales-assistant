@@ -1,25 +1,30 @@
 "use client";
-// 这次变了什么：有变化才出现。哪件事、原来怎么说、现在怎么说、为什么
+// 这次变了什么：有变化才出现。哪件事、原来怎么说、现在怎么说、为什么。点一下看依据
 import { useState } from "react";
 import type { Change } from "@/src/shared/types";
 import { useApp } from "./app-context";
-import { Button, Phrases } from "./ui";
+import { widthOf } from "./line-break";
+import { Button, Cross, Phrases } from "./ui";
 
-const KIND: Record<Change["kind"], string> = { 新增: "新增", 变了: "变了", 撤掉: "撤掉了", 恢复: "变回来了" };
+const LONG = 36;
+/** 先放几处，其余的点了再看，不把要做的事挤到下一屏 */
+const FIRST = 3;
 
 export function Changes() {
   const { state } = useApp();
   const [seen, setSeen] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   const { changes } = state;
   const runId = changes[0]?.runId;
   if (!changes.length || seen === runId) return null;
   return (
-    <section id="changes" aria-labelledby="changes-title" className="mt-7 scroll-mt-32 rounded-xl bg-main-soft px-5 pt-1.5 pb-4">
+    <section id="changes" aria-labelledby="changes-title" className="mt-7 scroll-mt-32 rounded-xl bg-main-soft px-5 pt-1.5 pb-2.5">
       <div className="flex items-center justify-between gap-x-4">
-        <h2 id="changes-title" className="text-lg font-semibold">这次变了 {changes.length} 处</h2>
-        <Button look="quiet" onClick={() => setSeen(runId ?? null)}>知道了</Button>
+        <h2 id="changes-title" className="text-lg font-semibold">变了 {changes.length} 处</h2>
+        <Cross name="关上" className="-mr-3" onClick={() => setSeen(runId ?? null)} />
       </div>
-      <dl className="space-y-3">{changes.map(change => <Row key={change.id} change={change} />)}</dl>
+      <ul>{changes.slice(0, all ? undefined : FIRST).map(change => <li key={change.id}><Row change={change} /></li>)}</ul>
+      {!all && changes.length > FIRST && <Button look="quiet" onClick={() => setAll(true)}>再看 {changes.length - FIRST} 处</Button>}
     </section>
   );
 }
@@ -27,20 +32,20 @@ export function Changes() {
 function Row({ change: { kind, subject, before, after, why, factIds } }: { change: Change }) {
   const { state, open } = useApp();
   const fact = state.facts.find(one => factIds.includes(one.id));
+  const Box = fact ? "button" : "div";
   return (
-    <div className="ledger">
-      <dt className="text-pretty"><b>{subject}</b><span className="ml-2 text-sm text-soft lg:ml-0 lg:block">{KIND[kind]}</span></dt>
-      <dd>
-        <p>
-          {before && <><span className="sr-only">原来：</span><span className="text-soft">{before}</span></>}
-          {before && after && <span aria-hidden className="mx-2 text-soft">→</span>}
-          {after && <><span className="sr-only">现在：</span><b><Phrases text={after} /></b></>}
-        </p>
-        <p>
-          <Phrases text={why} />{" "}
-          {fact && <Button look="inline" onClick={() => open({ kind: "fact", id: fact.id })}>看依据</Button>}
-        </p>
-      </dd>
-    </div>
+    <Box className="group ledger w-full py-1.5 text-left" {...(fact && { type: "button", onClick: () => open({ kind: "fact", id: fact.id }) })}>
+      <b className="text-pretty">{subject}</b>
+      <span className="min-w-0">
+        <span className={`block ${fact ? "group-hover:text-main" : ""}`}>
+          {before && (
+            // 原来的说法太长就只露两行，点进去能看全
+            <span className={`mr-2 text-soft ${widthOf(before) > LONG ? "line-clamp-2" : ""}`}><span className="sr-only">原来：</span>{kind === "撤掉" ? <s>{before}</s> : before}</span>
+          )}
+          {after && <span className="inline-block">{before && <span aria-hidden className="mr-2 text-soft">→</span>}<span className="sr-only">现在：</span><b><Phrases text={after} fit={14} /></b></span>}
+        </span>
+        <span className="block text-sm text-soft"><Phrases text={why} /></span>
+      </span>
+    </Box>
   );
 }

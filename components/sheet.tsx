@@ -2,13 +2,13 @@
 // 带表格的一页资料：预览、改、打印
 import { type ReactNode, useState } from "react";
 import type { Draft, Sheet } from "@/src/shared/types";
-import { Button, FIELD, GrowingText, Words } from "./ui";
+import { Button, Cross, FIELD, GrowingText, Words } from "./ui";
 import { headingOf } from "./words";
 
 const isBlank = (value: string) => !value.trim();
 export const countBlanks = (sheet: Sheet) => sheet.rows.flat().filter(isBlank).length;
 
-/** 屏幕上的样子。空格子写"待填"，提醒林可，不替她编 */
+/** 屏幕上的样子。空格子涂上颜色，提醒林可去填，不替她编 */
 export function SheetPreview({ draft, sheet }: { draft: Draft; sheet: Sheet }) {
   return (
     <div className="rounded-xl border border-line px-4 py-4">
@@ -23,7 +23,7 @@ export function SheetPreview({ draft, sheet }: { draft: Draft; sheet: Sheet }) {
             {sheet.rows.map((row, index) => (
               <tr key={index}>
                 {row.map((value, column) => (
-                  <td key={column} className="border border-line px-1 py-2 align-top break-keep wrap-normal">{isBlank(value) ? <span className="text-soon">待填</span> : value}</td>
+                  <td key={column} className={`border border-line px-1 py-2 align-top break-keep wrap-normal ${isBlank(value) ? "bg-soon-soft" : ""}`}>{isBlank(value) ? <span className="sr-only">待填</span> : value}</td>
                 ))}
               </tr>
             ))}
@@ -50,7 +50,7 @@ interface EditorProps {
 /** 一格一行地填，手机上也好点 */
 export function SheetEditor({ sheet, title, onChange, children }: EditorProps) {
   const setRows = (rows: string[][]) => onChange({ ...sheet, rows });
-  // 点"去填"就是要填空格子，一打开先把光标放到第一个空格子里
+  // 点"填几格"就是要填空格子，一打开先把光标放到第一个空格子里
   const [first] = useState(() => sheet.rows.flatMap((row, at) => row.map((value, column) => ({ at, column, value }))).find(cell => isBlank(cell.value)));
   const setCell = (at: number, column: number, value: string) =>
     setRows(sheet.rows.map((row, index) => (index === at ? row.map((old, i) => (i === column ? value : old)) : row)));
@@ -61,10 +61,12 @@ export function SheetEditor({ sheet, title, onChange, children }: EditorProps) {
       <Cell label="说明">{children}</Cell>
       {sheet.rows.map((row, at) => (
         <div key={at} role="group" aria-label={`第 ${at + 1} 行`} className="space-y-2 border-t border-line pt-2">
-          <div className="flex min-h-11 items-center justify-between">
-            <p className="font-semibold">第 {at + 1} 行</p>
-            {sheet.rows.length > 1 && <Button look="faint" onClick={() => setRows(sheet.rows.filter((_, index) => index !== at))}>去掉这行</Button>}
-          </div>
+          {sheet.rows.length > 1 && (
+            <div className="flex min-h-11 items-center justify-between">
+              <p className="font-semibold">第 {at + 1} 行</p>
+              <Cross name={`去掉第 ${at + 1} 行`} className="-mr-3" onClick={() => setRows(sheet.rows.filter((_, index) => index !== at))} />
+            </div>
+          )}
           {sheet.columns.map((name, column) => (
             <Cell key={column} label={name}><input autoFocus={at === first?.at && column === first.column} value={row[column] ?? ""} onChange={event => setCell(at, column, event.target.value)} className={`${FIELD} scroll-my-24`} /></Cell>
           ))}

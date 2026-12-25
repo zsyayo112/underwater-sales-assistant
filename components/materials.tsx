@@ -1,13 +1,13 @@
 "use client";
-// 材料：加、改、去掉、恢复。改过还没整理时，"重新整理"变成最显眼的按钮
+// 材料：点标题看原文，原文那里能改。最后一行是公司和产品说明，去掉的收成一行
 import { type ReactNode, useState } from "react";
 import type { Material } from "@/src/shared/types";
 import { useApp } from "./app-context";
 import { useNextButton } from "./run-strip";
 import { PRODUCT_ID } from "./shared-names";
 import { formatTime, toMs } from "./time";
-import { Button, Section, Tag } from "./ui";
-import { isFromElsewhere, isWorking, KIND_NAMES, projectName, startLabel } from "./words";
+import { Button, Cross, Folded, Search, Section, Tag } from "./ui";
+import { failedAlone, isFromElsewhere, isWorking, projectName } from "./words";
 
 const FIRST = 10;
 const SEARCH_FROM = 15;
@@ -27,7 +27,7 @@ export function Materials() {
   const found = used.filter(material => `${material.title}${material.by ?? ""}${material.text}`.includes(word.trim()));
   return (
     <Section
-      id="materials" title="材料" count={`${used.length} 份`}
+      id="materials" title="材料"
       aside={(
         <div className="flex gap-3">
           <Button onClick={() => open({ kind: "material", id: null })}>加材料</Button>
@@ -36,79 +36,61 @@ export function Materials() {
         </div>
       )}
     >
-      {used.length > SEARCH_FROM && (
-        <input type="search" value={word} onChange={event => setWord(event.target.value)} aria-label="在材料里搜" placeholder="搜标题、人名、原文" className="mb-2 min-h-11 w-full rounded-lg border border-line bg-paper px-3" />
-      )}
-      <ul>{found.slice(0, all ? undefined : FIRST).map(material => <Row key={material.id} material={material} />)}</ul>
+      {used.length > SEARCH_FROM && <div className="mb-2"><Search name="在材料里搜" value={word} onChange={setWord} /></div>}
+      <ul>
+        {found.slice(0, all ? undefined : FIRST).map(material => <Mine key={material.id} material={material} />)}
+        {elsewhere.map(material => <Elsewhere key={material.id} material={material} />)}
+        <Row title="公司和产品说明" onOpen={() => open({ kind: "source", materialId: PRODUCT_ID, quote: null })} />
+      </ul>
       {!all && found.length > FIRST && <Button look="quiet" onClick={() => setAll(true)}>再看 {found.length - FIRST} 份</Button>}
-      {!found.length && <p className="text-soft">{word ? `没有找到“${word}”。` : "材料都去掉了。"}</p>}
-      {elsewhere.length > 0 && (
-        <Group title="别的项目里提到的" count={`${elsewhere.length} 份`}>
-          {elsewhere.map(material => <Elsewhere key={material.id} material={material} />)}
-        </Group>
-      )}
-      {removed.length > 0 && (
-        <Group title="去掉的" count={`${removed.length} 份，整理时不看`}>
-          {removed.map(material => <Row key={material.id} material={material} />)}
-        </Group>
-      )}
-      <p className="mt-3 text-soft">
-        整理时还会对照 <Button look="quiet" onClick={() => open({ kind: "source", materialId: PRODUCT_ID, quote: null })}>公司和产品说明</Button>
-      </p>
+      {removed.length > 0 && <Folded label={`去掉 ${removed.length}`}><ul>{removed.map(material => <Mine key={material.id} material={material} />)}</ul></Folded>}
     </Section>
   );
 }
 
-function Group({ title, count, children }: { title: string; count: string; children: ReactNode }) {
-  return (
-    <>
-      <h3 className="mt-6 mb-1 font-semibold text-soft">{title} <span className="font-normal">{count}</span></h3>
-      <ul>{children}</ul>
-    </>
-  );
+interface RowProps {
+  time?: string | null;
+  title: ReactNode;
+  onOpen(): void;
+  /** 标题下面要说明的：没读成、还没分到项目 */
+  note?: ReactNode;
+  button?: ReactNode;
 }
 
-/** 一份材料占一行：左边是时间，中间是名字和要说明的，右边是按钮 */
-function Line({ material, tag, note, buttons }: { material: Material; tag?: ReactNode; note?: ReactNode; buttons: ReactNode }) {
+/** 一份材料占一行：时间、标题、按钮。点标题看原文 */
+function Row({ time, title, onOpen, note, button }: RowProps) {
   return (
-    <li className="ledger border-t border-line py-3 lg:items-baseline">
-      <span className="text-sm text-soft lg:text-base">{material.time ? formatTime(material.time) : "时间不清楚"}</span>
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-5">
-        <div className="min-w-0 flex-1 basis-56">
-          <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className={material.removed ? "text-soft line-through" : "font-semibold"}>{material.title}</span>
-            <span className="text-sm text-soft">{KIND_NAMES[material.kind]}{material.by && `，${material.by}`}</span>
-            {tag}
-          </p>
-          {note}
-        </div>
-        <div className="flex flex-wrap gap-x-5">{buttons}</div>
+    <li className="flex items-start gap-x-3 border-t border-line">
+      <div className="min-w-0 flex-1">
+        <button type="button" className="group grid min-h-11 w-full grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5 text-left lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:gap-x-4" onClick={onOpen}>
+          <span className="text-sm text-soft lg:text-base">{time && formatTime(time)}</span>
+          <span className="group-hover:text-main">{title}</span>
+        </button>
+        {note && <div className="pb-2.5 pl-31 lg:pl-38">{note}</div>}
       </div>
+      {button}
     </li>
   );
 }
 
-function Row({ material }: { material: Material }) {
+function Mine({ material }: { material: Material }) {
   const { state, act, open, setToast } = useApp();
-  const failed = state.run?.failed.find(one => one.materialId === material.id);
-  const unsorted = material.projectId === null;
-  const edit = (patch: { removed?: boolean; projectId?: string }) => act(backend => backend.editMaterial(material.id, { version: material.version, patch }));
+  const failed = !material.removed && state.run?.failed.find(one => one.materialId === material.id);
+  const isUnsorted = !material.removed && material.projectId === null;
+  const edit = (patch: { removed?: boolean; projectId?: string }, version = material.version) => act(backend => backend.editMaterial(material.id, { version, patch }));
   async function remove() {
-    if (!(await edit({ removed: true }))) return;
-    setToast({ text: `去掉了“${material.title}”。${startLabel(state)}以后，靠它得出的结论会撤掉。` });
+    const saved = await edit({ removed: true });
+    if (saved) setToast({ text: "去掉了", button: { label: "恢复", press: () => edit({ removed: false }, saved.version) } });
   }
-  const see = <Button look="quiet" onClick={() => open({ kind: "source", materialId: material.id, quote: null })}>看原文</Button>;
   return (
-    <Line
-      material={material}
-      tag={unsorted && <Tag tone="soon">还没分到项目</Tag>}
-      note={failed && <p className="mt-1"><Tag tone="soon">没读成</Tag> {failed.reason}</p>}
-      buttons={material.removed ? <>{see}<Button look="quiet" onClick={() => edit({ removed: false })}>恢复</Button></> : (
+    <Row
+      time={material.time} title={material.removed ? <s className="text-soft">{material.title}</s> : material.title}
+      onOpen={() => open({ kind: "source", materialId: material.id, quote: null })}
+      button={material.removed ? <Button look="quiet" onClick={() => edit({ removed: false })}>恢复</Button> : <Cross name={`去掉：${material.title}`} className="mt-0.5 -mr-3" onClick={remove} />}
+      note={(isUnsorted || failed) && (
         <>
-          {see}
-          {unsorted && <Button look="quiet" onClick={() => edit({ projectId: state.projectId })}>放进这个项目</Button>}
-          <Button look="quiet" onClick={() => open({ kind: "material", id: material.id })}>改</Button>
-          <Button look="faint" onClick={remove}>去掉</Button>
+          {isUnsorted && <p className="flex flex-wrap items-center gap-x-4"><Tag tone="soon">还没分到项目</Tag><Button look="quiet" onClick={() => edit({ projectId: state.projectId })}>放进这个项目</Button></p>}
+          {failed && <p><Tag tone="soon">没读成</Tag> {failed !== failedAlone(state) && failed.reason}</p>}
         </>
       )}
     />
@@ -120,10 +102,9 @@ function Elsewhere({ material }: { material: Material }) {
   const { state, open } = useApp();
   const line = state.facts.flatMap(fact => fact.quotes).find(quote => quote.materialId === material.id)?.text ?? null;
   return (
-    <Line
-      material={material}
-      note={<p className="text-soft">“{projectName(state, material.projectId)}”那边的，里面有一句是这个项目的{line ? `：「${line}」` : "。"}</p>}
-      buttons={<Button look="quiet" onClick={() => open({ kind: "source", materialId: material.id, quote: line })}>看原文</Button>}
+    <Row
+      time={material.time} title={<>{material.title}<span className="block text-sm text-soft">{projectName(state, material.projectId)}</span></>}
+      onOpen={() => open({ kind: "source", materialId: material.id, quote: line })}
     />
   );
 }
