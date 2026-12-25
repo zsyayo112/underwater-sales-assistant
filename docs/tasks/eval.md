@@ -6,7 +6,7 @@
 
 两件事：**证明正式版比最简版好**，以及**独立检查别人写的东西**。你写的测试要照着接口和规则来，不看别人的实现，这样才查得出问题。
 
-先读：`src/shared/`、`docs/answers.md`、`eval/answers/scene-b.json`、`docs/tasks/store.md`、`docs/tasks/flow.md`，以及规划第 11 节（`docs/plan.md`）。
+先读：`src/shared/`、`docs/answers.md`、`eval/answers/scene-b.json`、`docs/tasks/store.md`、`docs/tasks/flow.md`，以及规划第 10 节（`docs/plan.md`）。
 
 ## 要交的东西
 
