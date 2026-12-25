@@ -5,11 +5,11 @@
 | 任务 | 谁 | 能改哪里 | 状态 |
 |---|---|---|---|
 | 项目骨架、共同格式、标准答案 | 规划者 | 全部 | 完成 |
-| 模拟数据 | 数据 agent | `data/simulated/` | 待派 |
-| 资料库和排队 | 资料库 agent | `src/store/` | 待派 |
-| 助手流程 | 流程 agent | `src/agent/` | 待派 |
-| 网页 | 网页 agent | `app/`、`components/` | 待派 |
-| 打分和测试 | 测试 agent | `eval/`、`tests/` | 待派 |
+| 模拟数据 | 数据 agent | `data/simulated/` | 在做，12/25 19:45 派出 |
+| 资料库和排队 | 资料库 agent | `src/store/` | 在做，12/25 19:45 派出 |
+| 助手流程 | 流程 agent | `src/agent/` | 在做，12/25 19:45 派出 |
+| 网页 | 网页 agent | `app/`、`components/` | 在做，12/25 19:45 派出 |
+| 打分和测试 | 测试 agent | `eval/`、`tests/` | 在做，12/25 19:45 派出 |
 | 接口、接通、上线 | 规划者 | `app/api/` | 等上面交活 |
 
 ## 等用户

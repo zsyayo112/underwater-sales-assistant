@@ -1,0 +1,5 @@
+# 换行统一用 LF，原文在哪台电脑上都一样
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
