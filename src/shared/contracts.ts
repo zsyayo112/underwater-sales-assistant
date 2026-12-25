@@ -1,0 +1,231 @@
+// 各部分之间怎么对接。只有规划者能改；觉得不合适先提出来，不要自己绕开。
+import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import type { z } from "zod";
+import type { Change, ChatTurn, Draft, Fact, Habit, Material, Person, Project, Quote, RunLog, RunStep, RunView, Todo } from "./types";
+
+// ---------- 模型闸口：src/agent/model.ts ----------
+
+export type ModelUse = "看图" | "分项目" | "读" | "合并" | "起草" | "挑错" | "回答" | "摘要";
+
+/** 谁在用模型。闸口按访客限流，并把每次请求记进"运行过程" */
+export interface Caller {
+  visitorId: string;
+  /** 页面上的"假装主模型出错"开关 */
+  pretendPrimaryDown: boolean;
+  signal?: AbortSignal;
+  log?(entry: RunLog): void;
+}
+
+export interface JsonRequest<T> {
+  use: ModelUse;
+  /** 固定不变的内容放这里，也放在最前面，DeepSeek 会按缓存价算 */
+  system: string;
+  user: string;
+  images?: { mime: string; base64: string }[];
+  schema: z.ZodType<T>;
+}
+
+/** 所有模型请求都从这里过：全站最多同时 100 个，一个访客最多 20 个 */
+export interface ModelGate {
+  /** 返回前已经按 schema 查过。空回答、格式不对、超时、429、5xx 都在里面重试，再不行换备用模型 */
+  json<T>(req: JsonRequest<T>, caller: Caller): Promise<T>;
+  /** 给 createAgent 用。同样过闸口、会重试 */
+  chat(use: ModelUse, caller: Caller): { primary: BaseChatModel; backup: BaseChatModel };
+}
+
+/** 主模型和备用模型都用不了 */
+export class ModelsDownError extends Error {
+  override name = "ModelsDownError";
+}
+
+/** 林可点了停止。已经发出去的请求做完并存好之后才抛 */
+export class StoppedError extends Error {
+  override name = "StoppedError";
+}
+
+// ---------- 整理一次：src/agent/graph.ts ----------
+
+export interface PipelineInput {
+  runId: string;
+  visitorId: string;
+  /** 这次整理哪个项目 */
+  projectId: string;
+  /** 页面上的"现在"，可以往后拨 */
+  now: string;
+  projects: Project[];
+  /** 这个访客所有没去掉的材料，包括别的项目的和还没分到项目的 */
+  materials: Material[];
+  /** 公司和产品说明，data/product.txt */
+  product: string;
+  /** 上一次的结果，只用来保留林可的改动、算出这次变了什么 */
+  previous: { facts: Fact[]; todos: Todo[]; drafts: Draft[] };
+  people: Person[];
+  habits: Habit[];
+}
+
+export interface PipelineHooks {
+  /** 停止后不再开始新的一块；在途的等它做完 */
+  signal: AbortSignal;
+  /**
+   * 每一小块只做一次：key 由内容算出来，存过就直接返回存的，没存过才调 make。
+   * 停止、断电、去掉再恢复，都靠它接上。
+   */
+  once<T>(key: string, make: () => Promise<T>): Promise<T>;
+  progress(p: { step: RunStep; done: number; total: number }): void;
+  log(entry: RunLog): void;
+}
+
+export interface PipelineResult {
+  /** 页面最上面那一两句话 */
+  headline: string;
+  assigned: { materialId: string; projectId: string }[];
+  facts: Fact[];
+  todos: Todo[];
+  drafts: Draft[];
+  people: Person[];
+  changes: Change[];
+  failed: { materialId: string; reason: string }[];
+}
+
+export type RunPipeline = (input: PipelineInput, hooks: PipelineHooks, gate: ModelGate) => Promise<PipelineResult>;
+
+// ---------- 查资料：起草和回答共用 ----------
+
+export interface MaterialHit {
+  materialId: string;
+  title: string;
+  time: string | null;
+  /** 命中的那一段原文，一字不改 */
+  text: string;
+}
+
+/**
+ * 建的时候就锁定项目和收件人，模型改不了。
+ * to 不是林可时，只查得到 audience 里有这个人的记录，原文也只给这些记录引用的那几句。
+ */
+export interface Lookup {
+  facts(query: string): Fact[];
+  materials(query: string): MaterialHit[];
+  product(query: string): string[];
+}
+
+// ---------- 回答提问：src/agent/answer.ts ----------
+
+export interface AnswerInput {
+  question: string;
+  now: string;
+  lookup: Lookup;
+  /** 最近 10 轮原样带上 */
+  recent: ChatTurn[];
+  /** 更早的对话压成的摘要，不含金额和日期 */
+  summary: string | null;
+}
+
+export interface AnswerResult {
+  text: string;
+  quotes: Quote[];
+  /** 林可说到了资料库里没有的新情况，建议记成新材料；没有就是 null */
+  suggestMaterial: string | null;
+}
+
+export type Answer = (input: AnswerInput, gate: ModelGate, caller: Caller) => Promise<AnswerResult>;
+export type Summarize = (older: ChatTurn[], before: string | null, gate: ModelGate, caller: Caller) => Promise<string>;
+export type ImageToText = (image: { mime: string; base64: string }, gate: ModelGate, caller: Caller) => Promise<string>;
+
+// ---------- 资料库：src/store/db.ts ----------
+
+export interface VisitorSettings {
+  /** 演示用的"现在"。null 表示用真实时间 */
+  now: string | null;
+  pretendPrimaryDown: boolean;
+}
+
+export interface Knowledge {
+  headline: string | null;
+  facts: Fact[];
+  todos: Todo[];
+  drafts: Draft[];
+  /** 最近一次整理的变化 */
+  changes: Change[];
+  lastRunAt: string | null;
+  /** 现在显示的是预先跑好的示例结果 */
+  isSample: boolean;
+}
+
+export type NewMaterial = Pick<Material, "projectId" | "kind" | "title" | "time" | "by" | "text" | "origin">;
+
+/** 别处已经改过。current 是现在的内容，页面让林可选留哪一份 */
+export class ConflictError extends Error {
+  override name = "ConflictError";
+  constructor(readonly current: Material) {
+    super("这份材料刚在别处改过");
+  }
+}
+
+/** 所有方法都按访客隔开。同步方法，node:sqlite 本身就是同步的 */
+export interface Store {
+  /** 第一次来的访客，放进示例材料和预先跑好的结果 */
+  openVisitor(visitorId: string): { isNew: boolean };
+  /** 清空自己的数据，回到示例 */
+  resetVisitor(visitorId: string): void;
+  /** 删掉多少天没来的访客，返回删了几个 */
+  dropOldVisitors(days: number): number;
+  settings(visitorId: string): VisitorSettings;
+  saveSettings(visitorId: string, patch: Partial<VisitorSettings>): VisitorSettings;
+
+  projects(visitorId: string): Project[];
+  addProject(visitorId: string, project: Project): void;
+
+  materials(visitorId: string, opts?: { projectId?: string; includeRemoved?: boolean }): Material[];
+  addMaterial(visitorId: string, material: NewMaterial): Material;
+  /** version 对不上就抛 ConflictError */
+  editMaterial(visitorId: string, id: string, version: number, patch: Partial<Omit<NewMaterial, "origin">>): Material;
+  setMaterialRemoved(visitorId: string, id: string, removed: boolean): Material;
+
+  knowledge(visitorId: string, projectId: string): Knowledge;
+  /** 一次整理的结果，一个事务里全部存好 */
+  saveResult(visitorId: string, projectId: string, runId: string, result: PipelineResult): void;
+  /** 林可改结论：标成她确认过，以她为准 */
+  editFact(visitorId: string, id: string, patch: Partial<Pick<Fact, "statement" | "status" | "audience">>): Fact;
+  editTodo(visitorId: string, id: string, patch: Partial<Pick<Todo, "title" | "state" | "removed" | "missing">>): Todo;
+  editDraft(visitorId: string, id: string, patch: Partial<Pick<Draft, "title" | "body" | "sheet">>): Draft;
+
+  people(visitorId: string): Person[];
+  editPerson(visitorId: string, id: string, patch: Partial<Pick<Person, "name" | "aliases" | "org" | "role" | "sure">>): Person;
+  habits(visitorId: string): Habit[];
+  /** 只在林可点了"以后都这样"之后才调 */
+  addHabit(visitorId: string, habit: Pick<Habit, "text" | "to">): Habit;
+  setHabitRemoved(visitorId: string, id: string, removed: boolean): Habit;
+
+  chat(visitorId: string, projectId: string): { turns: ChatTurn[]; summary: string | null; summarizedUpTo: string | null };
+  addChatTurn(visitorId: string, turn: Omit<ChatTurn, "id">): ChatTurn;
+  saveChatSummary(visitorId: string, projectId: string, summary: string, upToTurnId: string): void;
+
+  lookup(visitorId: string, opts: { projectId: string; to: string }): Lookup;
+
+  /** 今天还能整理几次、问几次。到了上限就只看示例结果 */
+  takeQuota(visitorId: string, what: "整理" | "提问"): { ok: boolean; left: number; message: string | null };
+}
+
+// ---------- 任务排队：src/store/queue.ts ----------
+
+export interface Job {
+  runId: string;
+  visitorId: string;
+  projectId: string;
+  hooks: PipelineHooks;
+}
+
+export interface Queue {
+  /** 同样的材料已经在跑或在排队，就返回那一个；排队超过上限返回 full */
+  enqueue(visitorId: string, projectId: string): { run: RunView; reused: boolean } | { full: true; waiting: number };
+  stop(visitorId: string, runId: string): RunView;
+  resume(visitorId: string, runId: string): RunView;
+  get(visitorId: string, runId: string): RunView | null;
+  latest(visitorId: string, projectId: string): RunView | null;
+  /**
+   * 开始干活，先接手没人管的任务。work 正常返回就算完成；抛 StoppedError 算停了；抛别的算出错。
+   * 返回的函数用来优雅停止：不接新任务，等在途的存好。
+   */
+  start(work: (job: Job) => Promise<void>): () => Promise<void>;
+}
