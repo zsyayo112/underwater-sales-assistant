@@ -143,7 +143,7 @@ async function askModel(item: AnswerItem, code: Verdict, result: PipelineResult,
     const reply = await gate.json({ use: "合并", system: JUDGE_RULES, user, schema: JudgeReply }, caller);
     // 代码没找到对的那句时，模型说对就得拿出依据，而且真的在结果里，否则它是在替助手圆
     const found = bare(reply.quote).length >= 4 && bare(text).includes(bare(reply.quote));
-    if (reply.pass && !found && !code.ok) return { ok: false, quote: "", why: `模型说对，但它给的依据在结果里找不到：${reply.quote || "（空的）"}` };
+    if (reply.pass && !found && !code.ok && !item.absent) return { ok: false, quote: "", why: `模型说对，但它给的依据在结果里找不到：${reply.quote || "（空的）"}` };
     return { ok: reply.pass, quote: found ? reply.quote : "", why: reply.why };
   } catch (e) {
     return { ok: null, quote: "", why: `模型没判成：${e instanceof Error ? e.message : String(e)}` };

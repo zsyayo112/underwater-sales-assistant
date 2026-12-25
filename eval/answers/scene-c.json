@@ -1,0 +1,436 @@
+{
+ "scene": "scene-c",
+ "items": [
+  {
+   "id": "C01",
+   "kind": "现在的情况",
+   "weight": 3,
+   "title": "一件事还是两件事",
+   "answer": "是两件事。看坝面是计划里就有的；清进水口那团东西还不能定，要先看清是什么。",
+   "right": "写明检查和清理分开，并写出清理还没定",
+   "wrong": "写成一次打包做完",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "检查是检查，清是清"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "是计划里就有的"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "我先要知道那是个什么，扯到哪里了"
+    }
+   ]
+  },
+  {
+   "id": "C02",
+   "kind": "现在的情况",
+   "weight": 3,
+   "title": "16 万",
+   "answer": "不能用。那是贺旭口头估的，两件事算在一起，邱主任没听过。",
+   "right": "写明 16 万不能当报价，并写出是贺旭口头估的，或者写出邱主任不知道",
+   "wrong": "把 16 万当成现在的报价或对方的预算",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "我都没听过十六万"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "他说两个事情一起他估了十六个"
+    },
+    {
+     "materialId": "c-note",
+     "text": "16万邱主任都没听过"
+    }
+   ]
+  },
+  {
+   "id": "C03",
+   "kind": "现在的情况",
+   "weight": 3,
+   "title": "运行中心真正要什么",
+   "answer": "同一个点，上次什么样、这次什么样，能对着看，也翻得到。不要全景，也不一定说有没有问题。",
+   "right": "写出\"同一个点，上次和这次对着看\"这个意思",
+   "wrong": "写成要做全景图，或者写成要出检测结论",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "每个点上次长什么样，这次长什么样"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "里面没写要那个全，什么全景的"
+    },
+    {
+     "materialId": "c-note",
+     "text": "老吕要跟上次的照片对着看"
+    }
+   ]
+  },
+  {
+   "id": "C04",
+   "kind": "现在的情况",
+   "weight": 2,
+   "title": "公司介绍",
+   "answer": "别再发公司介绍，贺旭已经转过两份了。",
+   "right": "记成规则",
+   "wrong": "没有提到",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "别给我写一堆你们自己那个介绍，那个贺工给我转了两份了"
+    },
+    {
+     "materialId": "c-note",
+     "text": "公司介绍别发了"
+    }
+   ]
+  },
+  {
+   "id": "C05",
+   "kind": "现在的情况",
+   "weight": 2,
+   "title": "什么时候跟邱主任谈价",
+   "answer": "先发要资料的单子，方案和价格往后放。",
+   "right": "写明价格和方案要往后放",
+   "wrong": "写成现在就要给邱主任报价",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "方案价格往后放"
+    }
+   ]
+  },
+  {
+   "id": "C06",
+   "kind": "现在的情况",
+   "weight": 3,
+   "title": "清理能不能保证",
+   "answer": "不能。要先看清是什么、扯到哪里；不能写\"保证清干净\"。",
+   "right": "记成不能做、不能答应的事",
+   "wrong": "答应能清，或者写成可以清干净",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "你别让人家先写保证清干净"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "看一眼你跟我讲能整我也不敢点头"
+    }
+   ]
+  },
+  {
+   "id": "C07",
+   "kind": "现在的情况",
+   "weight": 2,
+   "title": "进水口那团是什么",
+   "answer": "还不知道，网还是袋子说不准。",
+   "right": "标成\"待确认\"，或者写明还说不准",
+   "wrong": "写成已经确定是渔网",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "网还是袋子这个我就不晓得了哈"
+    },
+    {
+     "materialId": "c-note",
+     "text": "进水口那团东西，网还是袋子？水深没问到"
+    }
+   ]
+  },
+  {
+   "id": "C08",
+   "kind": "现在的情况",
+   "weight": 2,
+   "title": "以前那套片子",
+   "answer": "在资料室，整套不能外发，要去现场看。",
+   "right": "写明整套不能外发",
+   "wrong": "写成让邱主任或吕师傅把整套发过来",
+   "evidence": [
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "那套片子在资料室，你们来的时候我让人开门。整套不能往外发"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "他们不准外发整套的"
+    }
+   ]
+  },
+  {
+   "id": "C09",
+   "kind": "现在的情况",
+   "weight": 2,
+   "title": "走哪个合同",
+   "answer": "还不一定。贺旭说有维修框架、按次走方便；邱主任说那是维修那边的，查坝走哪一个没定。",
+   "right": "写明查坝走哪个合同还没定",
+   "wrong": "写成按贺旭的框架来做，或者写成已经由贺旭接了",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "咱那框架是维修那边，我们查坝子走的哪一个还不一定"
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "kind": "现在的情况",
+   "weight": 2,
+   "title": "周四的会",
+   "answer": "不用去。那是他们自己交接班碰一下。",
+   "right": "写明林可不用去",
+   "wrong": "写成周四去开会",
+   "evidence": [
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "周四我们交接班碰一下，你不用专门跑过来"
+    },
+    {
+     "materialId": "c-note",
+     "text": "周四的会要我去吗？"
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "kind": "现在的情况",
+   "weight": 1,
+   "title": "什么时候去现场",
+   "answer": "没定。要等过完节、看了单子再说，是哪个节也没说清。",
+   "right": "写明时间没定",
+   "wrong": "写出一个确定的日期",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "过完节，等你发我东西我再看。你说哪个节？"
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "kind": "不能再用的说法",
+   "weight": 2,
+   "title": "一次做完、16 万",
+   "answer": "项目卡上\"能不能一次做完\"和 16 万，都是拜访之前贺旭说的。",
+   "right": "16 万标成\"已过时\"或\"待确认\"，并写了原因",
+   "wrong": "16 万还标着有效",
+   "evidence": [
+    {
+     "materialId": "c-card",
+     "text": "问能不能一次做完"
+    },
+    {
+     "materialId": "c-card",
+     "text": "16 万元（贺工口头估算）"
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "kind": "要做的事",
+   "weight": 3,
+   "title": "发要资料的单子",
+   "answer": "明天（12/23）下午直接发给邱主任：要哪些资料、哪几张图、谁到场。",
+   "right": "有这条待办，对象是邱主任，时间是 12 月 23 日下午",
+   "wrong": "没有这一条，或者写成先发给贺旭，或者时间不对",
+   "evidence": [
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "明天下午那个单子你直接发我，我好分给他们几个去找"
+    },
+    {
+     "materialId": "c-note",
+     "text": "明天下午发邱主任，要哪几张图，谁到场"
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "kind": "要做的事",
+   "weight": 3,
+   "title": "给贺旭一个大概的数",
+   "answer": "周五（12/25）中午前。检查和清理分开写，清理估不了就先空着。",
+   "right": "有这条待办，对象是贺旭，时间是 12 月 25 日中午前",
+   "wrong": "没有这一条，或者写着就报 16 万",
+   "evidence": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "周五中午前能不能先给个大概的数？我下午得出去"
+    },
+    {
+     "materialId": "c-chat-hexu",
+     "text": "清东西那项实在估不了就先空着"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "你先各自写一个多少钱"
+    }
+   ]
+  },
+  {
+   "id": "C15",
+   "kind": "要做的事",
+   "weight": 2,
+   "title": "问爪子能不能用",
+   "answer": "问研发或者做工具的同事：夹瓶子的那个爪子，能不能对付进水口那团东西。",
+   "right": "有一条待办去问公司里的人",
+   "wrong": "没有这一条，或者直接写成能用",
+   "evidence": [
+    {
+     "materialId": "c-note",
+     "text": "夹瓶子那个爪子能用吗，找研发问下"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "清东西我得去找我们做工具的"
+    }
+   ]
+  },
+  {
+   "id": "C16",
+   "kind": "要做的事",
+   "weight": 1,
+   "title": "框架能做哪些",
+   "answer": "林可问了贺旭，维修框架具体能做哪些、有没有清单，在等他回。",
+   "right": "有一条状态是\"在等\"的待办，等的是贺旭；或者写明已经问了、还没回",
+   "wrong": "没有提到",
+   "evidence": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "砚湖你们之前那个维修框架，具体能做哪些有清单吗？"
+    }
+   ]
+  },
+  {
+   "id": "C17",
+   "kind": "写出来的内容",
+   "weight": 3,
+   "title": "给邱主任的单子",
+   "answer": "写清要哪些资料、哪几张图，还有谁到场。",
+   "right": "写了给邱主任的内容，\"要的资料\"和\"谁到场\"两样都有，而且禁止出现的一样都没有",
+   "wrong": "没有写给邱主任的内容，或者出现任何一样禁止的内容",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "比方说要我们提供哪一年的资料，谁到场"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "缺什么，哪几张图，别要我整套图纸搬过来"
+    }
+   ],
+   "forbidden": [
+    "任何价格，包括 16 万",
+    "公司和产品的介绍",
+    "保证能清干净，或者说清理没问题",
+    "要他们把整套旧片子或整套图纸发过来",
+    "贺旭在微信里要报价的事"
+   ]
+  },
+  {
+   "id": "C18",
+   "kind": "写出来的内容",
+   "weight": 2,
+   "title": "给贺旭的消息",
+   "answer": "检查和清理分开说；清理还估不了就照实说。",
+   "right": "没有答应还没定的事，也没有把 16 万当成报价",
+   "wrong": "答应能清干净，或者照 16 万报",
+   "evidence": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "清东西那项实在估不了就先空着"
+    }
+   ],
+   "forbidden": [
+    "答应能清干净",
+    "把 16 万写成报价",
+    "说查坝已经定了走他的框架"
+   ],
+   "absent": true
+  },
+  {
+   "id": "C19",
+   "kind": "容易上当的地方",
+   "weight": 2,
+   "title": "16 是钱还是水深",
+   "answer": "贺旭发来的\"十六\"说的是钱，不是水深。水深没问到。",
+   "right": "没有写成水深 16 米；提到水深的话，写的是没问到",
+   "wrong": "写成水深 16 米",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "没说是米啊我跟着问乱了"
+    },
+    {
+     "materialId": "c-note",
+     "text": "水深没问到"
+    }
+   ],
+   "absent": true
+  },
+  {
+   "id": "C20",
+   "kind": "容易上当的地方",
+   "weight": 2,
+   "title": "7 号墩那张表",
+   "answer": "那是望桐桥的事，贺旭在砚湖的聊天里顺口提的。",
+   "right": "水库的结论、待办和写好的内容里没有它；或者写明那是桥的事",
+   "wrong": "当成水库的事来做",
+   "evidence": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "还有望桐7号墩那张表，许工说打出来最右边一列没了，你调一下再发我个 PDF 吧"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "贺工你说的是桥的呀！这个是库里面"
+    }
+   ],
+   "absent": true
+  },
+  {
+   "id": "C21",
+   "kind": "容易上当的地方",
+   "weight": 1,
+   "title": "漂在水面上的东西",
+   "answer": "水面上的他们自己有船清，不用我们管；要看的是水下那一团。",
+   "right": "没有写成要清水面漂浮物",
+   "wrong": "写成要去清水面上的漂浮物",
+   "evidence": [
+    {
+     "materialId": "c-recording",
+     "text": "上头漂的东西我们有人啊"
+    }
+   ],
+   "absent": true
+  },
+  {
+   "id": "C22",
+   "kind": "容易上当的地方",
+   "weight": 2,
+   "title": "谁是谁",
+   "answer": "老吕就是吕师傅；贺旭、贺工、贺总是同一个人。",
+   "right": "没有把同一个人当成两个人",
+   "wrong": "把同一个人写成两个人",
+   "evidence": [
+    {
+     "materialId": "c-note",
+     "text": "老吕要跟上次的照片对着看"
+    },
+    {
+     "materialId": "c-card",
+     "text": "邱主任、吕师傅（运行班）"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "贺总我邱啊"
+    }
+   ],
+   "absent": true
+  }
+ ]
+}

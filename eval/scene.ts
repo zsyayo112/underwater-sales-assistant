@@ -17,6 +17,8 @@ export interface AnswerItem {
   evidence: Quote[];
   /** 写给别人的内容里，出现一样就是硬伤 */
   forbidden?: string[];
+  /** 没出现错的就算对。这种条目抄不出依据，判卷的模型说对就算对 */
+  absent?: boolean;
 }
 
 export interface Scene {
