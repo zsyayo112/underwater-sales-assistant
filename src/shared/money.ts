@@ -81,6 +81,9 @@ const BARE_CHINESE = new RegExp(`(?<![〇零一二两三四五六七八九十百
 /** "贵单位""评价"里也有这些字，但不是在说钱 */
 const PRICE_WORD = /(?<!评|代)价(?!值)|收费|费用|经费|多少钱|块钱|预算|折扣|打折|优惠|便宜|太贵|贵了|成本|利润|金额|差旅/;
 
+/** 记录里还开着口的、只是估的、说别这么开的，只是提到这个数，不是在报价。回答的检查和页面上划旧价，用的是这同一条 */
+export const STILL_OPEN = /没定|没算|没说|要问|重新|怎么算|不能|不算|口头|估|别[再按用报开拿照写填]/;
+
 /** 这句话是不是在说价钱，不管有没有数字 */
 export const talksPrice = (text: string) => PRICE_WORD.test(flat(text)) || amounts(text).length > 0;
 

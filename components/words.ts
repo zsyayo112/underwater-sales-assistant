@@ -1,5 +1,5 @@
 // 把数据变成给林可看的话。这里不写任何具体的人名和金额，换个项目也能用。
-import { amounts, flat } from "@/src/shared/money";
+import { amounts, flat, STILL_OPEN } from "@/src/shared/money";
 import type { PageState } from "@/src/shared/api";
 import type { Draft, Fact, Material, MaterialKind, Person, RunStep, RunView, Todo } from "@/src/shared/types";
 import { PRODUCT_ID } from "./shared-names";
@@ -92,8 +92,6 @@ export interface DeadNumber {
   fact: Fact;
 }
 
-/** 还开着口的、只是估的、说别这么开的，只是提到这个数，不算又报了一次。和 src/agent/old-price.ts 里的是同一条规矩，改要一起改 */
-const STILL_OPEN = /没定|没算|没说|要问|重新|怎么算|不能|不算|口头|估|别[再按用报开拿照写填]/;
 
 /** 同一个数有好几种写法："6 万 8""6.8 万元"。认数用流程里那一套，两边说的才是同一个数 */
 export function deadNumbers(facts: Fact[]): DeadNumber[] {

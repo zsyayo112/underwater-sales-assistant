@@ -1,6 +1,6 @@
 // 回答里提到的价能不能用。先和记录对数，按换算后的元比，写法不同也是同一个数；再看那句话是怎么说它的。
 import type { AnswerInput, Lookup } from "../shared/contracts";
-import { type Amount, amounts, amountsIn, flat, isKnown, spokenHints } from "../shared/money";
+import { type Amount, amounts, amountsIn, flat, isKnown, spokenHints, STILL_OPEN } from "../shared/money";
 import type { Fact } from "../shared/types";
 import { clauses, sentences, unique } from "./text";
 
@@ -13,8 +13,6 @@ export interface OldPrice {
   now: Fact | null;
 }
 
-/** 记录里还开着口的、只是估的、说别这么开的，只是提到这个数，不是在报价 */
-const STILL_OPEN = /没定|没算|没说|要问|重新|怎么算|不能|不算|口头|估|别[再按用报开拿照写填]/;
 const canUse = (f: Fact) => f.status === "有效" && !STILL_OPEN.test(f.statement);
 
 /** 所有价格记录。一次查回来的条数有上限，所以再按这个数的几种写法各查一遍，记录再多也不会漏 */
