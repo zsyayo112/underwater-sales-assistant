@@ -104,8 +104,14 @@ export function fixText(text: string, known: Amount[], today: string): string {
 /** 价还没有，在等谁：记录里说了在等他回话的，就是他；没说过的，是自己公司还没算出来 */
 export const priceFrom = (t: RawTodo, { follow }: Merged, box: Toolbox) => t.waitingFor ?? (box.factsOf(t.facts).some(f => follow[f.id] === "在等别人") ? t.to : PRICER);
 
-/** 列待办时顺手写的答案不算数，写的时候照记录重新找。它编过一句"设备开设备发票，服务另开"，后面的都当真了 */
-export const answering = (question: Fact) => `回答他问的：${question.statement}`;
+/**
+ * 列待办时顺手写的答案不算数，写的时候照记录重新找。它编过一句"设备开设备发票，服务另开"，后面的都当真了。
+ * 同事来问客户那边的事，光写一句"还没答他"，它就真的回"还没问清楚"。所以给他的原话，再说清答案在哪儿。
+ */
+export function answering(question: Fact, merged: Merged): string {
+  if (!customerSaid(question.who, merged).length) return `回答他问的：${question.statement}`;
+  return `他问的是“${question.quotes.at(-1)?.text ?? question.subject}”。答案从记录里找，客户说过拿去做什么、跟什么对着用的就是。只说答得上这一问的，客户别的要求他没问，不要列`;
+}
 
 /** 去要一样东西，不是问一件事 */
 export const fetches = (t: RawTodo, box: Toolbox) => t.action === "询问" && box.factsOf(t.facts).some(heHasIt);

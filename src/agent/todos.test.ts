@@ -317,6 +317,9 @@ describe("列得不对，说清哪里不对，请它重列", () => {
     const stubborn = await listed([facts[0]!, wants], { 问: "要回答" }, [reply("R1")]);
     expect(stubborn.asked[1]).toContain("就是答案，先看 R2。");
     expect(stubborn.todos[0]).toMatchObject({ state: "要做", factIds: ["问", "答"] });
+    // 只跟它说"还没答他"，它就真的回"还没问清楚"：给他的原话，说清答案在记录里
+    expect(stubborn.jobs[0]!.about).toMatch(/^他问的是“.+”。答案从记录里找，客户说过拿去做什么/);
+    expect(stubborn.jobs[0]!.about).not.toContain("还没答");
     // 问的就是客户自己，他说过的话不是答案
     expect((await listed([{ ...facts[0]!, who: "周工" }, wants], { 问: "要回答" }, [reply("R1")])).todos[0]!.factIds).toEqual(["问"]);
     expect((await listed(facts, { 问: "要回答" }, [reply("R1", "R2")])).asked).toHaveLength(1);

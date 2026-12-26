@@ -85,6 +85,9 @@ function pickFacts(visible: Fact[], job: WriteJob): Fact[] {
 const isOtherMatter = (f: Fact, job: WriteJob, { follow, todos }: Known) =>
   Boolean(follow[f.id]) && !job.factIds.includes(f.id) && todos.some(t => t.factIds.includes(f.id) && (t.to === job.to || job.kind === "一页资料"));
 
+/** 回同事的话，"他问了、还没答"这一条不带：答案就在别的记录里，写的、挑错的一看到它，却都当成"还不知道" */
+const isHisQuestion = (f: Fact, job: WriteJob, { follow }: Known) => job.action === "发送" && follow[f.id] === "要回答" && f.who === job.to;
+
 const NO_PRICE = "不要提到任何价钱、报价、预算、费用，也不要提还有别的报价";
 /** 去问自己公司的人，不说客户要什么，他没法答 */
 const onlyListed = (inside: boolean) => inside
@@ -159,13 +162,13 @@ export function openBrief(run: Run, job: WriteJob, known: Known): Brief {
   const isOpen = (text: string) => !checkPaper({ title: text, body: "", sheet: null }, list).some(p => p.leak);
   const what = isOpen(job.what) ? job.what : "";
   const about = isOpen(job.about) ? job.about : "";
-  const own = visible.filter(f => !isOtherMatter(f, job, known));
+  const own = visible.filter(f => !isOtherMatter(f, job, known) && !(inside && isHisQuestion(f, job, known)));
   const facts = pickFacts(own, job);
   const box = openToolbox(openLookup({ facts: known.facts, materials: known.materials, product: run.input.product }, readers), today, facts);
   return {
     job, readers, known, today, list, inside, setsPrice, name: what || job.kind, box: () => box,
     blind: job.kind === "消息" && !about && !visible.some(f => job.factIds.includes(f.id)),
-    task: `${job.action}“${what || "这件事"}”${about ? `：${about}` : ""}${whichProject(run, job)}${job.due ? `。销售要在 ${showTime(job.due)} 前发出` : ""}${job.attached ? `。和这条消息一起发出去的是：${job.attached}` : ""}`,
+    task: `${job.action}“${what || "这件事"}”${about ? `：${about}` : ""}${whichProject(run, job)}${job.due ? `。销售要在 ${showTime(job.due)} 前发出` : ""}${job.attached ? `。和这条消息一起发出去的是：${job.attached}` : ""}`.replaceAll("。。", "。"),
     facts, more: own.length - facts.length,
     rules: pickRules(known.facts, readers, known.roster, inside, setsPrice),
     // 转交的人是哪家公司的不用告诉它，免得写进去

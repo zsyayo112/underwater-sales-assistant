@@ -124,12 +124,12 @@ async function listTodos(run: Run, question: string, box: Toolbox, basis: Basis)
     raws: askTogether(run, box, basis.roster, all.map(t => {
       const what = t.what.replaceAll("|", "").trim() || "这件事";
       const asker = turnedAround(t, merged, box, basis.roster);
-      if (asker) return { ...t, action: "发送" as const, to: asker.who, state: "要做" as const, waitingFor: null, what, title: `回${asker.who}：${asker.subject}`, why: fix(t.why), write: [{ ...messageTo(asker.who!), about: answering(asker) }] };
+      if (asker) return { ...t, action: "发送" as const, to: asker.who, state: "要做" as const, waitingFor: null, what, title: `回${asker.who}：${asker.subject}`, why: fix(t.why), write: [{ ...messageTo(asker.who!), about: answering(asker, merged) }] };
       // 没有价就不能发，要什么还没定也不用急着问价，等有了再说。不然会替她写出一条"价格发你了"
       const early = askedTooEarly(t, merged, box);
       const held = early ? { state: "在等" as const, waitingFor: early.who } : noPriceYet(t, box) ? { state: "在等" as const, waitingFor: priceFrom(t, merged, box) } : {};
       const question = repliesTo(t, merged, box, basis.roster);
-      return { ...t, ...held, what, title: fix(t.title) || `${t.action}：${what}`, why: fix(t.why), ...(question && { write: t.write.map(w => (w.kind === "消息" ? { ...w, about: answering(question) } : w)) }) };
+      return { ...t, ...held, what, title: fix(t.title) || `${t.action}：${what}`, why: fix(t.why), ...(question && { write: t.write.map(w => (w.kind === "消息" ? { ...w, about: answering(question, merged) } : w)) }) };
     })),
   };
 }

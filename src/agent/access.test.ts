@@ -254,6 +254,15 @@ test("同一个人有两件事要跟他说：另一件有它自己的消息，�
   expect(carried("一页资料")).toEqual(["0", "1"]);
 });
 
+test("回同事的话：他问的那一句不当素材，不然写的、挑错的都以为还不知道。客户来问的，照样带着", () => {
+  const facts = [fact("问", "研发问客户拿去做什么，还没答", { who: "研发", audience: ["研发", "孔工"] }), fact("答", "客户拿去跟水位对着看", { who: "周明远", audience: ["研发", "孔工"] }), fact("客问", "孔工问哪天能看，还没答", { who: "孔工", audience: ["孔工"] })];
+  const run = { input: { projectId: "p", product: "", habits: [], previous: { facts: [] } } } as unknown as Run;
+  const carried = (to: string, factIds: string[]) => openBrief(run, { draftId: "d", todoKey: "", what: "用途", about: "", action: "发送", to, via: null, kind: "消息", table: null, attached: null, due: null, factIds },
+    { facts, people: [], roster, materials: [], todos: [], follow: { 问: "要回答", 客问: "要回答" } }).facts.map(f => f.id).sort();
+  expect(carried("研发", ["问", "答"])).toEqual(["答"]);
+  expect(carried("孔工", ["客问"])).toContain("客问");
+});
+
 describe("查资料", () => {
   const facts = [
     fact("1", "先检查东段"),
