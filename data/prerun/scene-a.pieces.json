@@ -1,0 +1,2508 @@
+{
+ "再核对:6c84e302c43c6843": {
+  "why": "甲已明确价格发到上次那个群且不要加密附件，乙只是说林可还在问发老师邮箱还是别处、尚未确定，属于同一时点对同一问题的不同说法，看不出该听哪条，不能据此判定甲失效。",
+  "verdict": "对不上"
+ },
+ "再核对:97b7424c823e0fef": {
+  "why": "乙说四十八万预算里还要买相机、标定架和隔振台，别开一张四十八万的单；甲说上次报价把48万全填进去了，周老师还得买相机。两条都指出48万不能全填进报价，甲只是少说了标定架和隔振台，没有推翻乙，也没有被乙推翻。",
+  "verdict": "都算数"
+ },
+ "再核对:a243c48a57737d9e": {
+  "why": "甲说项目卡预估48万、意向2台；乙补充说明这48万预算里还要买相机、标定架和隔振台，不能开成一张48万的单。乙是在细化同一笔预算的构成，并未推翻甲，两者可同时成立。",
+  "verdict": "都算数"
+ },
+ "再核对:e342fed0c9434e70": {
+  "why": "乙是14:07说价格发到哪里还没定，甲是14:22明确报价要发到群里给李，是后来定下的说法，乙已被更新，甲仍可用。",
+  "verdict": "都算数"
+ },
+ "再看一眼:02b333fa4895770e": {
+  "because": [
+   "R28"
+  ],
+  "reason": "小唐问网页上写的二次开发是不是和小船的图通用，林可让他截图，她再回去跟开发说；截图还没给过来，得先等小唐。",
+  "whom": [
+   "小唐"
+  ],
+  "yes": true
+ },
+ "再看一眼:308dde06dbb1f436": {
+  "because": [
+   "R25",
+   "R27",
+   "R12"
+  ],
+  "reason": "样片和时钟怎么算还没答案，时间戳是设备采集时算还是到电脑才算还要问固件；样片要求已经说清，不缺别人的东西。",
+  "whom": [
+   "固件"
+  ],
+  "yes": true
+ },
+ "再看一眼:5530fe4d17709533": {
+  "because": [
+   "R19"
+  ],
+  "reason": "周老师问开票是设备还是服务，还没有答案，还不知道开票类型。",
+  "whom": [],
+  "yes": true
+ },
+ "再看一眼:86b795351f5cf5fb": {
+  "because": [
+   "R19"
+  ],
+  "reason": "周老师问开票是设备还是服务，记录里还没有答案。",
+  "whom": [],
+  "yes": false
+ },
+ "再看一眼:aa22300a84c131ba": {
+  "because": [
+   "R18",
+   "R21"
+  ],
+  "reason": "周老师要一套设备的价、二号机写选配，但一套的价格还没算出来，还不知道是多少钱。",
+  "whom": [
+   "管价的同事"
+  ],
+  "yes": false
+ },
+ "再看一眼:bd061ea8ea5d31fd": {
+  "because": [
+   "R11"
+  ],
+  "reason": "魏巍问学校具体做什么实验，林可还没答，还不知道实验内容。",
+  "whom": [],
+  "yes": false
+ },
+ "再看一眼:c490798691349168": {
+  "because": [
+   "R27",
+   "R4"
+  ],
+  "reason": "时间戳是设备采集时算还是到电脑才算，还没有答案，林可要去问固件；小唐只说了最好要设备采集时的时间戳，并没说固件怎么算。",
+  "whom": [],
+  "yes": false
+ },
+ "再看一眼:c93c13e3b300bebb": {
+  "because": [
+   "R11"
+  ],
+  "reason": "魏巍问学校具体做什么实验，林可还没回答，还不知道实验内容。",
+  "whom": [],
+  "yes": false
+ },
+ "写稿:04c3752f2d1107a5": {
+  "text": "{\"title\":\"\",\"body\":\"小唐，样片和时钟的事我周五（12/18）午饭前给你信儿。样片能不能给、时钟怎么算，我还在问，有结果了先发你微信。\",\"sheet\":null,\"facts\":[\"R2\",\"R3\"]}",
+  "calls": []
+ },
+ "写稿:0ffc16362081ca9b": {
+  "text": "{\"title\":null,\"body\":\"你好，近岸水下观测移动实验平台这个项目，周老师问开票是设备还是服务，我这边还没回他。麻烦帮我确认一下这个项目开票类型是设备还是服务？\",\"sheet\":null,\"facts\":[\"R1\"]}",
+  "calls": []
+ },
+ "写稿:23d189ee814d1060": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_CYfHBqFtUdhHN16ONcHa6534",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 能不能给"
+    }
+   }
+  ]
+ },
+ "写稿:41174364a7ec0b97": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_OlslpKStOy4dWxDfeCTq7702",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 能不能给 有 没有"
+    }
+   }
+  ]
+ },
+ "写稿:43120888245d012f": {
+  "title": "",
+  "body": "小唐，样片的事我还在问，能不能给、什么时候给，现在还没定。时钟怎么算，我也在问固件，还没回话。有信儿我马上发你。",
+  "sheet": null,
+  "facts": [
+   "R2",
+   "R3"
+  ]
+ },
+ "写稿:49ca14608c546bfb": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_7FuDtXAhEAnhEppWH0HS8729",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 有 没有 答案"
+    }
+   }
+  ]
+ },
+ "写稿:54cb5598451fd4e1": {
+  "text": "{\"title\":null,\"body\":\"你好，想请你帮忙报一下“近岸水下观测移动实验平台”的水池设备价。周岚老师那边要我先拆一套的数给他，二号机写选配，等那边下来再跟陈老师算一遍。麻烦按这个口径算一下。\",\"sheet\":null,\"facts\":[\"R1\",\"R2\"]}",
+  "calls": []
+ },
+ "写稿:7195b43b5c4d835d": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_dYxWp4k9rfpQlsxdTPdl9384",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 有 没有 给 能"
+    }
+   }
+  ]
+ },
+ "写稿:7800330ed33b24b8": {
+  "text": "{\"title\":null,\"body\":\"你好，想跟你确认一下：样片和时钟回信里，时间戳是设备采集时就算，还是到电脑上才算？\",\"sheet\":null,\"facts\":[\"R1\"]}",
+  "calls": []
+ },
+ "写稿:974fec13449bb491": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_0bpwvJtiIMXbVnA44v595932",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 时钟 回信 时间戳"
+    }
+   }
+  ]
+ },
+ "写稿:9a9c6f7960ebe7c9": {
+  "text": "{\"title\":null,\"body\":\"阿巍，客户问他们具体做什么实验的。客户说过：要把每帧的时间对上惯导和水听器，学生多用 Python，想先要几行接口返回的数据自己写代码试试。\",\"sheet\":null,\"facts\":[\"R1\",\"R3\",\"R4\",\"R6\"]}",
+  "calls": []
+ },
+ "写稿:aa7ec3a31b79a5f9": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_BZB5gBLUx3qEvgqz4mv35966",
+    "name": "find_facts",
+    "args": {
+     "query": "接口返回数据 研发同事"
+    }
+   }
+  ]
+ },
+ "写稿:b89197351292af77": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_VXFh5jq6hSWqMMgQEvDu1783",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 给 没有 有"
+    }
+   }
+  ]
+ },
+ "写稿:ccf97df80708fe09": {
+  "text": "{\"title\":\"\",\"body\":\"阿巍，客户说他们要把每帧的时间对上惯导和水听器。\",\"sheet\":null,\"facts\":[\"R1\"]}",
+  "calls": []
+ },
+ "写稿:d7e93c7b80a2e918": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_RafzU1NvvKKyogzd5iqW7771",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 给 能 不能 有 没有 答案 固件"
+    }
+   }
+  ]
+ },
+ "写稿:dc65f9eda771e996": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_zTV4fpLagffQ0euj5WgY1436",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 有没有 能 给"
+    }
+   }
+  ]
+ },
+ "写稿:dd3e99e5c93582b7": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_Wx5k6nBAtueVK7I8xTTu0562",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 给 能 不能 有 没有 答案"
+    }
+   }
+  ]
+ },
+ "写稿:e56b945f753594fb": {
+  "text": "",
+  "calls": [
+   {
+    "id": "call_00_wUZ4jDlnXYYU4DXV7hJN3831",
+    "name": "find_facts",
+    "args": {
+     "query": "样片 给 能 不能"
+    }
+   }
+  ]
+ },
+ "写稿:f289bd9181ecc2f7": {
+  "text": "{\"title\":null,\"body\":\"阿巍，上次在水池拍的那段视频原片，能发我一份吗？要画面上不带时间和深度的那个版本，就是之前展会那台机器拍的。\",\"sheet\":null,\"facts\":[\"R1\"]}",
+  "calls": []
+ },
+ "列待办:5d32df77d7274566": {
+  "matters": [
+   {
+    "what": "学校实验用途",
+    "from": [
+     "R11"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "询问",
+      "to": "魏巍",
+      "title": "问魏巍学校具体做什么实验",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "魏巍在等林可回答，需要知道实验内容才能判断设备是否适用",
+      "facts": [
+       "R11"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "开票类型",
+    "from": [
+     "R19"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "询问",
+      "to": "周岚老师",
+      "title": "问周老师开票是设备还是服务",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "周老师在等林可回答，需要确认开票类型",
+      "facts": [
+       "R19"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "水池设备报价",
+    "from": [
+     "R21"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "询问",
+      "to": "周岚老师",
+      "title": "问周老师一套设备价格",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "周老师要求先算一套，第二台单列，需要先拿到一套的价格",
+      "facts": [
+       "R21",
+       "R18"
+      ],
+      "write": []
+     },
+     {
+      "action": "报价",
+      "to": "李",
+      "title": "发水池设备报价到群里给李",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "周岚老师",
+      "after": [
+       "水池设备报价"
+      ],
+      "why": "周老师让先算一套，第二台单列，价格发到群里",
+      "facts": [
+       "R21",
+       "R13"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "样片和时钟回信",
+    "from": [
+     "R25"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "发送",
+      "to": "唐沐",
+      "title": "发样片和时钟回信给小唐",
+      "due": "2026-12-18T12:00:00+08:00",
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "林可答应周五午饭前给信儿，说能不能给样片、时钟怎么算",
+      "facts": [
+       "R25",
+       "R12",
+       "R27"
+      ],
+      "write": [
+       {
+        "to": "唐沐",
+        "via": null,
+        "kind": "消息",
+        "about": "回复样片和时钟计算方式，附上样片说明",
+        "sheet": null,
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "借机时间",
+    "from": [
+     "R26"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "等回复",
+      "to": "小唐",
+      "title": "等小唐回借机时间",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "小唐",
+      "after": [],
+      "why": "小唐说等他那件事过了，二十八那周去问管理员",
+      "facts": [
+       "R26"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "时间戳计算方式",
+    "from": [
+     "R27"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "询问",
+      "to": "固件",
+      "title": "问固件时间戳是设备采集时算还是到电脑才算",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "林可要问固件，还没答案",
+      "facts": [
+       "R27"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "网页二次开发说明",
+    "from": [
+     "R28"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "发送",
+      "to": "唐沐",
+      "title": "发网页二次开发说明给小唐",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "小唐问网页上写的二次开发是不是和那个小船的图通用，林可让他截图，她回去跟开发说",
+      "facts": [
+       "R28"
+      ],
+      "write": [
+       {
+        "to": "唐沐",
+        "via": null,
+        "kind": "消息",
+        "about": "回复二次开发说明，附上截图",
+        "sheet": null,
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "S2每帧时间导出",
+    "from": [
+     "R31"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "等回复",
+      "to": "魏巍",
+      "title": "等魏巍确认S2每帧时间能否单独导出",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "魏巍",
+      "after": [],
+      "why": "魏巍还没确认，说得查一下，因为那台机器前后刷过两版固件",
+      "facts": [
+       "R31"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "接口返回数据",
+    "from": [
+     "R38",
+     "R39"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "询问",
+      "to": "研发同事",
+      "title": "问研发同事能否先给几行接口返回数据",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "研发同事",
+      "after": [],
+      "why": "林可已经问了研发同事，还在等回话",
+      "facts": [
+       "R38",
+       "R39"
+      ],
+      "write": []
+     },
+     {
+      "action": "发送",
+      "to": "唐沐",
+      "title": "发接口返回数据给唐沐",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "研发同事",
+      "after": [
+       "接口返回数据"
+      ],
+      "why": "唐沐想先要几行接口返回的数据，自己先写代码试试",
+      "facts": [
+       "R10",
+       "R38"
+      ],
+      "write": []
+     }
+    ]
+   }
+  ],
+  "headline": "周五午饭前把样片和时钟回信发给小唐。等研发同事回接口返回数据。"
+ },
+ "列待办:6d6980ee671a2ca6": {
+  "matters": [
+   {
+    "what": "学校实验用途",
+    "from": [
+     "R11"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "发送",
+      "to": "魏巍",
+      "title": "回魏巍学校具体做什么实验",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "魏巍在等林可回答，需要知道实验内容才能判断设备是否适用",
+      "facts": [
+       "R11"
+      ],
+      "write": [
+       {
+        "to": "魏巍",
+        "via": null,
+        "kind": "消息",
+        "about": "回复学校具体做什么实验",
+        "sheet": null,
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "开票类型",
+    "from": [
+     "R19"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "发送",
+      "to": "周岚老师",
+      "title": "回周岚老师开票是设备还是服务",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "周老师在等林可回答，需要确认开票类型",
+      "facts": [
+       "R19"
+      ],
+      "write": [
+       {
+        "to": "周岚老师",
+        "via": null,
+        "kind": "消息",
+        "about": "回复开票是设备还是服务",
+        "sheet": null,
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "水池设备报价",
+    "from": [
+     "R21"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "询问",
+      "to": "周岚老师",
+      "title": "问周老师一套设备价格",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "周老师要求先算一套，第二台单列，需要先拿到一套的价格",
+      "facts": [
+       "R21",
+       "R18"
+      ],
+      "write": []
+     },
+     {
+      "action": "报价",
+      "to": "周岚老师",
+      "title": "发水池设备报价到群里给周岚老师",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "周岚老师",
+      "after": [
+       "水池设备报价"
+      ],
+      "why": "周老师让先算一套，第二台单列，价格发到群里",
+      "facts": [
+       "R21",
+       "R13"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "样片和时钟回信",
+    "from": [
+     "R25",
+     "R27"
+    ],
+    "skip": null,
+    "lack": "样片和时钟怎么算还没答案，时间戳是设备采集时算还是到电脑才算还要问固件",
+    "todos": [
+     {
+      "action": "询问",
+      "to": "固件",
+      "title": "问固件时间戳是设备采集时算还是到电脑才算",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "林可要问固件，还没答案",
+      "facts": [
+       "R27"
+      ],
+      "write": []
+     },
+     {
+      "action": "发送",
+      "to": "唐沐",
+      "title": "发样片和时钟回信给小唐",
+      "due": "2026-12-18T12:00:00+08:00",
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "固件",
+      "after": [
+       "样片和时钟回信"
+      ],
+      "why": "林可答应周五午饭前给信儿，说能不能给样片、时钟怎么算",
+      "facts": [
+       "R25",
+       "R12",
+       "R27"
+      ],
+      "write": [
+       {
+        "to": "唐沐",
+        "via": null,
+        "kind": "消息",
+        "about": "回复样片和时钟计算方式，附上样片说明",
+        "sheet": null,
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "借机时间",
+    "from": [
+     "R26"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "等回复",
+      "to": "小唐",
+      "title": "等小唐回借机时间",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "小唐",
+      "after": [],
+      "why": "小唐说等他那件事过了，二十八那周去问管理员",
+      "facts": [
+       "R26"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "网页二次开发说明",
+    "from": [
+     "R28"
+    ],
+    "skip": null,
+    "lack": "小唐问网页上写的二次开发是不是和小船的图通用，林可让他截图，她再回去跟开发说；截图还没给过来",
+    "todos": [
+     {
+      "action": "等回复",
+      "to": "唐沐",
+      "title": "等小唐发截图",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "唐沐",
+      "after": [],
+      "why": "小唐问网页上写的二次开发是不是和那个小船的图通用，林可让他截图，她回去跟开发说",
+      "facts": [
+       "R28"
+      ],
+      "write": []
+     },
+     {
+      "action": "发送",
+      "to": "唐沐",
+      "title": "发网页二次开发说明给小唐",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "唐沐",
+      "after": [
+       "网页二次开发说明"
+      ],
+      "why": "小唐问网页上写的二次开发是不是和那个小船的图通用，林可让他截图，她回去跟开发说",
+      "facts": [
+       "R28"
+      ],
+      "write": [
+       {
+        "to": "唐沐",
+        "via": null,
+        "kind": "消息",
+        "about": "回复二次开发说明，附上截图",
+        "sheet": null,
+        "columns": null
+       },
+       {
+        "to": "唐沐",
+        "via": null,
+        "kind": "一页资料",
+        "about": "二次开发说明",
+        "sheet": null,
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "S2每帧时间导出",
+    "from": [
+     "R31"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "等回复",
+      "to": "魏巍",
+      "title": "等魏巍确认S2每帧时间能否单独导出",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "魏巍",
+      "after": [],
+      "why": "魏巍还没确认，说得查一下，因为那台机器前后刷过两版固件",
+      "facts": [
+       "R31"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "接口返回数据",
+    "from": [
+     "R38",
+     "R39"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "询问",
+      "to": "研发同事",
+      "title": "问研发同事能否先给几行接口返回数据",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "研发同事",
+      "after": [],
+      "why": "林可已经问了研发同事，还在等回话",
+      "facts": [
+       "R38",
+       "R39"
+      ],
+      "write": []
+     },
+     {
+      "action": "发送",
+      "to": "唐沐",
+      "title": "发接口返回数据给唐沐",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "研发同事",
+      "after": [
+       "接口返回数据"
+      ],
+      "why": "唐沐想先要几行接口返回的数据，自己先写代码试试",
+      "facts": [
+       "R10",
+       "R38"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "水池视频原片",
+    "from": [
+     "R30"
+    ],
+    "skip": null,
+    "lack": "魏巍有上次在水池拍的那段视频原片，是之前展会那台机器拍的；林可要的是画面上不带时间和深度的版本",
+    "todos": [
+     {
+      "action": "询问",
+      "to": "魏巍",
+      "title": "跟魏巍要水池视频原片",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "魏巍有上次在水池拍的那段视频原片，是之前展会那台机器拍的；林可要的是画面上不带时间和深度的版本",
+      "facts": [
+       "R30"
+      ],
+      "write": []
+     }
+    ]
+   }
+  ],
+  "headline": "周五午饭前把样片和时钟回信发给小唐。等研发同事回接口返回数据。"
+ },
+ "合并:45fd335cf55be8a0": {
+  "groups": [
+   {
+    "subject": "项目阶段和来源",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "所里买相机",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "带设备去学校水池",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "接口返回数据",
+    "items": [
+     {
+      "no": 4,
+      "as": "补充",
+      "name": "接口返回数据问研发",
+      "reason": null
+     },
+     {
+      "no": 5,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:74d6f926914200d7": {
+  "groups": [
+   {
+    "subject": "项目对接人是谁",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "陈老师今天来不来",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "林工在不在群里",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:78b73739834c39fb": {
+  "groups": [
+   {
+    "subject": "S2开发接口",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "双机同步采集",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "新平台合作",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "时间戳形式",
+    "items": [
+     {
+      "no": 4,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     },
+     {
+      "no": 5,
+      "as": "补充",
+      "name": "时间戳取法",
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "ROS2开发包",
+    "items": [
+     {
+      "no": 6,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "样机借用",
+    "items": [
+     {
+      "no": 7,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "水池视频画面",
+    "items": [
+     {
+      "no": 8,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "第二台设备",
+    "items": [
+     {
+      "no": 9,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "接口返回数据",
+    "items": [
+     {
+      "no": 10,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "学校实验用途",
+    "items": [
+     {
+      "no": 11,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:94d2401e6ddbd179": {
+  "groups": [
+   {
+    "subject": "采购时间",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "开题看效果",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "样片和时钟的回信",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "借机的时间",
+    "items": [
+     {
+      "no": 4,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:bfa665662105b827": {
+  "groups": [
+   {
+    "subject": "项目预估金额",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "实验室明年预算",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "四十八万预算包含什么",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "一套设备的价",
+    "items": [
+     {
+      "no": 4,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "开票是设备还是服务",
+    "items": [
+     {
+      "no": 5,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "价格发到哪",
+    "items": [
+     {
+      "no": 6,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "水池设备报价",
+    "items": [
+     {
+      "no": 7,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "上次报价",
+    "items": [
+     {
+      "no": 8,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:e9b220cbba3c6ca7": {
+  "groups": [
+   {
+    "subject": "样片要求",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     },
+     {
+      "no": 3,
+      "as": "同样",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "价格发到哪",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "时间码表",
+    "items": [
+     {
+      "no": 4,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:f5c5342cc014c941": {
+  "groups": [
+   {
+    "subject": "时间戳怎么算",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "网页二次开发说明",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "开发文档的时间戳",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "水池视频原片",
+    "items": [
+     {
+      "no": 4,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "S2每帧时间导出",
+    "items": [
+     {
+      "no": 5,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "听错的字:7b95b6f14799da7c": {
+  "names": [
+   {
+    "heard": "ROS 2",
+    "written": "S2"
+   }
+  ]
+ },
+ "挑错:3216f5c6a73a22ef": {
+  "promises": [
+   "小唐，样片和时钟的事我周五（12/18）午饭前给你信儿。",
+   "样片能不能给、时钟怎么算，我还在问，有结果了先发你微信。"
+  ],
+  "problems": []
+ },
+ "挑错:3486885e5d7bd829": {
+  "promises": [],
+  "problems": []
+ },
+ "挑错:453fa2e3c8fdf33b": {
+  "promises": [],
+  "problems": []
+ },
+ "挑错:7d416e92b25b3735": {
+  "promises": [],
+  "problems": []
+ },
+ "挑错:9c6ae3b5c5833fe7": {
+  "promises": [
+   "有信儿我马上发你。"
+  ],
+  "problems": [
+   {
+    "sentence": "小唐，样片的事我还在问，能不能给、什么时候给，现在还没定。",
+    "why": "事实里林可答应周五（12/18）午饭前给信儿，稿子却说“现在还没定”，与已说定的回信时间不符，应写明周五午饭前给信儿。"
+   },
+   {
+    "sentence": "有信儿我马上发你。",
+    "why": "事实里说定的是周五（12/18）午饭前给信儿、先发小唐微信，稿子写成“马上发你”，多答应了立即回复，应改为按周五午饭前给信儿。"
+   }
+  ]
+ },
+ "挑错:e60f437fc6b45d49": {
+  "promises": [],
+  "problems": []
+ },
+ "挑错:ed99dbaa93fa8e22": {
+  "promises": [],
+  "problems": [
+   {
+    "sentence": "客户说过：要把每帧的时间对上惯导和水听器，学生多用 Python，想先要几行接口返回的数据自己写代码试试。",
+    "why": "这些是客户对时间戳、开发语言和接口数据的要求，没有回答“具体做什么实验”，跑题了，应只写客户说过拿去做什么、跟什么对着用的内容。"
+   }
+  ]
+ },
+ "挑错:eed2c7e371d855f6": {
+  "promises": [],
+  "problems": []
+ },
+ "沿用的判断:840a44fc244a9856": [],
+ "认人:aeed56bfa353b1f6": {
+  "speakers": [
+   {
+    "label": "说话人1",
+    "clue": "说话人2叫她“林可对吧”“小林啊”，说话人3说群里“小海豹头像就是她”，她本人也答应发样片、问固件，是销售本人。",
+    "name": "林可",
+    "quote": "行，那这个我周五午饭之前给你个信儿，能不能给样片，还有这个时钟是怎么算的，我先发你微信上。"
+   },
+   {
+    "label": "说话人2",
+    "clue": "说话人3称他“周老师”，说话人2也自称“我讲讲不明白，学生比我懂”，是老师。",
+    "name": "周老师",
+    "quote": "先让小唐，他卡了好几天了。我讲讲不明白，学生比我懂。"
+   },
+   {
+    "label": "说话人3",
+    "clue": "说话人2多次叫“小唐”，他接着答话；说话人2说“小唐你不是说周五那个什么池子没开”，他随即解释周五水池的事。",
+    "name": "小唐",
+    "quote": "我说周五，周五我想先要点数据，发我，那个能读出来再借，我没必要说你车开那么远，我插一下读不到就回了。"
+   }
+  ]
+ },
+ "读材料:0ce9081606e7cf5e": {
+  "people": [
+   {
+    "name": "魏巍",
+    "org": "沧汀工程团队",
+    "role": null,
+    "quote": "12 月 16 日｜魏巍（沧汀工程团队）"
+   },
+   {
+    "name": "阿巍",
+    "org": null,
+    "role": null,
+    "quote": "阿巍，上次在水池拍的那段视频还有原片吗？画面上不带时间和深度的"
+   },
+   {
+    "name": "林可",
+    "org": null,
+    "role": null,
+    "quote": "15:24　林可"
+   }
+  ],
+  "present": [
+   "林可",
+   "魏巍"
+  ],
+  "facts": [
+   {
+    "topic": "资料",
+    "subject": "水池视频原片",
+    "statement": "魏巍有上次在水池拍的那段视频原片，是之前展会那台机器拍的；林可要的是画面上不带时间和深度的版本。",
+    "rule": false,
+    "who": "魏巍",
+    "quotes": [
+     {
+      "line": 4,
+      "text": "阿巍，上次在水池拍的那段视频还有原片吗？画面上不带时间和深度的"
+     },
+     {
+      "line": 10,
+      "text": "视频有的，之前展会那台拍的"
+     }
+    ],
+    "audience": [
+     "林可"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "资料",
+    "subject": "S2每帧时间导出",
+    "statement": "林可问S2每一帧的时间能不能单独导出来，有个学校做实验要用；魏巍还没确认，说得查一下，因为那台机器前后刷过两版固件。",
+    "rule": false,
+    "who": "魏巍",
+    "quotes": [
+     {
+      "line": 7,
+      "text": "另外咱们S2每一帧的时间能单独导出来吗？有个学校做实验要用"
+     },
+     {
+      "line": 13,
+      "text": "时间戳我得查一下，那台机器前后刷过两版固件"
+     }
+    ],
+    "audience": [
+     "林可"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "在等别人",
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "学校实验用途",
+    "statement": "魏巍问那个学校具体做什么实验，林可还没答。",
+    "rule": false,
+    "who": "魏巍",
+    "quotes": [
+     {
+      "line": 16,
+      "text": "他们具体做什么实验的？"
+     }
+    ],
+    "audience": [
+     "林可"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "要回答",
+    "command": false
+   }
+  ]
+ },
+ "读材料:1c4967a7c6687e23": {
+  "people": [
+   {
+    "name": "唐沐",
+    "org": "湾屿理工大学",
+    "role": null,
+    "quote": "林工，刚翻了下你上次发我的开发文档，没找到时间戳那块。"
+   },
+   {
+    "name": "林可",
+    "org": null,
+    "role": "销售",
+    "quote": "好的，我问下我们研发同事哈"
+   }
+  ],
+  "present": [
+   "唐沐",
+   "林可"
+  ],
+  "facts": [
+   {
+    "topic": "资料",
+    "subject": "开发文档的时间戳",
+    "statement": "唐沐翻了林可上次发的开发文档，没找到时间戳那块。",
+    "rule": false,
+    "who": "唐沐",
+    "quotes": [
+     {
+      "line": 4,
+      "text": "林工，刚翻了下你上次发我的开发文档，没找到时间戳那块。"
+     }
+    ],
+    "audience": [
+     "林可"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "接口返回数据",
+    "statement": "唐沐想先要几行接口返回的数据，自己先写代码试试；视频如果还得等的话，就先给数据。",
+    "rule": false,
+    "who": "唐沐",
+    "quotes": [
+     {
+      "line": 7,
+      "text": "视频如果还得等的话，能不能先给我几行接口返回的数据看看，我先写下代码试试"
+     }
+    ],
+    "audience": [
+     "林可"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "其他",
+    "subject": "接口返回数据",
+    "statement": "林可答应去问研发同事，能不能先给唐沐几行接口返回的数据。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 10,
+      "text": "好的，我问下我们研发同事哈"
+     }
+    ],
+    "audience": [
+     "唐沐"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "其他",
+    "subject": "接口返回数据",
+    "statement": "林可已经问了研发同事能不能先给几行接口返回的数据，还在等研发同事回话。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 10,
+      "text": "好的，我问下我们研发同事哈"
+     }
+    ],
+    "audience": [
+     "唐沐"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "在等别人",
+    "command": false
+   }
+  ]
+ },
+ "读材料:2f8d5a4d56237488": {
+  "people": [
+   {
+    "name": "小唐",
+    "org": null,
+    "role": null,
+    "quote": "小唐要水池视频，简短，微信压过的看不清。"
+   },
+   {
+    "name": "周老师",
+    "org": null,
+    "role": null,
+    "quote": "周老师让先算一套，第二台单列。"
+   },
+   {
+    "name": "陈老师",
+    "org": null,
+    "role": null,
+    "quote": "陈老师今天也没来，第二台不知道还有没有戏。"
+   },
+   {
+    "name": "李",
+    "org": null,
+    "role": null,
+    "quote": "报价发群李。"
+   }
+  ],
+  "present": [],
+  "facts": [
+   {
+    "topic": "交付物",
+    "subject": "水池视频",
+    "statement": "小唐要水池视频，要简短；微信压过的视频看不清。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 2,
+      "text": "小唐要水池视频，简短，微信压过的看不清。"
+     }
+    ],
+    "audience": [
+     "小唐"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "水池视频画面",
+    "statement": "水池视频里时间和深度挡住了画面，要优化；数据要跟画面对得上。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 3,
+      "text": "嫌时间和深度挡住画面，如何优化？数据要跟画面对得上"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "时间码表",
+    "statement": "还不知道时间码能不能单独导个表。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 4,
+      "text": "时间码能单独导个表吗？"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": "没问清",
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "水池设备报价",
+    "statement": "报价要发到群里给李；周老师让先算一套，第二台单列。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 5,
+      "text": "报价发群李。周老师让先算一套，第二台单列。"
+     }
+    ],
+    "audience": [
+     "李",
+     "周老师"
+    ],
+    "secret": true,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "上次报价",
+    "statement": "上次报价把 48 万全填进去了，周老师还得买相机。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 6,
+      "text": "上次把 48 万全填进去了，周老师还得买相机。"
+     }
+    ],
+    "audience": [],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "第二台设备",
+    "statement": "陈老师今天没来，第二台设备还有没有戏还不知道。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 7,
+      "text": "陈老师今天也没来，第二台不知道还有没有戏。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   }
+  ]
+ },
+ "读材料:7322a13da43d29d8": {
+  "people": [
+   {
+    "name": "林可",
+    "org": null,
+    "role": "销售",
+    "quote": "最后保存 2026-12-08 17:43 经办 林可"
+   },
+   {
+    "name": "周岚老师",
+    "org": "湾屿理工大学｜海洋实验室",
+    "role": "课题负责人",
+    "quote": "对接　周岚老师（课题负责人）"
+   },
+   {
+    "name": "唐沐",
+    "org": "湾屿理工大学｜海洋实验室",
+    "role": "博士生，实验对接",
+    "quote": "唐沐（博士生，实验对接）"
+   }
+  ],
+  "present": [],
+  "facts": [
+   {
+    "topic": "客户要什么",
+    "subject": "S2 开发接口",
+    "statement": "客户想看 S2 的开发接口，学生多用 Python。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 9,
+      "text": "想看 S2 的开发接口，学生多用 Python"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "双机同步采集",
+    "statement": "展台上聊过双机同步采集。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 9,
+      "text": "展台聊了双机同步采集"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "新平台合作",
+    "statement": "周岚老师提出一起做一个新平台。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 9,
+      "text": "周老师说一起做个新平台"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "实验室明年预算",
+    "statement": "实验室明年可用四十几万，项目卡先按上限记。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 9,
+      "text": "听他们介绍整个实验室明年可用四十几万，先按上限记"
+     }
+    ],
+    "audience": [],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "项目预估金额",
+    "statement": "项目卡预估 48 万，意向 2 台。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 8,
+      "text": "预估　48 万 意向 2 台"
+     }
+    ],
+    "audience": [],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "时间",
+    "subject": "采购时间",
+    "statement": "预计 2027 年春季学期采购。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 8,
+      "text": "预计 2027 年春季学期采购"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "其他",
+    "subject": "所里买相机",
+    "statement": "所里也在联系买相机。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 9,
+      "text": "所里也在联系买相机"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "其他",
+    "subject": "带设备去学校水池",
+    "statement": "问过能不能带一台设备去学校水池。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 9,
+      "text": "问过能不能带一台去学校水池"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "人员",
+    "subject": "项目对接人",
+    "statement": "周岚老师是课题负责人，唐沐是博士生、负责实验对接。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 5,
+      "text": "对接　周岚老师（课题负责人） / 唐沐（博士生，实验对接）"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "其他",
+    "subject": "项目阶段",
+    "statement": "项目目前处于需求交流阶段，来源是高校装备交流日，后续由校方直接联系。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 7,
+      "text": "阶段　需求交流"
+     },
+     {
+      "line": 6,
+      "text": "来源　高校装备交流日，后续校方直接联系"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   }
+  ]
+ },
+ "读材料:7566a30ababf9273": {
+  "people": [
+   {
+    "name": "林可",
+    "org": null,
+    "role": "销售",
+    "quote": "我还有一个事儿，借机那个你们大概什么时候，我登记要写。"
+   },
+   {
+    "name": "周老师",
+    "org": null,
+    "role": null,
+    "quote": "发我，你就发上次那个群，别给我整附件加密的我打不开。"
+   },
+   {
+    "name": "小唐",
+    "org": null,
+    "role": null,
+    "quote": "等我这个过了，二十八那周我问问管理员吧。"
+   },
+   {
+    "name": "林工",
+    "org": null,
+    "role": null,
+    "quote": "小唐把那个谁，林工拉进去。"
+   },
+   {
+    "name": "小海豹头像",
+    "org": null,
+    "role": null,
+    "quote": "那个小海豹头像就是她呀。"
+   }
+  ],
+  "present": [
+   "林可",
+   "周老师",
+   "小唐"
+  ],
+  "facts": [
+   {
+    "topic": "交付物",
+    "subject": "价格发到哪",
+    "statement": "价格发到上次那个群，不要发加密附件，周老师打不开。",
+    "rule": true,
+    "who": "周老师",
+    "quotes": [
+     {
+      "line": 35,
+      "text": "发我，你就发上次那个群，别给我整附件加密的我打不开。"
+     }
+    ],
+    "audience": [
+     "周老师"
+    ],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "人员",
+    "subject": "群里的林工",
+    "statement": "林工已经在群里，小海豹头像就是她。",
+    "rule": false,
+    "who": "小唐",
+    "quotes": [
+     {
+      "line": 35,
+      "text": "小唐把那个谁，林工拉进去。"
+     },
+     {
+      "line": 36,
+      "text": "已经在了老师，那个小海豹头像就是她呀。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "时间",
+    "subject": "借机的时间",
+    "statement": "借机大概什么时候还没定，小唐说等他那件事过了，二十八那周去问管理员。",
+    "rule": false,
+    "who": "小唐",
+    "quotes": [
+     {
+      "line": 37,
+      "text": "我还有一个事儿，借机那个你们大概什么时候，我登记要写。"
+     },
+     {
+      "line": 38,
+      "text": "等我这个过了，二十八那周我问问管理员吧。"
+     }
+    ],
+    "audience": [
+     "林可"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "在等别人",
+    "command": false
+   }
+  ]
+ },
+ "读材料:95722d8d4405b762": {
+  "people": [
+   {
+    "name": "林可",
+    "org": null,
+    "role": "销售",
+    "quote": "林可对吧，前几次都是你跟他，跟唐沐说"
+   },
+   {
+    "name": "周老师",
+    "org": "湾屿理工大学",
+    "role": null,
+    "quote": "周老师我把门关了啊？"
+   },
+   {
+    "name": "小唐",
+    "org": "湾屿理工大学",
+    "role": "学生",
+    "quote": "小唐！你把那个蓝的拿一下。"
+   },
+   {
+    "name": "唐沐",
+    "org": null,
+    "role": null,
+    "quote": "前几次都是你跟他，跟唐沐说"
+   },
+   {
+    "name": "陈老师",
+    "org": "湾屿理工大学",
+    "role": null,
+    "quote": "陈老师说他今天不过来了，先去院里，他们上次那张那个没签。"
+   },
+   {
+    "name": "林工",
+    "org": null,
+    "role": null,
+    "quote": "小唐把那个谁，林工拉进去。"
+   }
+  ],
+  "present": [
+   "林可",
+   "周老师",
+   "小唐"
+  ],
+  "facts": [
+   {
+    "topic": "客户要什么",
+    "subject": "小唐要的时间戳",
+    "statement": "小唐要原片加时间戳，不要烧在画面上的水印；他要把每帧的时间对上惯导和水听器，最好给一张每帧带时间的表，他回去用脚本跑。",
+    "rule": false,
+    "who": "小唐",
+    "quotes": [
+     {
+      "line": 11,
+      "text": "我要这个钟，但是我不是要那个钟印在画上你懂我意思吗？"
+     },
+     {
+      "line": 13,
+      "text": "假如说一万零四十帧，它什么时候来的，你给我个表也行，每一张有时间，我回去拿脚本跑。"
+     },
+     {
+      "line": 15,
+      "text": "对……不是水印。时间戳，戳。别烧字。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "时间戳的取法",
+    "statement": "小唐最好要设备采集时的时间戳；如果只能到电脑上才算，要讲清楚延时，延时抖动大他不好说。",
+    "rule": false,
+    "who": "小唐",
+    "quotes": [
+     {
+      "line": 17,
+      "text": "最好采的那个，要是第二个你得跟我讲清楚，延时要是抖很大那我……没测我也不好说。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "资料",
+    "subject": "时间戳怎么算",
+    "statement": "时间戳是设备采集时算还是到电脑才算，林可要问固件，还没答案。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 16,
+      "text": "你说的这个时间，到底是设备上采的时候，还是到了电脑才算，我要问下固件的。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "ROS 2 开发包",
+    "statement": "小唐不一定非要带 ROS 2，先要一个能读的样，他用 Python 跑，桥他们自己接。",
+    "rule": false,
+    "who": "小唐",
+    "quotes": [
+     {
+      "line": 20,
+      "text": "倒也没，先给我一个能读的样，我先用皮，Python 跑，那个桥我们会接。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "资料",
+    "subject": "网页二次开发说明",
+    "statement": "小唐问网页上写的二次开发是不是和那个小船的图通用，林可让他截图，她回去跟开发说。",
+    "rule": false,
+    "who": "小唐",
+    "quotes": [
+     {
+      "line": 20,
+      "text": "之前你们网页写能二次开发，我点进去那个是个小船的图，这俩通用么？"
+     },
+     {
+      "line": 21,
+      "text": "你给我截一下，我回去也跟他们说。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "时间",
+    "subject": "开题看效果",
+    "statement": "周老师下个月有开题要看效果，问这周能不能来一个。",
+    "rule": false,
+    "who": "周老师",
+    "quotes": [
+     {
+      "line": 22,
+      "text": "我们下个月有个开题要看一下效果，这礼拜能不能来一个？"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "样机借用",
+    "statement": "周老师不买，要借样机，押金可以走借用；小唐说周五水池有本科生上课，想先要数据，能读出来再借。",
+    "rule": false,
+    "who": "周老师",
+    "quotes": [
+     {
+      "line": 24,
+      "text": "你说送货我哪有钱给你。借嘛！你们要押金我们可以走借用。"
+     },
+     {
+      "line": 25,
+      "text": "我说周五，周五我想先要点数据，发我，那个能读出来再借，我没必要说你车开那么远，我插一下读不到就回了。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "一套设备的价",
+    "statement": "周老师要林可先拆一套的数给他，二号机写选配，等那边下来再跟陈老师算一遍。",
+    "rule": false,
+    "who": "周老师",
+    "quotes": [
+     {
+      "line": 30,
+      "text": "先拆个一套的数给我，二号机写个选配，等那边下来我再跟陈老师算一遍。"
+     }
+    ],
+    "audience": [],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "四十八万的预算",
+    "statement": "周老师那边四十八万里还要买相机、标定架和隔振台，别开一张四十八万的单，财务要问单一来源怎么写。",
+    "rule": true,
+    "who": "周老师",
+    "quotes": [
+     {
+      "line": 28,
+      "text": "四十八里面我还买相机啊，标定架要，那个隔振的台就吃掉一截。别给我开张四十八万过来，财务要追着问我这个单一来源怎么写。"
+     }
+    ],
+    "audience": [],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "开票是设备还是服务",
+    "statement": "周老师问开票是设备还是服务，还没答。",
+    "rule": false,
+    "who": "周老师",
+    "quotes": [
+     {
+      "line": 30,
+      "text": "你们这个开票是设备还是那个服务？"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": "要回答",
+    "command": false
+   },
+   {
+    "topic": "人员",
+    "subject": "陈老师",
+    "statement": "陈老师今天不过来，先去院里，他们上次那张没签。",
+    "rule": false,
+    "who": "小唐",
+    "quotes": [
+     {
+      "line": 31,
+      "text": "陈老师说他今天不过来了，先去院里，他们上次那张那个没签。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "样片",
+    "statement": "小唐要二三十秒的样片，别让微信压缩，不要有人游泳那段，最好有二十五帧，池子里放个板走一走的。",
+    "rule": true,
+    "who": "小唐",
+    "quotes": [
+     {
+      "line": 33,
+      "text": "不用长，二三十秒。别让微信给压了啊。上面看见有人游泳那个不用，我怕师弟往论文里一放，找个池子里面放个板走一走的。"
+     },
+     {
+      "line": 33,
+      "text": "二十五帧我训练现在用，能有最好，你们是什么先给什么。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "时间",
+    "subject": "样片和时钟的回信",
+    "statement": "林可答应周五（12/18）午饭前给信儿，说能不能给样片、时钟怎么算，先发小唐微信。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 34,
+      "text": "行，那这个我周五午饭之前给你个信儿，能不能给样片，还有这个时钟是怎么算的，我先发你微信上。"
+     }
+    ],
+    "audience": [
+     "小唐"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "价格发到哪",
+    "statement": "林可问价格发老师邮箱还是别处，还没定。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 34,
+      "text": "价格我发老师邮箱？还是……"
+     }
+    ],
+    "audience": [
+     "周老师"
+    ],
+    "secret": true,
+    "other": null,
+    "follow": "没问清",
+    "command": false
+   }
+  ]
+ },
+ "还算不算:201537485bdfd2ab": {
+  "reason": "四十八万还是按包含相机、标定架和隔振台的预算在说，没有改成别的算法，也没有人说这个数不算了。",
+  "because": 1,
+  "yes": false
+ },
+ "还算不算:27f4f82ae928f142": {
+  "reason": "开票是设备还是服务，后来没有人回答，也没有说不用问了。",
+  "because": null,
+  "yes": false
+ },
+ "还算不算:2c9225cdd5be93d6": {
+  "reason": "四十八万预算包含相机、标定架和隔振台，是周老师那边预算的构成说明；后来只提到先拆一套的数、二号机写选配，没有说预算构成变了，也没有该点头的人否认这个数，所以这个数现在还能用。",
+  "because": null,
+  "yes": false
+ },
+ "还算不算:388ab21451230a5b": {
+  "thing": "价格发到哪",
+  "because": 1,
+  "other": "价格发到哪",
+  "reason": "周老师已经明确说发到上次那个群，不要发加密附件，发到哪里有答案了。",
+  "yes": true
+ },
+ "还算不算:4d02d3bfc5460b95": {
+  "reason": "魏巍还没确认S2每帧时间能不能单独导出，只说需要查一下；后来也没有人给出答复。",
+  "because": null,
+  "yes": false
+ },
+ "还算不算:707cffb99be81747": {
+  "reason": "林可答应周五午饭前给样片和时钟的回信，后来没有说已经给了信儿，也没有说不用办了。",
+  "because": null,
+  "yes": false
+ },
+ "还算不算:774c8c40ed5b012b": {
+  "reason": "借机时间还没定，小唐说等他那件事过了、二十八那周再去问管理员，后来没有回话或结果。",
+  "because": null,
+  "yes": false
+ },
+ "还算不算:97eef2722271c596": {
+  "reason": "48 万是含相机、标定架和隔振台的预算，周老师明确说别开一张 48 万的单，还要先拆一套的数、二号机写选配，所以这个数现在不能照原样用了。",
+  "because": 2,
+  "yes": true
+ },
+ "还算不算:c2e16b59f45e7b6a": {
+  "reason": "林可只是答应回去跟开发说，后来没有说已经问过或把答复交出去，这件事还没做完。",
+  "because": null,
+  "yes": false
+ },
+ "还算不算:db1d238529a7f3ea": {
+  "reason": "实验室明年预算按四十几万上限记，后来只提到先算一套、第二台单列，没有说预算上限变了，也没有该点头的人否认这个数，还是照原样记。",
+  "because": null,
+  "yes": false
+ },
+ "还算不算:e371eb2dde64d467": {
+  "thing": "时间码能不能单独导表",
+  "because": 1,
+  "other": "S2每帧时间能否单独导出",
+  "reason": "林可问的S2每帧时间能否单独导出，就是时间码单独导表的问题，已经问了魏巍，正在等他查固件后回复。",
+  "yes": true
+ },
+ "还算不算:ff253cc54c1a21d4": {
+  "reason": "原来48万是两台设备的预估，后来周老师明确说48万里还要买相机、标定架和隔振台，并要求先拆一套的数、二号机写选配，这个数已不能按原样用了。",
+  "because": 2,
+  "yes": true
+ },
+ "通看:f4fefe500cc3e458": {
+  "problems": [
+   {
+    "no": 15,
+    "reason": "项目预估48万是按2台算的，但周老师那边48万里还要买相机、标定架和隔振台，不能直接按48万开单。",
+    "because": 17,
+    "as": "不能用"
+   },
+   {
+    "no": 22,
+    "reason": "上次报价把48万全填进去了，但周老师那边48万里还要买相机、标定架和隔振台，不能全填设备。",
+    "because": 17,
+    "as": "不能用"
+   },
+   {
+    "no": 13,
+    "reason": "价格发到上次那个群，但林可问价格发老师邮箱还是别处还没定，按群发可能不对。",
+    "because": 20,
+    "as": "不能用"
+   },
+   {
+    "no": 21,
+    "reason": "报价要发到群里给李，但林可问价格发老师邮箱还是别处还没定，按群发可能不对。",
+    "because": 20,
+    "as": "不能用"
+   }
+  ]
+ }
+}
