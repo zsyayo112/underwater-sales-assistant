@@ -10,7 +10,7 @@ import type { Table } from "../rules";
 import { askWithTools, latestTime, type Run } from "../run";
 import { fingerprint, sentences, similarity, unique } from "../text";
 import { openToolbox, type Toolbox, type ToolName } from "../tools";
-import { teamAt } from "./audience";
+import { PRICER, teamAt } from "./audience";
 import { findAgain } from "./changes";
 import type { Merged } from "./merge";
 import { isLabel } from "./speakers";
@@ -52,6 +52,8 @@ export interface Plan {
 
 const MOST_FACTS = 150;
 const MOST_OLD = 30;
+/** 一条待办最多写几条依据。请它写一到六条，它有时把几十条全写上，要紧的反而看不见了 */
+const MOST_BASIS = 12;
 const LONGEST_PRODUCT = 3000;
 
 const section = (title: string, lines: string[]) => (lines.length ? `\n# ${title}\n${lines.join("\n")}` : "");
@@ -71,7 +73,7 @@ function describeAll({ now, rules, unsure, old }: ReturnType<typeof pickFacts>, 
     follow[f.id] && `要跟进：${follow[f.id]}${follow[f.id] === "要回答" && f.who ? `，是${f.who}在问我们` : ""}`,
     // 不说的话，它常常就去"发"一个还没有的价
     follow[f.id] === "答应了要做" && talksPrice(f.statement) && !amounts(wordsOf(f)).length && "这条没写是多少钱",
-    requote[f.id] && `还没照这个问过价，原来问的是 ${numberOf(requote[f.id]!)}`,
+    requote[f.id] && `还没照这个问过价，原来问的是 ${numberOf(requote[f.id]!)}，要重新去问${whomToAsk(facts, requote[f.id]!)}`,
     asked[f.id] && `已经问过了，正在等 ${numberOf(asked[f.id]!)} 的答复，不要再问`,
     // 不说的话，记录里一句"某某那边你别直接发"，它反而会列成报给某某
     f.status === "有效" && f.topic === "价格" && amounts(f.statement).length && f.audience.length && `这个数只能告诉${f.audience.join("、")}`,
@@ -145,7 +147,10 @@ async function listTodos(run: Run, question: string, box: Toolbox, basis: Basis)
   const { matters, headline } = answer ?? { matters: [], headline: "" };
   for (const m of matters.filter(isDropped)) run.note("起草", `没有列成待办：${m.what}。${m.skip}`);
 
-  const all = [...onlyOnce(todosIn(matters)), ...uncovered(matters, merged, box).map((f, i) => ({ ...fallbackTodo(f, merged.follow[f.id]!, box), matter: matters.length + i }))];
+  const again = notAskedAgain(matters, merged, box, basis.roster);
+  const missed = uncovered(matters, merged, box).filter(f => !again.some(a => a.fact === f));
+  const added = [...missed.map(f => fallbackTodo(f, merged.follow[f.id]!, box)), ...again.map(a => askAgain(a, box))];
+  const all = [...onlyOnce(todosIn(matters)), ...added.map((t, i) => ({ ...t, matter: matters.length + i }))];
   const known = knownAmounts(merged, box);
   const fix = (text: string) => fixText(text, known, today);
   return {
@@ -259,6 +264,30 @@ function misplaced(matters: Matter[], { follow }: Merged, box: Toolbox): { what:
 
 const wordsOf = (f: Fact) => `${f.statement}\n${f.quotes.map(q => q.text).join("\n")}`;
 
+/** 原来那个问价的问题里点名要问的人。没点过名，就写"管价的同事" */
+function whomToAsk(facts: Fact[], ask: string): string {
+  const old = facts.find(f => f.id === ask);
+  return old?.audience.find(name => name !== old.who) ?? PRICER;
+}
+
+interface AskAgain {
+  fact: Fact;
+  whom: string;
+  /** 原来是怎么问的 */
+  before: Fact;
+}
+
+/** 情况变了、价要重新问的，哪几条还没有列成去问人。写了为什么不用做的，也算有交代 */
+function notAskedAgain(matters: Matter[], { facts, requote = {} }: Merged, box: Toolbox, roster: Roster): AskAgain[] {
+  const isAbout = (m: Matter, id: string, cited: string[]) => box.factsOf([...m.from, ...cited]).some(f => f.id === id);
+  return Object.entries(requote).flatMap(([id, ask]) => {
+    const fact = facts.find(f => f.id === id)!;
+    const whom = whomToAsk(facts, ask);
+    const asks = (m: Matter) => m.todos.some(t => t.action === "询问" && (person(t.to, roster) ?? askedIn(t, roster) ?? PRICER) === whom && isAbout(m, id, t.facts));
+    return matters.some(m => (isDropped(m) ? isAbout(m, id, []) : asks(m))) ? [] : [{ fact, whom, before: facts.find(f => f.id === ask)! }];
+  });
+}
+
 /** 材料里和查到的资料里出现过的数 */
 const knownAmounts = (merged: Merged, box: Toolbox) => amountsIn([...merged.facts.map(wordsOf), ...box.found]);
 
@@ -356,6 +385,7 @@ function checkAnswer({ matters, headline }: Answer, { merged, tables, today, ros
       ...checkText(`“${t.what}”`, `${t.title}\n${t.dueText ?? ""}\n${t.why}`),
     ]),
     ...uncovered(matters, merged, box).map(f => `这条要跟进，还没有交代：列成待办，或者写清为什么不用做。${box.show(f)}`),
+    ...notAskedAgain(matters, merged, box, roster).map(({ fact, whom, before }) => `“${fact.subject}”还没有照现在的情况问过价：原来问的是“${before.statement}”，已经变了。给它单独列一件事：先写一条去问${whom}，再写一条报给要这个价的人，“在等”。别的东西的价是另一件事，各问各的，不要并在一起`),
     ...misplaced(matters, merged, box).map(({ what, fact }) => `要跟进的“${fact.subject}”没有归进哪件事，只写在“${what}”的依据里。它说的要是另一样东西，就给它另列一件事；“${what}”自己还差什么、该去问谁，也要写上`),
     ...waiting.map(m => `“${m.what}”写了要等人回复，可是归进来的记录里，没有一条说在等他。说了的话，把那条记录也归到这件事里；没说过就不用等，现在能动手的写成“要做”，要写的内容也写上`),
     ...twice.map(([a, b]) => `“${a}”和“${b}”都是发给同一个人的。交的是同一份东西就并成一件事，确实是两份就不用改`),
@@ -375,6 +405,15 @@ function fallbackTodo(fact: Fact, follow: Follow, box: Toolbox): Omit<RawTodo, "
   };
 }
 
+/** 价要照新的重新问，提醒过一次还是没列，也由代码补上 */
+function askAgain({ fact, whom, before }: AskAgain, box: Toolbox): Omit<RawTodo, "matter"> {
+  return {
+    what: fact.subject, action: "询问", to: whom, title: `问${whom}：${fact.subject}`, due: null, dueText: null, state: "要做", waitingFor: null, after: [],
+    why: "情况变了，还没照新的问过价。", facts: [fact, before].map(f => box.show(f).split(".")[0]!),
+    write: [{ ...messageTo(whom), about: `问她“${fact.subject}”照现在的情况该怎么报` }],
+  };
+}
+
 // ---------- 变成待办 ----------
 
 /** 写的是编号（"1号"）就等于没认出来 */
@@ -384,7 +423,7 @@ const person = (call: string | null, roster: Roster) => {
 };
 
 /** 标题写着"问研发……""问某姐……"，忘了另外写问谁的，就是问他。不补的话，就不会替她写好这条消息 */
-function askedIn({ action, title }: RawTodo, roster: Roster): string | null {
+function askedIn({ action, title }: Pick<RawTodo, "action" | "title">, roster: Roster): string | null {
   const [, whom] = /^(?:去)?问(?:一下|问)?(.+)/.exec(title.trim()) ?? [];
   if (action !== "询问" || !whom) return null;
   return teamAt(whom) ?? roster.mentionedIn(whom).find(name => name !== OWNER && roster.callsOf(name).some(call => whom.startsWith(call))) ?? null;
@@ -402,7 +441,7 @@ function toTodo(run: Run, raw: RawTodo, box: Toolbox, roster: Roster): Todo {
     id: todoId(run, key), projectId: run.input.projectId, key, title: titleOf(raw), to,
     due: tidyTime(raw.due), dueText: raw.dueText?.trim() || null,
     state: raw.state, waitingFor: raw.state === "在等" ? waitingFor ?? to ?? "对方" : null,
-    after: [], missing: null, why: raw.why.trim(), factIds: unique(box.factsOf(raw.facts).map(f => f.id)),
+    after: [], missing: null, why: raw.why.trim(), factIds: unique(box.factsOf(raw.facts).map(f => f.id)).slice(0, MOST_BASIS),
     draftId: null, removed: false, editedByUser: false,
   };
 }

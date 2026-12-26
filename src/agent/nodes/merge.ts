@@ -18,7 +18,7 @@ export interface Merged {
   follow: Record<string, Follow>;
   /** 已经问过、他说了回头答复的：问的是哪条 → 等的是哪条 */
   asked?: Replies;
-  /** 做几处变了，价要重新问的：说新范围的是哪条 → 原来问价的是哪条 */
+  /** 情况变了，价要重新问的：说新情况的是哪条 → 原来问价的是哪条 */
   requote?: Record<string, string>;
 }
 
@@ -393,11 +393,26 @@ async function keepVerdicts(run: Run, all: Map<string, Fact>, follow: Merged["fo
     const by = sameAsBefore(facts, old);
     if (now?.status !== "有效" || now.confirmedByUser || !by || leadsTo(all, by.id, now.id)) continue;
     // 价还没问到的，每次都要重新看：这次加的材料里可能就有答案
-    if (now.topic === "价格" && follow[now.id] === "没问清" && by.topic === "范围") continue;
+    if (isPriceQuestion(now, follow) && stillNoPrice(facts, by, follow)) continue;
     // 取代它的那条，她后来说了不算，那就要重新判断
     if (!(by.confirmedByUser && by.status === "已过时")) all.set(now.id, outdated(now, by, reason));
   }
 }
+
+/** 价还没定、要去问人的。她自己记的"怎么算还没定，要问某姐"，读的时候也会标成"答应了要做"，说的是一回事 */
+const isPriceQuestion = (f: Fact, follow: Merged["follow"]) =>
+  f.topic === "价格" && (follow[f.id] === "没问清" || (follow[f.id] === "答应了要做" && f.who === OWNER && f.audience.length > 0 && f.statement.includes("问")));
+
+/** 取代了一个问价的问题，可它自己也没给出新的数：做几处变了，或者只说了"重新算一个"。价还是得问 */
+function stillNoPrice(facts: Fact[], by: Fact, follow: Merged["follow"]): boolean {
+  const before = amountsIn(facts.filter(f => f.topic === "价格" && compareTime(f.time, by.time) < 0).map(wordsOf));
+  return by.topic === "范围" || (by.topic === "价格" && Boolean(follow[by.id]) && amounts(wordsOf(by)).every(a => isKnown(a, before)));
+}
+
+/** 情况变了以后，原来要问的那个人已经给过价了 */
+const hasAnswer = (facts: Fact[], ask: Fact, by: Fact, roster: Roster) => facts.some(f =>
+  f.status === "有效" && f.topic === "价格" && amounts(wordsOf(f)).length > 0 && compareTime(f.time, by.time) > 0
+  && ask.audience.some(name => f.who === name || roster.mentionedIn(wordsOf(f)).includes(name)));
 
 export async function crossCheck(run: Run, merged: Merged[], roster: Roster, replies: Replies = {}): Promise<Merged> {
   const all = new Map(merged.flatMap(m => m.facts).map(f => [f.id, f]));
@@ -451,10 +466,10 @@ export async function crossCheck(run: Run, merged: Merged[], roster: Roster, rep
   const isOpen = (id: string) => facts.some(f => f.id === id && f.status === "有效");
   // 他的答复还没等到，跟着那句答复就行
   const asked = Object.fromEntries(Object.entries(replies).map(([id, reply]) => [id, whereNow(reply)]).filter(([id, reply]) => id !== reply && isOpen(id!) && isOpen(reply!)));
-  // 做几处变了，原来那样问价就不对了；可价还是得问，跟到说了新范围的那条上
+  // 做几处变了，原来那样问价就不对了；可价还是得问，跟到说了新情况的那条上
   const requote = Object.fromEntries(facts.flatMap(f => {
-    const by = f.status === "已过时" && f.topic === "价格" && follow[f.id] === "没问清" ? facts.find(x => x.id === f.replacedBy) : undefined;
-    return by?.status === "有效" && by.topic === "范围" ? [[by.id, f.id]] : [];
+    const by = f.status === "已过时" && isPriceQuestion(f, follow) ? facts.find(x => x.id === f.replacedBy) : undefined;
+    return by?.status === "有效" && stillNoPrice(facts, by, follow) && !hasAnswer(facts, f, by, roster) ? [[by.id, f.id]] : [];
   }));
   for (const id of Object.keys(requote)) follow[id] ??= "没问清";
   return { facts, follow: Object.fromEntries(Object.entries(follow).filter(([id]) => isOpen(id) && !(id in asked))), asked, requote };

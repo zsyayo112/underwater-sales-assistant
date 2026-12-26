@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import type { Fact, Material } from "../shared/types";
 import { fakeGate, type FakeOptions } from "./fake";
-import { Roster } from "./names";
+import { OWNER, Roster } from "./names";
 import type { Replies } from "./nodes/collect";
 import { crossCheck, type Entry, type Merged, mergeGroup } from "./nodes/merge";
 import type { Follow } from "./prompts";
@@ -134,6 +134,30 @@ describe("问价的时候只做一段，后来改成两段都做", () => {
     const { find, follow } = await check([...facts, answer], { 问: "没问清" }, byAnswer, last);
     expect(find("问")).toMatchObject({ status: "已过时", replacedBy: "答" });
     expect(follow).toEqual({});
+  });
+});
+
+describe("问价的问题，后来对方只说了一句“重新算一个”", () => {
+  const ask = fact("问", "只做东段怎么算还没定，要问周工", { topic: "价格", who: OWNER, time: day(3), audience: ["周工"] });
+  const recount = (statement: string) => fact("重算", statement, { topic: "价格", who: "孔工", time: day(6) });
+  const requoteOf = async (facts: Fact[], more: Merged["follow"] = { 重算: "答应了要做" }) => {
+    const byRecount: FakeOptions["replies"] = { 还算不算: q => (/# 这一条\n[^\n]*要问周工/.test(q.user) ? { ...YES.还算不算, because: Number(/^(\d+)\. .*重新算/m.exec(q.user)?.[1]) } : { yes: false, because: null, reason: "" }) };
+    const { find, requote } = await check([ask, ...facts], { 问: "没问清", ...more }, byRecount);
+    expect(find("问")).toMatchObject({ status: "已过时", replacedBy: "重算" });
+    return requote;
+  };
+
+  test("没有新的数，价就还是得问；带着的是早就说过的旧数，也一样", async () => {
+    expect(await requoteOf([recount("现在做两段，怎么算要重新算一个")])).toEqual({ 重算: "问" });
+    // 她自己记的，读的时候标成了"答应了要做"，也是要去问的价
+    expect(await requoteOf([recount("现在做两段，怎么算要重新算一个")], { 问: "答应了要做", 重算: "答应了要做" })).toEqual({ 重算: "问" });
+    expect(await requoteOf([fact("旧价", "两段一起 3.5 万元", { topic: "价格", time: day(2) }), recount("两段怎么算要重新算，3.5 万不算了")])).toEqual({ 重算: "问" });
+  });
+
+  test("已经说了新的数、不用再跟进，或者要问的那个人后来给过价，就不用再问", async () => {
+    expect(await requoteOf([recount("现在做两段，怎么算重新算好了，是 4 万")])).toEqual({});
+    expect(await requoteOf([recount("现在做两段，怎么算重新算过了")], {})).toEqual({});
+    expect(await requoteOf([recount("现在做两段，怎么算要重新算一个"), fact("给价", "两段一起 4 万", { topic: "价格", time: day(7) })])).toEqual({});
   });
 });
 

@@ -44,6 +44,8 @@ export interface Brief {
   name: string;
   /** 看的都是自己公司的人 */
   inside: boolean;
+  /** 看的就是公司里管价的人 */
+  setsPrice: boolean;
   /** 这件事的依据、要点，他一样都不能知道。硬写只会写出一篇空话，或者拿别的事来凑，所以不写 */
   blind: boolean;
   /** 这次要办的事，一句话 */
@@ -155,7 +157,7 @@ export function openBrief(run: Run, job: WriteJob, known: Known): Brief {
   const facts = pickFacts(own, job);
   const box = openToolbox(openLookup({ facts: known.facts, materials: known.materials, product: run.input.product }, readers), today, facts);
   return {
-    job, readers, known, today, list, inside, name: what || job.kind, box: () => box,
+    job, readers, known, today, list, inside, setsPrice, name: what || job.kind, box: () => box,
     blind: job.kind === "消息" && !about && !visible.some(f => job.factIds.includes(f.id)),
     task: `${job.action}“${what || "这件事"}”${about ? `：${about}` : ""}${job.due ? `。销售要在 ${showTime(job.due)} 前发出` : ""}${job.attached ? `。和这条消息一起发出去的是：${job.attached}` : ""}`,
     facts, more: own.length - facts.length,
@@ -175,17 +177,22 @@ export interface Written {
 /** 重写时要改的地方。说漏的那几句不能告诉它"漏了什么"，不然等于又告诉它一遍 */
 const feedback = (p: Problem) => (p.leak ? `“${p.sentence}”：这句不能写，删掉，也不要换个说法再写` : p.sentence ? `“${p.sentence}”：${p.why}` : p.why);
 
+/** 问价的消息，它常常只写一句"设备怎么报"，要哪种、几样、另外加什么都漏了，人家没法算。待办依据里写着的，点名要它说到 */
+const mustSay = ({ job, facts, setsPrice }: Brief) => (job.kind === "消息" && job.action === "询问" && setsPrice
+  ? facts.filter(f => job.factIds.includes(f.id) && !f.rule && f.topic !== "价格") : []);
+
 /** 查资料查满了次数还没写出来，返回 null */
 export async function writePaper(run: Run, brief: Brief, last?: { paper: Paper; problems: Problem[] }): Promise<Written | null> {
   const { job, known, facts, more, rules, recipient, task, today } = brief;
   const box = brief.box();
   const habits = run.input.habits.filter(h => !h.removed && (h.to === null || known.roster.nameOf(h.to) === job.to)).map(h => h.text);
+  const must = mustSay(brief).map(f => box.show(f).split(".")[0]);
   const lines = (title: string, items: string[]) => (items.length ? `\n# ${title}\n${items.map(i => `- ${i}`).join("\n")}` : "");
   const user = [
     `销售本人：${OWNER}`,
     `收件人：${recipient}`,
     `要写的是：${job.kind}${job.table ? `，照着《${nameOf(job.table)}》做` : ""}`,
-    `这次要办的事：${task}`,
+    `这次要办的事：${task}${must.length ? `。要报的是什么得说全，${must.join("、")} 里说的都要写到` : ""}`,
     lines("照做，不要提", rules),
     lines("销售的习惯，也照做", habits),
     `日历：${calendar(dayOf(today), CALENDAR_DAYS)}`,

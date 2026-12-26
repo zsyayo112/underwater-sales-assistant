@@ -375,6 +375,10 @@ describe("来了新消息，该知道的人要能知道，别人还是看不到"
     expect(asked!.user).toContain("价要按两座重新算");
     expect(asked!.user).toContain("望桐、南渡两座一起拍");
     expect(asked!.user).not.toMatch(/机器|沅砺|配件/);
+    // 只写一句"怎么报"她没法算：现在要做哪几处，点名要写到
+    const [, no] = /要报的是什么得说全，(R\d+) 里说的都要写到/.exec(asked!.user)!;
+    expect(asked!.user).toMatch(new RegExp(`\\n${no}\\. [^\\n]*望桐、南渡两座一起拍`));
+    expect(writing(gate.requests, "贺旭").every(q => !q.user.includes("得说全"))).toBe(true);
     // 本来就是去问价的，不能又叫它"不要提价钱"；给袁工写的还是要这么说
     expect(asked!.user).not.toContain("不要提到任何价钱");
     expect(writing(gate.requests, "袁工").every(q => q.user.includes("不要提到任何价钱"))).toBe(true);

@@ -126,11 +126,12 @@ describe("要去问人、回人，就得让他知道说的是什么；主要对�
   const told = (to: string, more: Partial<Parameters<typeof tellAsked>[2]> = {}, list = facts) =>
     tellAsked(list, [asking(to)], { materials: [], people: card(null), product: "蓝湾公司", roster, ...more }).filter((f, i) => f.audience.length > list[i]!.audience.length).map(f => f.id);
 
-  test("管价的同事：知道现在做哪几处，价怎么算、怎么给；带数的、别的规矩、内部的、瞒着她的、不相干的都不行", () => {
-    expect(told("柳姐")).toEqual(["新要求", "重新算", "怎么给", "开票"]);
-    // 做哪几处，待办里没写依据也要让她知道；价怎么算，写明了是依据的才行
+  test("管价的同事：知道现在做哪几处，和待办依据的那几条，不然不知道另外加了什么；带数的、别的规矩、内部的、瞒着她的都不行", () => {
+    const work = ["新要求", "重新算", "怎么给", "别的事", "功能", "他问的", "开票"];
+    expect(told("柳姐")).toEqual(work);
+    // 做哪几处，待办里没写依据也要让她知道；别的，写明了是依据的才行
     expect(tellAsked(facts, [asking("柳姐", ["问价"])], { materials: [], people: [], product: "", roster }).filter((f, i) => f.audience.length > facts[i]!.audience.length).map(f => f.id)).toEqual(["新要求"]);
-    expect(told("柳姐", { people: card("蓝湾公司") })).toEqual(["新要求", "重新算", "怎么给", "开票"]);
+    expect(told("柳姐", { people: card("蓝湾公司") })).toEqual(work);
   });
 
   test("外单位的、没记过要问他价的，一条都不加", () => {
@@ -151,7 +152,7 @@ describe("要去问人、回人，就得让他知道说的是什么；主要对�
   });
 
   test("材料里没提过价该问谁，待办里写的“管价的同事”也算管价的；要瞒着某姐的事不给他，说不定就是她", () => {
-    expect(told("管价的同事", {}, facts.filter(f => f !== herNote))).toEqual(["新要求", "重新算", "怎么给", "开票"]);
+    expect(told("管价的同事", {}, facts.filter(f => f !== herNote))).toEqual(["新要求", "重新算", "怎么给", "别的事", "功能", "他问的", "开票"]);
   });
 
   test("外单位的人：使用者自己记下来、现在正要去问他的那个问题，可以让他知道；别的还是不行", () => {

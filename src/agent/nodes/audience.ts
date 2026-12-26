@@ -128,7 +128,7 @@ const actionOf = (t: Todo) => t.key.split("|")[1];
 /**
  * 要去问同事、回同事，就得让他知道说的是什么事。这是唯一会往名单里加人的地方，带着价的、内部的、要瞒人的事都不加：
  * - 部门和同事，只加这条待办依据的那几条。他来问客户那边的事，客户要什么也加上，不然答不了他。
- * - 管价的同事，只加现在要做哪几处，和待办里写明了的价怎么算、怎么给（"单独发我，抬头写某某"）。
+ * - 管价的同事，也加依据的那几条，不然不知道另外还加了什么；还有现在要做哪几处，和价怎么算、怎么给（"单独发我，抬头写某某"）。
  * - 外单位的人，只加使用者自己记下来、现在正要去问他的那个问题。
  */
 export function tellAsked(facts: Fact[], todos: Todo[], around: Around, follow: Record<string, Follow> = {}): Fact[] {
@@ -145,7 +145,7 @@ export function tellAsked(facts: Fact[], todos: Todo[], around: Around, follow: 
       .filter(name => name !== PRICER || !hushed); // 不知道是谁，要瞒的可能就是他
     if (f.rule || hushed || talksPrice(wordsOf(f))) return forPrice;
     const herQuestion = f.who === OWNER && follow[f.id] === "没问清" ? citing.filter(t => actionOf(t) === "询问").map(t => t.to!) : [];
-    return [...forPrice, ...cited.filter(name => mates.includes(name)), ...herQuestion, ...(f.topic === "客户要什么" ? curious : [])];
+    return [...forPrice, ...cited.filter(name => mates.includes(name) || pricers.includes(name)), ...herQuestion, ...(f.topic === "客户要什么" ? curious : [])];
   };
   return facts.map(f => {
     const names = f.status === "有效" && !f.confirmedByUser ? whoNeeds(f) : [];
