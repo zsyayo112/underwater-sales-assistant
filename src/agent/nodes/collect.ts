@@ -292,13 +292,15 @@ function toCandidates(projectId: string, items: Item[], roster: Roster): Candida
 
 // ---------- 人物卡片 ----------
 
-/** 每个叫法都要在原文里找得到，找不到的是模型编的 */
+/** 每个叫法都要在原文里找得到，找不到的是模型编的。录音里的编号和"不明"不是人名 */
 function mentionsIn(notes: PieceNotes[]): Mention[] {
   return notes.flatMap(({ piece, answer }) => answer.people.flatMap((p): Mention[] => {
+    const call = realName(p.name.trim(), Object.keys(piece.speakers));
+    if (!call) return [];
     const { id, text } = piece.material;
     const quoted = findQuote(text, p.quote);
-    const line = quoted?.includes(p.name) ? quoted : piece.lines.find(l => l.text.includes(p.name))?.text.trim();
-    return line && p.name.trim() ? [{ call: p.name.trim(), org: p.org, role: p.role, quote: { materialId: id, text: line } }] : [];
+    const line = quoted?.includes(call) ? quoted : piece.lines.find(l => l.text.includes(call))?.text.trim();
+    return line ? [{ call, org: p.org, role: p.role, quote: { materialId: id, text: line } }] : [];
   }));
 }
 

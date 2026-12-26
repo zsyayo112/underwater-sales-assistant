@@ -40,3 +40,10 @@ test("录音听错的名字：别的材料里有人打字写过对的，说法�
   expect(said(both, "今天先看").statement).toContain("东段");
   expect(said(both, "自己带过去").statement).toContain("样品");
 });
+
+test("录音里的编号和“不明”不是人名，不做成人物卡片", async () => {
+  const recording = note("录音", "[00:01] 1号　我是周明远，今天先看东段\n[00:20] 2号　样品下周三我带过去\n[00:40] 不明　先这样", { kind: "recording", title: "现场录音", by: null });
+  const people = [["周明远", "我是周明远"], ["2号", "[00:20] 2号"], ["不明", "[00:40] 不明"]].map(([name, quote]) => ({ name, org: null, role: null, quote }));
+  const { run } = bench({ replies: { 认人: speakers, 读材料: { people, present: [], facts: [] } } }, { materials: [recording] });
+  expect((await run()).people.map(p => p.name)).toEqual(["周明远"]);
+});
