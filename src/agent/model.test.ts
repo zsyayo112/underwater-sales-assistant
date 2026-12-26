@@ -196,6 +196,39 @@ describe("停止", () => {
     await expect(asking).rejects.toBeInstanceOf(StoppedError);
     expect(gate.count).toBe(1);
   });
+
+  test("提问点了停：已经发出去的也马上断开，不重试、不换备用，边查边问的也一样", async () => {
+    const gate = fakeGate({ replies: { ...replies, 写稿: "好" }, latency: 3_000 });
+    for (const use of [(who: Caller) => gate.json(ask(), who), (who: Caller) => gate.chat("起草", who).primary.invoke([["system", "# 任务：写稿"], ["user", "写"]])]) {
+      gate.reset();
+      const stop = new AbortController();
+      const who = caller({ signal: stop.signal, cutOnStop: true });
+      const began = performance.now();
+      const asking = use(who);
+      await vi.waitFor(() => expect(gate.count).toBe(1));
+      stop.abort();
+      await expect(asking).rejects.toBeInstanceOf(StoppedError);
+      expect(performance.now() - began).toBeLessThan(2_000);
+      expect([gate.count, who.entries]).toEqual([1, []]);
+    }
+  });
+
+  test("自己断开的那一次读不到用量，按发出去的字数估一笔；还没发出去的不记", async () => {
+    const bills: number[] = [];
+    const stop = new AbortController();
+    const send: Send = (_url, init) => new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason)));
+    const gate = openGate({ ...quick, max: 1, timeoutMs: 60_000, send, spend: yuan => { if (yuan) bills.push(yuan); return null; } });
+    const who = caller({ signal: stop.signal, cutOnStop: true });
+    const long = ask({ use: "回答", user: "东段".repeat(50_000) });
+    const both = [gate.json(long, who), gate.json(long, who)].map(p => p.catch((e: Error) => e));
+    await sleep(20);
+    stop.abort();
+    for (const error of await Promise.all(both)) expect(error).toBeInstanceOf(StoppedError);
+    expect(bills).toHaveLength(1);
+    // 10 万个汉字约 6 万 token，每百万 4.5 元，高峰加倍
+    expect(bills[0]!).toBeGreaterThan(0.2);
+    expect(bills[0]!).toBeLessThan(0.7);
+  });
 });
 
 describe("发出去的内容和日志", () => {

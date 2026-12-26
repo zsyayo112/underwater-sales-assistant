@@ -158,9 +158,12 @@ async function writeNow<T>(desk: Desk, q: Ask<T>, user: string): Promise<T | nul
   }
 }
 
-const retell = (history: Talk) => (history.length ? `# 之前聊的\n${history.map(h => `${h.fromOwner ? OWNER : "助手"}：${h.text}`).join("\n")}\n\n` : "");
+export const retell = (history: Talk) => (history.length ? `# 之前聊的\n${history.map(h => `${h.fromOwner ? OWNER : "助手"}：${h.text}`).join("\n")}\n\n` : "");
 
-export const foundSoFar = (box: Toolbox) => (box.found.length ? `\n\n# 已经查到的\n${box.found.join("\n\n")}` : "");
+export function foundSoFar(box: Toolbox): string {
+  const looked = box.found.slice(box.given);
+  return looked.length ? `\n\n# 已经查到的\n${looked.join("\n\n")}` : "";
+}
 
 /** 每一次模型回答都存下来。停了再接着跑，查过的不用重查 */
 const useSaved = (desk: Desk, q: Ask<unknown>) => createMiddleware({

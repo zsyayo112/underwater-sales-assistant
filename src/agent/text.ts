@@ -95,13 +95,15 @@ export const sentences = (text: string) => text.split(/(?<=[。！!？?；;\n])/
 /** 切成半句。68,000 中间的逗号不能切，不然会漏掉一个价 */
 export const clauses = (text: string) => text.split(/(?<=[。！!？?；;\n])|(?<=[，,、])(?!\d{3})/).filter(s => s.trim());
 
-/** 一行太长就按句子再分，免得一整段粘进来的文字没法切 */
+/** 一行太长就按句子再分，免得一整段粘进来的文字没法切。转写的录音常常一个标点都没有，一句自己就超长，那就按字数切 */
 const LONGEST_LINE = 400;
+const LONG_PIECE = new RegExp(`[^]{1,${LONGEST_LINE}}`, "gu");
 
-function splitLongLine(line: string): string[] {
+/** 切出来的几截连起来就是原来那一行，一个字都不少 */
+export function splitLongLine(line: string): string[] {
   if (line.length <= LONGEST_LINE) return [line];
   const out: string[] = [];
-  for (const s of sentences(line)) {
+  for (const s of line.split(/(?<=[。！!？?；;])/).flatMap(s => s.match(LONG_PIECE) ?? [])) {
     const last = out.at(-1);
     if (last !== undefined && last.length + s.length <= LONGEST_LINE) out[out.length - 1] = last + s;
     else out.push(s);

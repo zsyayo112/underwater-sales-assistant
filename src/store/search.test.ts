@@ -147,8 +147,15 @@ describe.each(BOTH)("搜得到（%s）", (_, store) => {
     expect(ids(store.lookup("己", { projectId: "bridge", to: "林可" }).facts("说法甲"))).toEqual(["f0", "f1", "f2", "f3", "f4"]);
   });
 
-  test("空的、只有标点的、带特殊符号的，都不会乱匹配，也不会报错", () => {
-    for (const query of ["", "  ", "？！", "%", "_", "%%", "\\", "'", '"', '"""', "a\"b OR c", "火星"]) {
+  test("什么都没写，就是要全部记录，照存的先后；原文不会整份给出来", () => {
+    const all = ["price", "part", "page", "old", "private"];
+    for (const query of ["", "  "]) expect([look.facts(query).map(f => f.id), look.materials(query)]).toEqual([all, []]);
+    const forHim = store.lookup("丁", { projectId: "bridge", to: "袁工" });
+    expect(forHim.facts("").map(f => f.id)).toEqual(["page"]);
+  });
+
+  test("只有标点的、带特殊符号的，都不会乱匹配，也不会报错", () => {
+    for (const query of ["？！", "%", "_", "%%", "\\", "'", '"', '"""', "a\"b OR c", "火星"]) {
       expect(look.facts(query), query).toEqual([]);
       expect(look.materials(query), query).toEqual([]);
     }
@@ -167,6 +174,53 @@ describe.each(BOTH)("搜得到（%s）", (_, store) => {
     expect(passages(long).length).toBeGreaterThan(5);
     expect(passages(long).join("\n")).toBe(long);
     expect(passages("一\n二\n\n三\r\n\r\n四\n")).toEqual(["一\n二", "三", "四"]);
+  });
+
+  test("粘进来一整段没换行的录音，也切成一段最多 400 字，每段都是原文里连着的一截", () => {
+    const talk = "先拍这一个，拍完再说别的。".repeat(5_000);
+    const bare = "嗯那个我们先看看再说吧".repeat(3_000); // 转写时常常一个标点都没有
+    const mixed = `13:48　贺旭\n${talk}\n13:52　贺旭\n好`;
+    for (const text of [talk, bare, mixed]) {
+      const parts = passages(text);
+      expect(Math.max(...parts.map(part => part.length))).toBeLessThanOrEqual(400);
+      expect(parts.every(part => text.includes(part))).toBe(true);
+      expect(parts.join("").replace(/\s/g, "")).toBe(text.replace(/\s/g, ""));
+    }
+    expect(passages(talk).slice(0, -1).every(part => part.endsWith("。"))).toBe(true);
+  });
+});
+
+describe.each(BOTH)("她看到什么，聊天里就查到什么（%s）", (_, store) => {
+  const look = (visitor: string) => store.lookup(visitor, { projectId: "bridge", to: "林可" });
+
+  test("材料去掉了：它的原话不再当出处；记录还在，写明还没重新整理", () => {
+    const { m1 } = fill(store, "庚");
+    store.setMaterialRemoved("庚", m1.id, true);
+    for (const [word, id] of [["样例页", "page"], ["机器报价", "price"]] as const) {
+      expect(look("庚").facts(word).find(f => f.id === id)).toMatchObject({ quotes: [], status: "待确认", reason: expect.stringMatching(/去掉了.*还没重新整理/) });
+    }
+    // 出自别的材料的，照旧
+    expect(look("庚").facts("闫姐")[0]).toMatchObject({ status: "有效", quotes: [{ text: "差旅还没算。" }] });
+    store.setMaterialRemoved("庚", m1.id, false);
+    expect(look("庚").facts("样例页")[0]).toMatchObject({ status: "有效", quotes: [{ materialId: m1.id }] });
+  });
+
+  test("材料里那句话改掉了，也一样；她自己确认过的、本来就过时的，状态不动", () => {
+    const { m1, m2 } = fill(store, "辛");
+    store.editFact("辛", "page", { statement: "样例页还是做 7 号墩" });
+    store.editMaterial("辛", m1.id, 1, { text: "都改成当面说" });
+    store.editMaterial("辛", m2.id, 1, { text: "都改成当面说" });
+    const status = Object.fromEntries(look("辛").facts("").map(f => [f.id, [f.status, f.quotes.length]]));
+    expect(status).toMatchObject({ price: ["待确认", 0], page: ["有效", 0], old: ["已过时", 0], private: ["待确认", 0] });
+  });
+
+  test("还没分项目的材料也搜得到，写明拿不准是哪个项目的；别人的、别的项目的还是搜不到", () => {
+    fill(store, "壬");
+    const loose = store.addMaterial("壬", material("老丁说周三来取样片", { projectId: null, title: "随手记" }));
+    store.addMaterial("壬", material("老丁在水库", { projectId: "reservoir" }));
+    expect(look("壬").materials("老丁")).toEqual([{ materialId: loose.id, title: "随手记（还没分到哪个项目）", time: loose.time, text: "老丁说周三来取样片" }]);
+    expect(look("癸").materials("老丁")).toEqual([]);
+    expect(store.lookup("壬", { projectId: "bridge", to: "贺旭" }).materials("老丁")).toEqual([]);
   });
 });
 

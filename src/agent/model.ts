@@ -122,6 +122,8 @@ export function openGate(options: GateOptions = {}): ModelGate {
   const door = (a: Attempt, trip: Trip) => async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
     let release = () => {};
     let started = 0;
+    // 外面传来的停止信号平时不往下传：整理时已经发出去的要等它做完，结果还要存。提问的结果不用存，停了就真的断开
+    const cut = a.caller.cutOnStop ? a.caller.signal : undefined;
     try {
       release = await slots.take(a.caller.visitorId, a.caller.signal);
       // 刚领到号就点了停止：还没发出去，就不发了
@@ -129,8 +131,8 @@ export function openGate(options: GateOptions = {}): ModelGate {
       const spentUp = options.spend?.();
       if (spentUp) throw new Trouble("今天的花费到上限了", spentUp, "换模型");
       started = Date.now();
-      // 外面传来的停止信号不往下传：已经发出去的要等它做完，结果还要存
-      const res = await send(String(url), { ...init, signal: AbortSignal.timeout(timeoutMs) }, { use: a.use, model: a.model, visitorId: a.caller.visitorId });
+      const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(cut ? [cut] : [])]);
+      const res = await send(String(url), { ...init, signal }, { use: a.use, model: a.model, visitorId: a.caller.visitorId });
       const body = await res.text();
       if (!res.ok) throw badStatus(res.status, body);
       const reply = readReply(body);
@@ -140,7 +142,9 @@ export function openGate(options: GateOptions = {}): ModelGate {
       checkReply(reply);
       return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
     } catch (e) {
-      trip.error = explain(e);
+      // 自己断开的那一次读不到用量，对方却可能照样收费，所以按发出去的字数估一笔
+      if (cut?.aborted && started && !trip.tokens) options.spend?.(yuanFor(a.model, { input: guessTokens(String(init?.body)), cached: 0, output: 0 }, stamp()));
+      trip.error = cut?.aborted ? new StoppedError("已经停止") : explain(e);
       throw trip.error;
     } finally {
       if (started) trip.ms = Date.now() - started;
@@ -165,7 +169,7 @@ export function openGate(options: GateOptions = {}): ModelGate {
       return answer;
     } catch (e) {
       const error = trip.error ?? explain(e);
-      // 停止时还没发出去，不算一次请求
+      // 停止的不记：多半还没发出去，发出去了的也是我们自己断开的，不是它没答成
       if (!isStopped(error)) note(a, trip, error.message);
       throw error;
     }
@@ -282,6 +286,9 @@ function readReply(body: string): ReplyBody {
     throw new Trouble("回答读不出来");
   }
 }
+
+/** 一个汉字约 0.6 个 token，别的字符约 0.3 个 */
+const guessTokens = (body: string) => Math.ceil([...body].reduce((sum, c) => sum + (c > "\u2e7f" ? 0.6 : 0.3), 0));
 
 const tokensOf = ({ usage: u }: ReplyBody): RunLog["tokens"] =>
   u ? { input: u.prompt_tokens ?? 0, cached: u.prompt_cache_hit_tokens ?? 0, output: u.completion_tokens ?? 0 } : null;

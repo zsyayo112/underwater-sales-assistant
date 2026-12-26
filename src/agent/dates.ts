@@ -74,6 +74,8 @@ export interface DateMention {
   day: string;
   /** 紧挨着写的周几，例如"1/5（周一）"；没写就是 null */
   saidWeekday: string | null;
+  /** 月和日都写了。只写"8 号"的，可能是哪个月的，也可能是编号，拿不准 */
+  full: boolean;
 }
 
 const DIGITS = "〇一二三四五六七八九";
@@ -90,9 +92,12 @@ const N = "(\\d{1,2}|[一二三四五六七八九十]{1,3})";
 const WEEK = "(?:周|星期|礼拜)([一二三四五六日天])";
 const DATE = `(?:(\\d{4})\\s*[-/.年]\\s*)?${N}\\s*(?:[/月-])\\s*${N}\\s*(?:日|号)?`;
 const NEAR = "[\\s,，、（(]{0,3}";
+/** "周一、8 号墩那页"：后面跟着这些字，说的是编号，不是几号 */
+const NOT_A_DAY = "(?!\\s*(?:那[页张座个份]|墩|楼|桥|桩|柱|孔|跨|梁|塔|坝|池|泵|机|车|船|门|线|表|图|页|段|位|点|缝|洞|井|样|照片|目录))";
 
 const DATE_THEN_WEEK = new RegExp(`(?<![\\d./:-])${DATE}(?![\\d/:-])(?:${NEAR}${WEEK})?`, "g");
-const WEEK_THEN_DATE = new RegExp(`${WEEK}${NEAR}(?:${DATE}(?![\\d/:-])|${N}\\s*(?:号|日))`, "g");
+const WEEK_THEN_DATE = new RegExp(`${WEEK}${NEAR}(?:${DATE}(?![\\d/:-])|${N}\\s*(?:号|日)${NOT_A_DAY})`, "g");
+const THEN_WEEK = new RegExp(`^${NEAR}${WEEK}`);
 const DAY_THEN_WEEK = new RegExp(`(?<![\\d月/.-])${N}\\s*(?:号|日)${NEAR}${WEEK}`, "g");
 
 const asWeekday = (c: string | undefined) => (c ? `周${c === "天" ? "日" : c}` : null);
@@ -111,17 +116,24 @@ function toDay(year: string | undefined, month: string | undefined, day: string 
 /** 找出文字里写明了几月几号的地方，顺便记下旁边写的周几 */
 export function datesIn(text: string, near: string): DateMention[] {
   const found: DateMention[] = [];
-  const add = (raw: string, day: string | null, week: string | undefined) => {
-    if (day) found.push({ raw: raw.trim(), day, saidWeekday: asWeekday(week) });
+  const add = (raw: string, day: string | null, week: string | undefined, full: boolean) => {
+    if (day) found.push({ raw: raw.trim(), day, saidWeekday: asWeekday(week), full });
   };
-  for (const m of text.matchAll(WEEK_THEN_DATE)) add(m[0], toDay(m[2], m[3], m[4] ?? m[5], near), m[1]);
-  for (const m of text.matchAll(DATE_THEN_WEEK)) add(m[0], toDay(m[1], m[2], m[3], near), m[4]);
-  for (const m of text.matchAll(DAY_THEN_WEEK)) add(m[0], toDay(undefined, undefined, m[1], near), m[2]);
+  for (const m of text.matchAll(WEEK_THEN_DATE)) {
+    // "周一，1/6（周二）"：日期后面有自己的周几，前面那个说的是另一天
+    if (!THEN_WEEK.test(text.slice(m.index + m[0].length))) add(m[0], toDay(m[2], m[3], m[4] ?? m[5], near), m[1], Boolean(m[3]));
+  }
+  for (const m of text.matchAll(DATE_THEN_WEEK)) add(m[0], toDay(m[1], m[2], m[3], near), m[4], true);
+  for (const m of text.matchAll(DAY_THEN_WEEK)) add(m[0], toDay(undefined, undefined, m[1], near), m[2], false);
   return found;
 }
 
-/** 日期后面跟着的周几写错了的那几处 */
-export const wrongWeekdays = (text: string, today: string) => datesIn(text, today).filter(d => d.saidWeekday && d.saidWeekday !== weekday(d.day));
+/**
+ * 日期旁边的周几写错了的那几处。只管写明了几月几号的："先做 8 号，周一前发"里的 8 号可能是墩号，
+ * 当成日期去改，会把对的期限改错一天。用顿号隔开的是两样东西，也不管。
+ */
+export const wrongWeekdays = (text: string, today: string) =>
+  datesIn(text, today).filter(d => d.full && !d.raw.includes("、") && d.saidWeekday && d.saidWeekday !== weekday(d.day));
 
 /** 把写错的周几改成对的 */
 export const fixWeekdays = (text: string, today: string): string =>

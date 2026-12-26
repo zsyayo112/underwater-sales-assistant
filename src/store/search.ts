@@ -12,6 +12,7 @@ const MAX_HITS = 30;
 const MAX_QUERY = 200;
 const MAX_WORDS = 20;
 const LONGEST_PASSAGE = 400;
+const ONE_PASSAGE = new RegExp(`[^]{1,${LONGEST_PASSAGE}}`, "gu");
 
 /** 去掉空格、统一全角半角和大小写。"3 万"和"3万"、"12 号"和"１２号"算一样 */
 export function tidy(text: string): string {
@@ -49,16 +50,20 @@ export function splitQuery(query: string): string[] {
   return [...new Set([...words, ...pairs])].slice(0, MAX_WORDS);
 }
 
-/** 按空行把原文切成段；一段太长，再按行切开。每段都是原文里连着的一截，一字不改 */
+/** 一行太长就按句子切；转写的录音常常一个标点都没有，那就按字数切。切出来的连起来还是原来那一行 */
+const cutLine = (line: string): string[] =>
+  line.length <= LONGEST_PASSAGE ? [line] : line.split(/(?<=[。！!？?；;])/).flatMap(sentence => sentence.match(ONE_PASSAGE) ?? []);
+
+/** 按空行把原文切成段；一段太长，再按行、按句子切开。每段都是原文里连着的一截，一字不改 */
 export function passages(text: string): string[] {
   const parts: string[] = [];
   for (const block of text.split(/\n[^\S\n]*\n/)) {
     let part = "";
-    for (const line of block.split("\n")) {
-      if (part && part.length + line.length > LONGEST_PASSAGE) {
+    for (const piece of block.split(/(?<=\n)/).flatMap(cutLine)) {
+      if (part && part.length + piece.trimEnd().length > LONGEST_PASSAGE) {
         parts.push(part);
-        part = line;
-      } else part = part ? `${part}\n${line}` : line;
+        part = piece;
+      } else part += piece;
     }
     parts.push(part);
   }
@@ -88,6 +93,10 @@ export function openSearch(db: DatabaseSync, productFile: string): (visitor: str
     where visitor = $visitor and kind = $kind and project = $project
       and ($reader is null or instr(readers, $reader)) and words like $like escape '\\'
     order by n desc limit 200`);
+  // 加材料时说"不确定是哪个项目"的，页面上看得到，林可自己查也要查得到
+  const unplaced = db.prepare(`
+    select body from item where visitor = $visitor and kind = 'material' and project is null and words like $like escape '\\'
+    order by n desc limit 200`);
   // 记录特别多的项目：先查词表，再对回记录。cross join 定死这个顺序，反过来会慢几百倍
   const byIndex = db.prepare(`
     select item.n, item.body from word_index cross join item on item.n = word_index.rowid
@@ -100,6 +109,8 @@ export function openSearch(db: DatabaseSync, productFile: string): (visitor: str
   return (visitor, { projectId, to }) => {
     const reader = to === OWNER ? null : quoted(to);
 
+    const likeOf = (word: string) => `%${word.replace(/[\\%_]/g, "\\$&")}%`;
+
     function find<T>(kind: "fact" | "material", words: string[]): T[] {
       // 一个项目的记录要么全在词表里，要么全不在，看一条就知道
       const useIndex = kind === "fact" && anyFact.get(visitor, projectId)?.indexed === 1;
@@ -108,15 +119,40 @@ export function openSearch(db: DatabaseSync, productFile: string): (visitor: str
       for (const word of words.map(spaced)) {
         const rows = useIndex && word.length >= 3
           ? byIndex.all({ ...mine, match: `words : ${phrase(word)}` + (reader === null ? "" : ` AND readers : ${phrase(reader)}`) })
-          : oneByOne.all({ ...mine, like: `%${word.replace(/[\\%_]/g, "\\$&")}%` });
+          : oneByOne.all({ ...mine, like: likeOf(word) });
         for (const { n, body } of rows) found.set(n, JSON.parse(body as string) as T);
       }
       return [...found.values()];
     }
 
     /** 给林可：整个项目的原文都能搜 */
-    const anyPassage = (words: string[]): MaterialHit[] =>
-      find<Material>("material", words).flatMap(m => passages(m.text).map(text => ({ materialId: m.id, title: m.title, time: m.time, text })));
+    function anyPassage(words: string[]): MaterialHit[] {
+      const loose = words.flatMap(word => unplaced.all({ visitor, like: likeOf(spaced(word)) })).map(row => JSON.parse(row.body as string) as Material);
+      const others = [...new Map(loose.map(m => [m.id, { ...m, title: `${m.title}（还没分到哪个项目）` }])).values()];
+      return [...find<Material>("material", words), ...others].flatMap(m => passages(m.text).map(text => ({ materialId: m.id, title: m.title, time: m.time, text })));
+    }
+
+    /**
+     * 材料去掉了、那句话改掉了，就不能再当出处。一句依据都不剩的，还没重新整理之前拿不准，照"待确认"说给她听。
+     * 她自己确认过的算数；本来就过时的，还是过时。
+     */
+    function withLiveQuotes(facts: Fact[]): Fact[] {
+      const materials = new Map<string, Material | null>();
+      const isLive = ({ materialId, text }: Fact["quotes"][number]) => {
+        if (!materials.has(materialId)) {
+          const row = oneMaterial.get(visitor, materialId);
+          materials.set(materialId, row ? (JSON.parse(row.body as string) as Material) : null);
+        }
+        const material = materials.get(materialId);
+        return !material || (!material.removed && material.text.includes(text));
+      };
+      return facts.map(fact => {
+        const quotes = fact.quotes.filter(isLive);
+        if (quotes.length === fact.quotes.length) return fact;
+        if (quotes.length || fact.status !== "有效" || fact.confirmedByUser) return { ...fact, quotes };
+        return { ...fact, quotes, status: "待确认", reason: "记它的那份材料去掉了，或者那句话改掉了，还没重新整理" };
+      });
+    }
 
     /** 给别人：只有他看得到的记录引用过的那几句，而且材料没去掉、那句话也还在 */
     function quotedOnly(words: string[]): MaterialHit[] {
@@ -133,7 +169,9 @@ export function openSearch(db: DatabaseSync, productFile: string): (visitor: str
     return {
       facts(query) {
         const words = splitQuery(query);
-        return best(find<Fact>("fact", words), words, factWords, fact => fact.time);
+        // 什么都没写，就是要全部，照存的先后，最多 200 条
+        const found = query.trim() ? best(find<Fact>("fact", words), words, factWords, fact => fact.time) : find<Fact>("fact", [""]).reverse();
+        return reader === null ? withLiveQuotes(found) : found;
       },
       materials(query) {
         const words = splitQuery(query);

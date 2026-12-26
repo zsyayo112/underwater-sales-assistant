@@ -1,45 +1,20 @@
 // 回答提问、压缩对话、图片转文字。例子都是编的。
-import { describe, expect, test } from "vitest";
-import { type AnswerInput, type Caller, ModelsDownError } from "../shared/contracts";
-import { type ChatTurn, type Fact, type Material, PRODUCT_ID, type RunLog } from "../shared/types";
+import { describe, expect, test, vi } from "vitest";
+import { type AnswerInput, type AnswerProgress, ModelsDownError, StoppedError } from "../shared/contracts";
+import { type ChatTurn, PRODUCT_ID, type RunLog, type Todo } from "../shared/types";
 import { answer, imageToText, summarize } from "./answer";
-import { fakeGate, type FakeOptions, type FakeRequest, type Reply } from "./fake";
-import { openLookup } from "./lookup";
+import { fakeGate, type FakeRequest, type Reply } from "./fake";
 import { FLASH, openGate, PRO } from "./model";
 import { OWNER } from "./names";
+import { ask, caller, chat, fact, facts, just, labelOf, look, lookupOf, PRODUCT, says } from "./testing/ask";
 
-const PRODUCT = "标准包有主机和线缆\n声呐要另外选配";
-const chat: Material = {
-  id: "m", projectId: "p", kind: "chat", title: "微信：周工", time: "2026-01-05T09:00:00+08:00", by: "周工", origin: "user", removed: false, version: 1, addedAt: "2026-01-05",
-  text: "先检查东段，西段以后再说\n东段的价是两万一，周四前给\n上回说的三万五不算了",
-};
-const fact = (id: string, subject: string, statement: string, quote: string, more: Partial<Fact> = {}): Fact => ({
-  id, projectId: "p", topic: "其他", subject, statement, status: "有效", rule: false, who: "周工", time: chat.time, quotes: [{ materialId: "m", text: quote }], audience: [], replacedBy: null, reason: null, confirmedByUser: false, ...more,
-});
-const facts = [
-  fact("1", "检查几段", "先只检查东段", "先检查东段，西段以后再说"),
-  fact("2", "东段的价", "东段报 2.1 万元", "东段的价是两万一", { topic: "价格" }),
-  fact("3", "东段的价", "上回报的 3.5 万元", "上回说的三万五不算了", { topic: "价格", status: "已过时", replacedBy: "2", reason: "按两段算的，现在只做一段" }),
-];
-const lookup = openLookup({ facts, materials: [chat], product: PRODUCT }, [OWNER]);
-
-const caller: Caller = { visitorId: "v", pretendPrimaryDown: false };
+const lookup = lookupOf();
 const turn = (role: string, text: string) => ({ id: text, projectId: "p", role: role as ChatTurn["role"], text, at: "2026-01-05", quotes: [], suggestMaterial: null });
-const look = (tool: string, query: string) => ({ tool, args: { query } });
-/** 查到的内容里，写着这几个字的那一条是几号 */
-const labelOf = (q: FakeRequest, words: string) => new RegExp(`^([RYC]\\d+)\\..*${words}`, "m").exec(q.found.join("\n"))![1]!;
 
-type Say = { text: string; facts?: string[]; quotes?: string[]; suggest?: string | null };
-/** 先查一遍，再照着 say 说；带着问题重问时没有工具，也走 say */
-const says = (query: string, say: (q: FakeRequest, round: number) => Say) => {
-  let round = 0;
-  return (q: FakeRequest): Reply => (q.tools.length && !q.found.length ? look("find_facts", query) : { facts: [], quotes: [], suggest: null, ...say(q, ++round) });
-};
-async function ask(question: string, 回答: NonNullable<FakeOptions["replies"]>["回答"], more: Partial<AnswerInput> = {}, fake: FakeOptions = {}) {
-  const gate = fakeGate({ ...fake, replies: { 回答 } });
-  const r = await answer({ question, now: "2026-01-05T10:00:00+08:00", lookup, recent: [], summary: null, ...more }, gate, caller);
-  return { r, gate };
-}
+/** 已经不算数的一条：原来说两段都检查 */
+const bothParts = fact("4", "检查几段", "两段都检查", "先检查东段，西段以后再说", { status: "已过时", replacedBy: "1", reason: "后来说先做东段" });
+/** 还没定的一条 */
+const unsure = fact("5", "加不加声呐", "声呐要加一个", "东段的价是两万一", { status: "待确认", reason: "孔工说加，周工还没点头" });
 
 describe("回答", () => {
   test("先查再答；记录、材料原文、产品说明都能当出处，每句都一字不差", async () => {
@@ -56,14 +31,13 @@ describe("回答", () => {
   test("同一份材料里，一句包着另一句，只放一句：长的一眼看得完就放长的，看不完就放短的", async () => {
     const cited = async (text: string) => (await ask("东段什么价",
       q => (q.found.length ? { text: "东段 2.1 万元。", facts: [labelOf(q, "2\\.1 万元")], quotes: ["Y1"], suggest: null } : [look("find_facts", "东段的价"), look("find_quotes", "周四前给")]),
-      { lookup: openLookup({ facts, materials: [{ ...chat, text }], product: PRODUCT }, [OWNER]) })).r.quotes.map(q => q.text);
+      { lookup: lookupOf(facts, [{ ...chat, text }]) })).r.quotes.map(q => q.text);
     expect(await cited("东段的价是两万一，周四前给")).toEqual(["东段的价是两万一，周四前给"]);
     expect(await cited(`${"先聊了聊天气，".repeat(9)}\n东段的价是两万一，周四前给`)).toEqual(["东段的价是两万一"]);
   });
 
   test("用到过时的说法，回答里却没说它过时：代码补一句，写明为什么", async () => {
-    const both = fact("4", "检查几段", "两段都检查", "先检查东段，西段以后再说", { status: "已过时", replacedBy: "1", reason: "后来说先做东段" });
-    const { r } = await ask("检查几段", says("两段都检查", q => ({ text: "两段都要检查。", facts: [labelOf(q, "两段都检查")] })), { lookup: openLookup({ facts: [...facts, both], materials: [chat], product: PRODUCT }, [OWNER]) });
+    const { r } = await ask("检查几段", says("两段都检查", q => ({ text: "两段都要检查。", facts: [labelOf(q, "两段都检查")] })), { lookup: lookupOf([...facts, bothParts]) });
     expect(r.text).toBe("两段都要检查。\n要注意：“两段都检查”已经不算数了，后来说先做东段。");
   });
 
@@ -92,12 +66,12 @@ describe("回答", () => {
       const fixed = await askOld(text, "还不能用，要等周工重新给价。");
       expect(fixed.r).toMatchObject({ text: "还不能用，要等周工重新给价。", suggestMaterial: "周工来电说两段一起做" });
       expect(fixed.gate.requests.at(-1)!.user).toContain("“三万五”已经不能用了：按两段算的，现在只做一段。");
-      expect((await askOld(text)).r.text).toBe("三万五现在不能用。按两段算的，现在只做一段。\n你刚说的新情况，先记成材料，再重新整理一遍。");
+      expect((await askOld(text)).r.text).toBe("三万五现在不能用。按两段算的，现在只做一段。\n现在的价：东段报 2.1 万元。\n你刚说的新情况，先记成材料，再重新整理一遍。");
     });
 
     test("后来又照同一个数报了价，就能用", async () => {
       const again = fact("5", "两段的价", "两段一起报 3.5 万元，含差旅", "上回说的三万五不算了", { topic: "价格" });
-      const { r, gate } = await ask("三万五能用吗", says("3.5 万元", () => ({ text: "能用，两段一起就是 3.5 万元。", facts: ["R1"] })), { lookup: openLookup({ facts: [...facts, again], materials: [chat], product: PRODUCT }, [OWNER]) });
+      const { r, gate } = await ask("三万五能用吗", says("3.5 万元", () => ({ text: "能用，两段一起就是 3.5 万元。", facts: ["R1"] })), { lookup: lookupOf([...facts, again]) });
       expect([r.text.split("\n")[0], gate.count]).toEqual(["能用，两段一起就是 3.5 万元。", 2]);
     });
   });
@@ -117,13 +91,17 @@ describe("回答", () => {
     expect((await ask("西段是 9 万吗", copy)).r.text).toBe("西段是 9 万，材料里没有。");
   });
 
-  test("周几写错了，请它改", async () => {
-    const { r, gate } = await ask("哪天给", says("东段", (q, round) => ({ text: round === 1 ? "1/8（周五）前给。" : "1/8（周四）前给。", facts: q.tools.length ? [labelOf(q, "2\\.1 万元")] : ["R1"] })));
-    expect(gate.requests.at(-1)!.user).toContain("2026-01-08 是周四，不是周五");
-    expect(r.text).toBe("1/8（周四）前给。");
-    // 提醒了还写错，由代码改对
-    const stubborn = await ask("哪天给", says("东段", () => ({ text: "1/8（周五）前给。", facts: ["R1"] })));
-    expect(stubborn.r.text).toBe("1/8（周四）前给。");
+  test("只是周几写错了：由代码改对，不多问一次；补了一句的也照样改", async () => {
+    const { r, gate } = await ask("哪天给", just("1/8（周五）前给。"));
+    expect([r.text, gate.count]).toEqual(["1/8（周四）前给。", 1]);
+    const noted = await ask("两段都查吗", just("1/8（周五）前两段都查完。", { facts: ["R4"] }), { lookup: lookupOf([...facts, bothParts]) });
+    expect(noted.r.text).toMatch(/^1\/8（周四）前两段都查完。\n要注意：/);
+  });
+
+  test("墩号、楼号后面跟着周几，不是日期，不改", async () => {
+    for (const now of ["2026-01-05T10:00:00+08:00", "2026-01-12T10:00:00+08:00"]) for (const text of ["先做 8 号，周一 5 点前发给周工。", "周一、8 号墩那页要先给周工。", "照 9 号，周一给他。"]) {
+      expect((await ask("先给哪一页", just(text), { now })).r.text).toBe(text);
+    }
   });
 
   test("没写依据的要补上；编的编号不带出来；查不到就直说，不硬凑", async () => {
@@ -169,7 +147,7 @@ describe("回答", () => {
 
   test("请它重写的那一次，模型用不了：不报错，照记录说", async () => {
     const { r } = await ask("三万五还能用吗", q => (!q.tools.length ? { text: 0 } : q.found.length ? { text: "能用。", facts: ["R1"], quotes: [], suggest: null } : look("find_facts", "3.5 万元")));
-    expect(r.text).toBe("三万五现在不能用。按两段算的，现在只做一段。");
+    expect(r.text).toBe("三万五现在不能用。按两段算的，现在只做一段。\n现在的价：东段报 2.1 万元。");
   });
 
   test("主模型坏了换备用，照样能答；都坏了说模型用不了", async () => {
@@ -177,6 +155,154 @@ describe("回答", () => {
     const { r, gate } = await ask("检查几段", say, {}, { down: "主模型" });
     expect([r.text, gate.requests.at(-1)!.model]).toEqual(["先只检查东段。", FLASH]);
     await expect(ask("检查几段", say, {}, { down: "两个都坏" })).rejects.toBeInstanceOf(ModelsDownError);
+  });
+});
+
+describe("少问几次", () => {
+  test("记录不多时全部直接给，问一次就答；里面的价有依据，不算编的", async () => {
+    const { r, gate } = await ask("东段什么价", q => ({ text: "东段 2.1 万元。", facts: [labelOf(q, "2\\.1 万元")], quotes: [], suggest: null }));
+    expect([gate.count, r.text]).toEqual([1, "东段 2.1 万元。"]);
+    expect(r.quotes).toEqual([{ materialId: "m", text: "东段的价是两万一" }]);
+    for (const f of facts) expect(gate.requests[0]!.user).toContain(f.statement);
+  });
+
+  test("记录太多就不给，让它自己查", async () => {
+    const many = [...facts, ...Array.from({ length: 150 }, (_, i) => fact(`x${i}`, `第 ${i} 样`, `第 ${i} 样东西要先放在岸上，等人来取，取的时候签个字，再拍一张照片`, "先检查东段"))];
+    const { gate } = await ask("检查几段", says("检查几段", q => ({ text: "先只检查东段。", facts: [labelOf(q, "只检查东段")] })), { lookup: lookupOf(many) });
+    expect(gate.count).toBe(2);
+    expect(gate.requests[0]!.user.length).toBeLessThan(500);
+  });
+
+  test.each(["你好", "在吗？", "谢谢啦！", "好的，辛苦了"])("打招呼不用写依据：%s", async question => {
+    const { r, gate } = await ask(question, just("在的，你问。", { facts: [] }));
+    expect([r.text, gate.count]).toEqual(["在的，你问。", 1]);
+  });
+});
+
+describe("有没有依据", () => {
+  test("提醒过还没有依据：她的话留着，写明没找到出处", async () => {
+    for (const text of ["周工的儿子今年上初三。", "能加，标准包就带，没有额外费用。", "周工的儿子上初三。材料里没有写学校。"]) {
+      const { r, gate } = await ask("说说周工", just(text, { facts: [] }));
+      expect([r.text, gate.count]).toEqual([`${text}\n上面的话没找到出处，先核对一下再用。`, 2]);
+    }
+    for (const text of ["材料里没有。", "没查到他说过这个，可以问孔工。", "没有。材料里没提过他家里的事。"]) {
+      const { r, gate } = await ask("说说周工", just(text, { facts: [] }));
+      expect([r.text, gate.count]).toEqual([text, 1]);
+    }
+  });
+
+  test("编号写错了格子，出处照样有", async () => {
+    const { r } = await ask("先查哪段", q => (q.found.length ? { text: "先检查东段。", facts: ["Y1"], quotes: ["R3"], suggest: null } : look("find_quotes", "西段")));
+    expect(r.quotes.map(q => q.text)).toEqual(["上回说的三万五不算了", expect.stringContaining("西段以后再说")]);
+  });
+
+  test("请它重写的那一次，前面聊的也带上", async () => {
+    const { gate } = await ask("那是几段", just("一段。", { facts: [] }), { recent: [turn(OWNER, "周工说先查哪"), turn("助手", "先查东段")] });
+    expect(gate.count).toBe(2);
+    expect(gate.requests.at(-1)!.user).toMatch(/周工说先查哪[\s\S]*先查东段[\s\S]*问题：那是几段[\s\S]*没有写依据/);
+  });
+});
+
+describe("过时的、还没定的，由代码补一句", () => {
+  const noNumber = fact("6", "路费", "路费先不算，回头再说", "东段的价是两万一", { topic: "价格", status: "已过时", reason: "周工说还是要算" });
+  const more = { lookup: lookupOf([...facts, bothParts, unsure, noNumber]) };
+  test.each([
+    ["周工之前说两段都检查，按两段准备就行。", "R4", "周工之前说两段都检查，按两段准备就行。\n要注意：“两段都检查”已经不算数了，后来说先做东段。"],
+    ["原来说两段都检查，现在只查东段。", "R4", null],
+    ["孔工想两段都查，周工没同意。", "R4", null],
+    ["先只检查东段。", "R4", null],
+    ["要加一个声呐。", "R5", "要加一个声呐。\n要注意：“声呐要加一个”还没定，孔工说加，周工还没点头。"],
+    ["孔工说加一个声呐，周工还没点头。", "R5", null],
+    ["声呐加不加还没定。", "R5", null],
+    ["路费材料里没有数，得问周工。", "R6", null],
+  ])("%s", async (text, label, shown) => {
+    const { r } = await ask("现在怎么说", just(text, { facts: [label] }), more);
+    expect(r.text).toBe(shown ?? text);
+  });
+
+  test("原因和说法是同一句话，不重复念两遍，改说现在的说法", async () => {
+    const same = { ...bothParts, statement: "孔工提议两段一起做，周工说以后再说", reason: "孔工提议两段一起做，周工说以后再说" };
+    const { r } = await ask("检查几段", just("两段一起做。", { facts: ["R4"] }), { lookup: lookupOf([...facts, same]) });
+    expect(r.text).toBe("两段一起做。\n要注意：“孔工提议两段一起做，周工说以后再说”已经不算数了，现在的说法是：先只检查东段。");
+  });
+});
+
+describe("给它看的内容", () => {
+  test("记录后面写着能告诉谁", async () => {
+    const own = [{ ...facts[0]!, audience: ["周工", "孔工"] }, facts[1]!, { ...facts[2]!, audience: ["周工"] }];
+    const lines = (await ask("能跟孔工说吗", just("能。"), { lookup: lookupOf(own) })).gate.requests[0]!.user.split("\n");
+    expect(lines.find(l => l.startsWith("R1."))).toContain("能告诉：周工、孔工");
+    expect(lines.find(l => l.startsWith("R2."))).toContain("谁都不能告诉");
+    expect(lines.find(l => l.startsWith("R3."))).not.toContain("能告诉");
+  });
+
+  const todo = (id: string, title: string, more: Partial<Todo> = {}): Todo => ({
+    id, projectId: "p", key: id, title, to: null, due: null, dueText: null, state: "要做", waitingFor: null, missing: null, why: "", factIds: [], draftId: null, removed: false, editedByUser: false, ...more,
+  });
+  test("给了待办，就写清做什么、给谁、期限、做到哪了；引用待办也算有依据", async () => {
+    const todos = [
+      todo("a", "把样片发给周工", { to: "周工", due: "2026-01-08T17:00:00+08:00", state: "已解决" }),
+      todo("b", "等孔工回配件", { to: "孔工", dueText: "报价之前", state: "在等", waitingFor: "孔工", factIds: ["1"] }),
+      todo("c", "去掉的那件", { removed: true }),
+    ];
+    const { r, gate } = await ask("在等谁", q => ({ text: "在等孔工回配件。", facts: [labelOf(q, "等孔工回配件")], quotes: [], suggest: null }), { todos });
+    const { user } = gate.requests[0]!;
+    expect(user).toMatch(/D1\. 【已解决】把样片发给周工（给周工，1\/8 周四 17:00 前）/);
+    expect(user).toMatch(/D2\. 【在等】等孔工回配件（给孔工，报价之前，在等孔工）/);
+    expect(user).not.toContain("去掉的那件");
+    expect([r.text, gate.count]).toEqual(["在等孔工回配件。", 1]);
+    expect(r.quotes).toEqual(facts[0]!.quotes);
+    expect((await ask("在等谁", just("没有在等的。"))).gate.requests[0]!.user).not.toContain("待办");
+  });
+
+  test("说明里写着：不复述说明，代写的话请她去“写好的内容”那边", () => {
+    const system = async () => (await ask("在吗", just("在。"))).gate.requests[0]!.system;
+    return expect(system()).resolves.toMatch(/写好的内容[\s\S]*不复述/);
+  });
+});
+
+describe("记成材料的提议", () => {
+  const more = { lookup: lookupOf(facts, [{ ...chat, text: `${chat.text}\n样片寄到他公司` }]) };
+  const suggest = async (question: string, words: string | null) => (await ask(question, just("知道了。", { suggest: words }), more)).r.suggestMaterial;
+  test.each([
+    ["周工来电，东段改成 1.8 万了", "周工来电，东段改成 1.8 万元", "周工来电，东段改成 1.8 万元"],
+    ["周工来电，东段改成 1.8 万了", "周工来电，东段改成 8.1 万元", "周工来电，东段改成 1.8 万了"],
+    ["他说改到周四了，我几点到", "周工说改到周五", "他说改到周四了"],
+    ["他说明天下午五点来", "周工 1/6（周二）下午 5 点来", "周工 1/6（周二）下午 5 点来"],
+    ["他说明天下午五点来", "周工 1/7 下午 5 点来", "他说明天下午五点来"],
+    ["周工是不是改到周四了？", "周工改到周四了", null],
+    ["周工改到周四了，对吗？", "周工改到周四了", null],
+    ["两段一起做的话，三万五还能用吗", "两段一起做", null],
+    ["周工说先检查东段，西段以后再说", "周工说先检查东段，西段以后再说", null],
+    ["周工说上回那三万五不算了", "周工说：上回说的三万五不算了。", null],
+    ["周工说样片寄到他家里", "周工说样片寄到他家里", "周工说样片寄到他家里"],
+    ["周工说先检查西段，东段以后再说", "先检查西段，东段以后再说", "先检查西段，东段以后再说"],
+  ])("她说“%s”，它提议“%s”", async (question, words, kept) => expect(await suggest(question, words)).toBe(kept));
+
+  test("第一次提了，重写时漏了：保留第一次的", async () => {
+    const { r } = await ask("周工来电说两段一起做，那三万五又能用了吧", says("", (_, round) => (round === 1 ? { text: "能用。", suggest: "周工来电说两段一起做" } : { text: "还不能用，要等周工重新给价。", facts: ["R1"] })));
+    expect(r).toMatchObject({ text: "还不能用，要等周工重新给价。", suggestMaterial: "周工来电说两段一起做" });
+  });
+});
+
+describe("一边答一边说做到哪了", () => {
+  test("每查一次报一次：查的词、找到几条；要重写时报一次。回答一个字都不带出去", async () => {
+    const told: AnswerProgress[] = [];
+    let asked = 0;
+    await ask("东段什么价", q => [look("find_facts", "东段 价"), look("find_quotes", "火星"), look("calc_date", "今天"), { text: "大概九万八。", facts: ["R1"], quotes: [], suggest: null }][q.tools.length ? asked++ : 3] as Reply, { tell: p => void told.push(p) });
+    expect(told).toEqual([{ looked: { words: "东段 价", found: expect.any(Number) } }, { looked: { words: "火星", found: 0 } }, { fixing: true }]);
+    expect((told[0] as { looked: { found: number } }).looked.found).toBeGreaterThan(0);
+    expect(JSON.stringify(told)).not.toMatch(/九万八/);
+  });
+
+  test("答到一半点了停：马上断开，不再问，也不给半截的回答", async () => {
+    const gate = fakeGate({ latency: 3_000, replies: { 回答: just("先只检查东段。") } });
+    const stop = new AbortController();
+    const answering = answer({ question: "检查几段", now: "2026-01-05T10:00:00+08:00", lookup, recent: [], summary: null }, gate, { ...caller, signal: stop.signal, cutOnStop: true });
+    await vi.waitFor(() => expect(gate.count).toBe(1));
+    stop.abort();
+    await expect(answering).rejects.toBeInstanceOf(StoppedError);
+    expect(gate.count).toBe(1);
   });
 });
 
@@ -194,6 +320,16 @@ describe("压缩对话", () => {
   test("“7 号墩”这种编号不是日期，要留着", async () => {
     const text = await summarize([turn(OWNER, "在吗")], null, fakeGate({ replies: { 摘要: { summary: "聊过 7 号墩先拍还是后拍。" } } }), caller);
     expect(text).toBe("聊过 7 号墩先拍还是后拍。");
+  });
+
+  test.each([
+    "问过 7 号的目录放哪些列。", "照片有一点糊，要重拍。", "周工提了三点要求。", "想先拍 1-2 座桥。", "聊过第三点怎么改，还有两点没说完。",
+  ])("不是日期的，一个字都不动：%s", async summary => {
+    expect(await summarize([turn(OWNER, "在吗")], null, fakeGate({ replies: { 摘要: { summary } } }), caller)).toBe(summary);
+  });
+
+  test.each(["约了 8 号去现场", "改到二十二号之前交", "下午三点开会", "五点半前给他", "说一点钟到", "定在 3 月再说", "1-8 前交"])("是日期和钟点的，都去掉：%s", async summary => {
+    expect(await summarize([turn(OWNER, "在吗")], null, fakeGate({ replies: { 摘要: { summary } } }), caller)).not.toMatch(/\d|[一二三四五六七八九十]+[号点月]/);
   });
 
   test("以前的摘要和这几轮都交给模型", async () => {

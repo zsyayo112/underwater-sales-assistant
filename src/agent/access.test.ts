@@ -300,6 +300,17 @@ describe("查资料", () => {
     expect(box.factsOf(["R3", "R99", "胡写"]).map(f => f.id)).toEqual(["3"]);
     expect(box.quotesOf(["Y1", "C1"]).map(q => q.materialId)).toEqual(["m", "product"]);
   });
+
+  test("一整份没换行的长材料：每条都是一小截原文，查一次最多带回 6,000 字", async () => {
+    const text = "东段的价要再问一问，样片也要。".repeat(4_000);
+    const look = openLookup({ ...source, materials: [material("note", text)] }, [OWNER]);
+    const hits = look.materials("样片");
+    expect(hits.length).toBeGreaterThan(5);
+    expect(hits.every(h => text.includes(h.text) && h.text.length <= 1_200)).toBe(true);
+    const box = openToolbox(look, "2026-01-05");
+    const found = String(await (box.tools.find(t => t.name === "find_quotes") as { invoke(a: object): Promise<unknown> }).invoke({ query: "样片" }));
+    expect(found.length).toBeLessThan(6_500);
+  });
 });
 
 test.each([

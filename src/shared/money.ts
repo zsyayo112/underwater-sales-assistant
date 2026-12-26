@@ -86,9 +86,12 @@ export const talksPrice = (text: string) => PRICE_WORD.test(flat(text)) || amoun
 
 const HAS_NUMBER = /[\d〇零一二两三四五六七八九十百千几数]/;
 
+/** 1920×1080 是画面大小。旁边在说报价时，里面的数会被当成光秃秃的价 */
+const PICTURE_SIZE = /(?<![\d.])\d{3,5}[×x*]\d{3,5}(?![\d.]|元|块|万)/g;
+
 /** 找出文字里所有的钱 */
 export function amounts(text: string): Amount[] {
-  let rest = flat(text);
+  let rest = flat(text).replace(PICTURE_SIZE, "□");
   if (!HAS_NUMBER.test(rest)) return [];
   const priced = PRICE_WORD.test(rest) || /报/.test(rest);
   const found: Amount[] = [];

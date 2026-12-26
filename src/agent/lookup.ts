@@ -2,7 +2,7 @@
 import type { Lookup, MaterialHit } from "../shared/contracts";
 import type { Fact, Material } from "../shared/types";
 import { OWNER } from "./names";
-import { bare, coverage, unique } from "./text";
+import { bare, coverage, splitLongLine, unique } from "./text";
 
 /** 每个收件人都能看的有效记录才算能看。使用者自己什么都能看 */
 export const canSee = (fact: Fact, readers: string[]) =>
@@ -31,11 +31,16 @@ function best<T>(items: T[], query: string, textOf: (item: T) => string, most: n
     .map(x => x.item);
 }
 
-/** 命中的那一行，连同前后各一行。直接从原文截，保证一字不差 */
+/** 命中的那一行，连同前后各一行。直接从原文截，保证一字不差。太长的行先切开，一行就是一整份材料的也不会整份给出去 */
 function paragraphs(m: Material): { material: Material; line: string; text: string }[] {
-  const starts = [0, ...[...m.text.matchAll(/\n/g)].map(x => x.index + 1)];
-  const slice = (from: number, to: number) => m.text.slice(starts[Math.max(0, from)], to + 1 < starts.length ? starts[to + 1]! - 1 : undefined).trim();
-  return starts.map((_, i) => ({ material: m, line: slice(i, i), text: slice(i - 1, i + 1) })).filter(p => p.line);
+  let at = 0;
+  const lines = m.text.split("\n").flatMap(line => {
+    const pieces = splitLongLine(line).map(piece => ({ from: at, to: (at += piece.length) }));
+    at++; // 换行
+    return pieces;
+  });
+  const slice = (from: number, to: number) => m.text.slice(lines[Math.max(0, from)]!.from, lines[Math.min(lines.length - 1, to)]!.to).trim();
+  return lines.map((_, i) => ({ material: m, line: slice(i, i), text: slice(i - 1, i + 1) })).filter(p => p.line);
 }
 
 export interface LookupSource {
@@ -61,7 +66,7 @@ export function openLookup(source: LookupSource, readers: string[]): Lookup {
   };
 
   return {
-    facts: query => best(facts, query, f => `${f.topic} ${f.subject} ${f.statement} ${f.quotes.map(q => q.text).join(" ")}`, 20),
+    facts: query => best(facts, query, f => `${f.topic} ${f.subject} ${f.statement} ${f.quotes.map(q => q.text).join(" ")}`, query.trim() ? 20 : facts.length),
     materials: isOwnerOnly(readers) ? wholeMaterials : quotedOnly,
     product: query => best(unique(source.product.split(/\n+/).map(l => l.trim()).filter(Boolean)), query, l => l, 6),
   };

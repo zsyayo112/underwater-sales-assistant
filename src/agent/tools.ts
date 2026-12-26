@@ -32,31 +32,57 @@ export interface Toolbox {
   factsOf(labels: string[]): Fact[];
   /** 编号换成原话：可以是工具查到的原话、产品资料，也可以是记录 */
   quotesOf(labels: string[]): Quote[];
-  /** 工具已经查到的文字。工具用满以后靠它接着写 */
+  /** 已经查到的文字，提问时直接给的也在里面。工具用满以后靠它接着写 */
   found: string[];
+  /** 不用查、写在提问里直接给它的 */
+  give(text: string): void;
+  /** found 里头几段是直接给的。提问里已经写着，不用再抄一遍 */
+  readonly given: number;
 }
 
-const readable = (fact: Fact) => {
+/** 只有回答提问时才要的 */
+interface ForAsking {
+  /** 每查完一次报一声：查的什么词、找到几条 */
+  looked?(words: string, found: number): void;
+  /** 记录后面写上能告诉谁 */
+  audience?: boolean;
+}
+
+const mayTell = (fact: Fact) => (fact.status !== "有效" ? "" : fact.audience.length ? `；能告诉：${fact.audience.join("、")}` : "；谁都不能告诉");
+
+const readable = (fact: Fact, audience = false) => {
   const doubt = fact.status === "有效" ? "" : `【${fact.status}${fact.reason ? `：${fact.reason}` : ""}】`;
-  return `${fact.subject}：${fact.statement}${doubt}（${fact.who ?? "听不出是谁"}，${showTime(fact.time)}）`;
+  return `${fact.subject}：${fact.statement}${doubt}（${fact.who ?? "听不出是谁"}，${showTime(fact.time)}${audience ? mayTell(fact) : ""}）`;
 };
 
 export type ToolName = "find_facts" | "find_quotes" | "find_product" | "calc_date";
 const ALL_TOOLS: ToolName[] = ["find_facts", "find_quotes", "find_product", "calc_date"];
 
 export const NOT_FOUND = "没有查到。";
+/** 没写要查什么时，最多给这么多条记录 */
+const MOST_BLANK = 20;
+/** 查一次原话，最多带回来这么多字。材料再长，一问也花不了多少钱 */
+const LONGEST_FOUND = 6_000;
 
-export function openToolbox(lookup: Lookup, today: string, known: Fact[] = [], give = ALL_TOOLS): Toolbox {
+/** 按先后留，字数够了就停。最前面那条对得最上，总要留下 */
+function withinLimit(hits: MaterialHit[]): MaterialHit[] {
+  let length = 0;
+  return hits.filter((h, i) => (length += h.text.length) <= LONGEST_FOUND || i === 0);
+}
+
+export function openToolbox(lookup: Lookup, today: string, known: Fact[] = [], give = ALL_TOOLS, more: ForAsking = {}): Toolbox {
   const facts = new Labels<Fact>("R", f => f.id);
   const hits = new Labels<MaterialHit>("Y", h => `${h.materialId} ${h.text}`);
   const product = new Labels<string>("C", p => p);
   const found: string[] = [];
+  let given = 0;
   known.forEach(f => facts.of(f));
 
-  const show = (f: Fact) => `${facts.of(f)}. ${readable(f)}`;
-  const remember = (title: string, lines: string[]) => {
+  const show = (f: Fact) => `${facts.of(f)}. ${readable(f, more.audience)}`;
+  const remember = (title: string, lines: string[], words?: string) => {
     const text = lines.length ? lines.join("\n") : NOT_FOUND;
     found.push(`${title}\n${text}`);
+    if (words !== undefined) more.looked?.(words.trim() || "全部内容", lines.length);
     return text;
   };
 
@@ -71,12 +97,14 @@ export function openToolbox(lookup: Lookup, today: string, known: Fact[] = [], g
   return {
     show,
     found,
+    give: text => void (given = found.push(text)),
+    get given() { return given; },
     factsOf: labels => labels.map(l => facts.get(l)).filter(f => f !== undefined),
     quotesOf: labels => labels.flatMap(exact),
     tools: makeTools({
-      facts: q => remember(`查记录“${q}”`, lookup.facts(q).map(show)),
-      quotes: q => remember(`查原话“${q}”`, lookup.materials(q).map(h => `${hits.of(h)}.《${h.title}》${showTime(h.time)}\n${h.text}`)),
-      product: q => remember(`查产品资料“${q}”`, lookup.product(q).map(p => `${product.of(p)}. ${p}`)),
+      facts: q => remember(`查记录“${q}”`, lookup.facts(q).slice(0, q.trim() ? undefined : MOST_BLANK).map(show), q),
+      quotes: q => remember(`查原话“${q}”`, withinLimit(lookup.materials(q)).map(h => `${hits.of(h)}.《${h.title}》${showTime(h.time)}\n${h.text}`), q),
+      product: q => remember(`查产品资料“${q}”`, lookup.product(q).map(p => `${product.of(p)}. ${p}`), q),
       date: (day, add) => remember(`算日期 ${day} ${add}`, [calcDate(day, add, today)]),
     }).filter(t => give.includes(t.name as ToolName)),
   };

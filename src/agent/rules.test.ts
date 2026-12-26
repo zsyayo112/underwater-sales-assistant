@@ -1,9 +1,9 @@
 // 代码检查用的规则和小工具。例子都是编的，和三个场景无关。
 import { describe, expect, test } from "vitest";
 import type { Fact } from "../shared/types";
-import { calendar, dayOf, datesIn, lineTimes, nearestYear, showTime, stamp, tidyTime, weekday } from "./dates";
+import { calendar, dayOf, datesIn, fixWeekdays, lineTimes, nearestYear, showTime, stamp, tidyTime, weekday } from "./dates";
 import { amounts, talksPrice } from "../shared/money";
-import { OWNER, Roster, typedCalls } from "./names";
+import { OWNER, peopleCards, realRole, Roster, typedCalls } from "./names";
 import { checkPaper, type CheckInput, fitTable, openCheck, type Paper, removeLeaks } from "./rules";
 import { findQuote, linesOf } from "./text";
 
@@ -27,7 +27,7 @@ describe("认出钱", () => {
     ["三万五人民币", 35_000], ["35000 人民币", 35_000], ["3.5 万行不行", 35_000], ["三万五行吗", 35_000], ["三万五年底付清", 35_000], ["三万五条件是先付一半", 35_000], ["三万五次日到账", 35_000],
   ])("%s", (text, yuan) => expect(amounts(text)).toMatchObject([{ yuan }]));
 
-  test.each(["8 号墩", "拍了 480 张", "第 17 页", "4k 画面", "千万别碰", "一块去吧", "1200 万像素", "2026 年", "1/5（周一）17:00", "两块屏", "3 台机器", "视频 00:12:30", "第一万零二十帧", "三万六千帧", "两万四千像素", "两万人看过", "三万行数据", "1200 条记录", "两万次"])("%s：不是钱", text => {
+  test.each(["8 号墩", "拍了 480 张", "第 17 页", "4k 画面", "千万别碰", "一块去吧", "1200 万像素", "2026 年", "1/5（周一）17:00", "两块屏", "3 台机器", "视频 00:12:30", "第一万零二十帧", "三万六千帧", "两万四千像素", "两万人看过", "三万行数据", "1200 条记录", "两万次", "1920×1080 的画面，报价另算", "报价单里写 3840 × 2160", "1920x1080 的预算还没定"])("%s：不是钱", text => {
     expect(amounts(text)).toEqual([]);
   });
 
@@ -35,6 +35,15 @@ describe("认出钱", () => {
     expect(["这个价先别说", "预算不多", "能便宜点吗", "差旅谁出"].every(talksPrice)).toBe(true);
     expect(["贵单位的评价", "很有价值"].some(talksPrice)).toBe(false);
   });
+});
+
+test("人的身份：材料里写着的才算；把一句话、把名字当成身份的，空着", () => {
+  const text = "业主单位　某某水务局　周工（运行科）\n周工那边等你回呢\n我是孔立新";
+  expect(realRole("运行科", text, ["周工"])).toBe("运行科");
+  expect(realRole(" 运行 科 ", text, ["周工"])).toBe("运行 科");
+  expect(realRole("等林可回话", text, ["周工"])).toBeNull();
+  expect(realRole("孔立新", text, ["孔工", "孔立新"])).toBeNull();
+  expect(realRole(null, text, ["周工"])).toBeNull();
 });
 
 describe("稿子里漏了价", () => {
@@ -128,6 +137,13 @@ describe("日期都按北京时间", () => {
     expect(weekday("2026-01-04")).toBe("周日");
   });
 
+  test("只有写明几月几号的，周几错了才改；墩号、分不清的、用顿号隔开的，一个字都不动", () => {
+    for (const today of ["2026-01-05", "2026-01-12", "2025-12-26"]) for (const text of [
+      "先做 8 号，周一 5 点前发", "周一、8 号墩那页要先给", "7 号、周一都行", "照 9 号，周一给", "22 号周五", "周二、1/8 都行", "周一，1/6（周二）两天",
+    ]) expect(fixWeekdays(text, today), `${today} ${text}`).toBe(text);
+    expect(fixWeekdays("1/8（周五）前给，1 月 9 日 周四再看，周一（1/6）也行", "2026-01-05")).toBe("1/8（周四）前给，1 月 9 日 周五再看，周二（1/6）也行");
+  });
+
   test("聊天里每句话有自己的时间；录音里的分秒不是钟点", () => {
     expect(lineTimes(["1 月 5 日｜周工", "", "09:15　周工", "好", "1 月 6 日", "周工 10:00", "行"], "2026-01-06T10:00:00+08:00")).toEqual([
       "2026-01-05", "2026-01-05", "2026-01-05T09:15:00+08:00", "2026-01-05T09:15:00+08:00", "2026-01-06T10:00:00+08:00", "2026-01-06T10:00:00+08:00", "2026-01-06T10:00:00+08:00",
@@ -165,4 +181,12 @@ describe("同一个人的不同叫法", () => {
   });
 
   test("使用者自己不算在别人里", () => expect(new Roster([]).nameOf(OWNER)).toBe(OWNER));
+
+  test("卡片上的身份不能是他自己的名字：这样写的跳过，用下一个；一个都没有就空着", () => {
+    const said = (call: string, role: string | null) => ({ call, org: null, role, quote: { materialId: "m", text: `${call}来电` } });
+    const role = (first: string | null, second: string | null) => peopleCards("p", [said("周工", first), said("周明远", second)], new Roster(["周明远", "周工"]), [], () => false).map(p => [p.name, p.role]);
+    expect(role("周明远", null)).toEqual([["周明远", null]]);
+    expect(role("周明远", "运行科")).toEqual([["周明远", "运行科"]]);
+    expect(role(null, "周工")).toEqual([["周明远", null]]);
+  });
 });

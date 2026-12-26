@@ -86,7 +86,8 @@ export function fakeGate(options: FakeOptions = {}): FakeGate {
     try {
       const fault = faultFor(q);
       if (fault === "超时") await untilAborted(init.signal!);
-      await new Promise(done => setTimeout(done, latency));
+      // 和真的请求一样：等到一半断开，马上就报错
+      await Promise.race([new Promise(done => setTimeout(done, latency)), untilAborted(init.signal!)]);
       if (fault) return breakDown(fault);
       const custom = options.replies?.[q.step];
       return reply((typeof custom === "function" ? custom(q) : custom) ?? DEFAULTS[q.step](q));
