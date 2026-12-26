@@ -911,7 +911,8 @@ describe("停止、出错、换备用", () => {
     const alone = fakeGate({ max: 6, maxPerVisitor: 4, latency: 3 });
     await go(B(), { gate: alone });
     expect(alone.maxAtOnce).toBe(4);
-    const shared = fakeGate({ max: 6, maxPerVisitor: 4, latency: 3 });
+    // 每个请求多等一会儿，两个人才一定会撞在一起；只等 3 毫秒的话，电脑一忙就错开了
+    const shared = fakeGate({ max: 6, maxPerVisitor: 4, latency: 25 });
     await Promise.all([go(B(), { gate: shared }), go({ ...B(), visitorId: "乙" }, { gate: shared })]);
     expect(shared.maxAtOnce).toBe(6);
   });
