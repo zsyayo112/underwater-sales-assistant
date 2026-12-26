@@ -221,7 +221,10 @@ export interface Store {
   setHabitRemoved(visitorId: string, id: string, removed: boolean): Habit;
 
   chat(visitorId: string, projectId: string): { turns: ChatTurn[]; summary: string | null; summarizedUpTo: string | null };
-  addChatTurn(visitorId: string, turn: Omit<ChatTurn, "id">): ChatTurn;
+  /** 一问一答一起存：要么两句都在，要么一句都没有 */
+  addChatPair(visitorId: string, question: Omit<ChatTurn, "id">, reply: Omit<ChatTurn, "id">): [ChatTurn, ChatTurn];
+  /** 只能改"记成材料"的提议。不算她改过结论，不会让整理的结果变旧 */
+  editChatTurn(visitorId: string, id: string, patch: Pick<ChatTurn, "suggestMaterial">): ChatTurn;
   saveChatSummary(visitorId: string, projectId: string, summary: string, upToTurnId: string): void;
 
   lookup(visitorId: string, opts: { projectId: string; to: string }): Lookup;

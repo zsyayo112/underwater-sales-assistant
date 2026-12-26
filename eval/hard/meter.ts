@@ -47,7 +47,7 @@ export function openMeter(fake: boolean): Meter {
           waiting--;
         }
       },
-      chat: (use, caller) => gate.chat(use, noting(use, caller)),
+      chat: (use, caller, longest) => gate.chat(use, noting(use, caller), longest),
     },
   };
 }

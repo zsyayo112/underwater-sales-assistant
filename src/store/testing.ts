@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Job, NewMaterial, PipelineResult, Store } from "../shared/contracts";
-import type { Draft, Fact, Person, Todo } from "../shared/types";
+import type { ChatTurn, Draft, Fact, Person, Todo } from "../shared/types";
 
 /** 一个用完就删的文件夹 */
 export function tempFolder(): { path: string; file(name: string): string; remove(): void } {
@@ -44,6 +44,12 @@ export const draft = (id: string, body: string, more: Partial<Draft> = {}): Draf
 export const person = (id: string, name: string, more: Partial<Person> = {}): Person => ({
   id, name, aliases: [], org: null, role: null, projectIds: ["bridge"], quotes: [], sure: true, ...more,
 });
+
+/** 存一问一答，照 addChatPair 要的样子 */
+export const pair = (question: string, reply: string, more: Partial<ChatTurn> = {}): [Omit<ChatTurn, "id">, Omit<ChatTurn, "id">] => {
+  const turn = { projectId: "bridge", at: "2026-12-18T14:10:00+08:00", quotes: [], suggestMaterial: null, ...more };
+  return [{ ...turn, role: "林可", text: question }, { ...turn, role: "助手", text: reply }];
+};
 
 export const result = (more: Partial<PipelineResult> = {}): PipelineResult => ({
   headline: "先交样例页", assigned: [], facts: [], todos: [], drafts: [], people: [], changes: [], failed: [], ...more,

@@ -1,49 +1,97 @@
-// 问助手：带上最近的对话去查资料，答完存好，再把太早的对话压成摘要。
-import { answer, summarize } from "../agent/answer";
-import type { Ask } from "../shared/api";
-import type { Caller } from "../shared/contracts";
+// 问助手：先登记，马上告诉网页"在答"；再在后台带上最近的对话去查资料，答好了才存进对话。
+import { answer } from "../agent/answer";
+import { ASK_ADMIN, BAD_ANSWER, isDown, realError } from "../agent/errors";
+import type { Ask, AskView } from "../shared/api";
 import type { ChatTurn } from "../shared/types";
 import { beijing } from "../store/time";
+import { answeringBy, askingIn, type Asking, begin, end, find } from "./asking";
 import { assistant } from "./assistant";
 import { Refusal } from "./errors";
+import { notPressed, press } from "./press";
+import { mustHaveProject } from "./projects";
 
-/** 一问一答算两句。没压过的攒到 30 句，就把前面的压掉，留最近 10 轮 */
-const PRESS_AT = 30;
-const KEEP = 20;
 /** 摘要一直没压成时，也不能越带越多 */
 const MOST = 40;
+/** 平常十来秒。过了这么久还没好，多半是模型那边卡住了，不让她一直干等 */
+const LONGEST_MS = 90_000;
 
-/** 还没压进摘要的那些 */
-export function notPressed(turns: ChatTurn[], upTo: string | null): ChatTurn[] {
-  return turns.slice(turns.findIndex(turn => turn.id === upTo) + 1);
-}
+export function startAsk(visitor: string, input: Ask): AskView {
+  // 网页没等到回音会重发，编号还是那一个：不重答。停比登记先到时，这里还不知道问的是什么，所以照这次的填
+  const known = find(visitor, input.id);
+  if (known) return { ...known.view, projectId: input.projectId, question: input.question };
 
-export async function ask(visitor: string, { projectId, question }: Ask): Promise<ChatTurn> {
-  const { store, gate } = assistant();
-  const quota = store.takeQuota(visitor, "提问");
+  mustHaveProject(visitor, input.projectId);
+  if (askingIn(visitor, input.projectId)?.state === "在答") throw new Refusal("too_many", "上一句还没答完。");
+  // 先看次数，答好了才扣：没答成的、停了的、服务重启丢了的，都不用再退。正在答的先占着名额，不然连着问很多句都能过
+  const quota = assistant().store.takeQuota(visitor, "提问", 0);
   if (!quota.ok) throw new Refusal("too_many", quota.message!);
+  if (quota.left <= answeringBy(visitor)) throw new Refusal("too_many", "剩下的次数只够正在答的那几句，等答完再试。");
 
-  const settings = store.settings(visitor);
-  const now = settings.now ?? beijing();
-  const caller: Caller = { visitorId: visitor, pretendPrimaryDown: settings.pretendPrimaryDown };
-  const { turns, summary, summarizedUpTo } = store.chat(visitor, projectId);
-  const recent = notPressed(turns, summarizedUpTo).slice(-MOST);
-  const lookup = store.lookup(visitor, { projectId, to: "林可" });
-  const { text, quotes, suggestMaterial } = await answer({ question, now, lookup, recent, summary }, gate, caller);
-
-  // 答出来了才存。没答出来，那句话还留在输入框里，不会存进去一句没人答的
-  store.addChatTurn(visitor, { projectId, role: "林可", text: question, at: now, quotes: [], suggestMaterial: null });
-  const reply = store.addChatTurn(visitor, { projectId, role: "助手", text, at: now, quotes, suggestMaterial });
-  void press(visitor, projectId, caller).catch(error => console.error("这次没压成摘要，下次再试", error));
-  return reply;
+  const asking = begin(visitor, input);
+  const now = structuredClone(asking.view);
+  void answerIt(asking);
+  return now;
 }
 
-/** 不让林可等，答完以后在后台做 */
-async function press(visitor: string, projectId: string, caller: Caller): Promise<void> {
-  const { store, gate } = assistant();
-  const { turns, summary, summarizedUpTo } = store.chat(visitor, projectId);
-  const waiting = notPressed(turns, summarizedUpTo);
-  if (waiting.length <= PRESS_AT) return;
-  const older = waiting.slice(0, -KEEP);
-  store.saveChatSummary(visitor, projectId, await summarize(older, summary, gate, caller), older.at(-1)!.id);
+/** 做到哪了 */
+export function seeAsk(visitor: string, id: string): AskView {
+  const asking = find(visitor, id);
+  if (!asking || asking.hidden) throw new Refusal("not_found", "刚才那句没答完，再问一次。");
+  return asking.view;
+}
+
+/** 问一句，等到答完。评测用，走的和网页是同一套 */
+export async function askAndWait(visitor: string, input: Ask): Promise<ChatTurn> {
+  startAsk(visitor, input);
+  const { view, reply } = find(visitor, input.id)!;
+  const turn = await reply;
+  if (!turn) throw new Error(view.error!);
+  return turn;
+}
+
+async function answerIt(asking: Asking): Promise<void> {
+  const { view, room, line } = asking;
+  const { projectId, question } = view;
+  const { store, gate, copies } = assistant();
+  const timer = setTimeout(() => end(asking, { state: "没答成", error: "太久了，没答成。", canRetry: true }), LONGEST_MS);
+  try {
+    const settings = store.settings(room);
+    const now = settings.now ?? beijing();
+    const { turns, summary, summarizedUpTo } = store.chat(room, projectId);
+    const { text, quotes, suggestMaterial } = await answer({
+      question, now, summary,
+      recent: notPressed(turns, summarizedUpTo).slice(-MOST),
+      lookup: store.lookup(room, { projectId, to: "林可" }),
+      todos: store.knowledge(room, projectId).todos.filter(todo => !todo.removed),
+      tell(progress) {
+        if ("looked" in progress) view.looked.push(progress.looked);
+        else view.fixing = true;
+      },
+    }, gate, { visitorId: room, pretendPrimaryDown: settings.pretendPrimaryDown, signal: line.signal, cutOnStop: true });
+
+    // 等的时候点了停、超时了、恢复过示例，都已经不是"在答"。从这里到标成"答好了"是一口气做完的，中间插不进别的
+    if (view.state !== "在答") return;
+    const [, reply] = store.addChatPair(room,
+      { projectId, role: "林可", text: question, at: now, quotes: [], suggestMaterial: null },
+      { projectId, role: "助手", text, at: now, quotes, suggestMaterial });
+    end(asking, { state: "答好了" }, reply);
+    copies?.changed(); // 请求早就结束了，没人替它通知备份
+    store.takeQuota(room, "提问");
+    void press(room, projectId);
+  } catch (error) {
+    if (line.signal.aborted) return; // 是我们自己断开的
+    console.error("这一句没答成", error);
+    end(asking, { state: "没答成", ...whyFailed(error) });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 给她看的话。模型自己说的原因里有"Key"这样的词，只写进日志 */
+function whyFailed(raw: unknown): Pick<AskView, "error" | "canRetry"> {
+  const spentUp = assistant().store.spend();
+  if (spentUp) return { error: spentUp, canRetry: false };
+  const error = realError(raw);
+  const isBusy = isDown(error) && ![BAD_ANSWER, ASK_ADMIN].includes(error.message);
+  return { error: isBusy ? "没答成，模型现在太忙。" : "没答成，出了点问题。", canRetry: true };
 }

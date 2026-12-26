@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { z } from "zod";
-import { ask } from "../../src/server/ask";
+import { askAndWait } from "../../src/server/ask";
 import type { ModelGate } from "../../src/shared/contracts";
 import { type Fact, PRODUCT_ID, type Quote } from "../../src/shared/types";
 import { bare, clauses, plain } from "../words";
@@ -76,8 +76,8 @@ function countCarried(gate: ModelGate, tell: (carried: number) => void): ModelGa
   };
   return {
     json: gate.json,
-    chat(use, caller) {
-      const { primary, backup } = gate.chat(use, caller);
+    chat(use, caller, longest) {
+      const { primary, backup } = gate.chat(use, caller, longest);
       return { primary: watch(primary), backup: watch(backup) };
     },
   };
@@ -104,7 +104,7 @@ export async function runChat(meter: Meter, fake: boolean, keep: (raw: Partial<C
     for (const { n, question, expect } of asked) {
       const start = performance.now();
       const hasSummary = store.chat(VISITOR, projectId).summary !== null;
-      const reply = await ask(VISITOR, { id: randomUUID(), projectId, question }).then(r => ({ ...r, error: null }), (e: Error) => ({ text: "", quotes: [], error: e.message }));
+      const reply = await askAndWait(VISITOR, { id: randomUUID(), projectId, question }).then(r => ({ ...r, error: null }), (e: Error) => ({ text: "", quotes: [], error: e.message }));
       const turn: Turn = { n, question, text: reply.text, quotes: reply.quotes, error: reply.error, seconds: secondsSince(start), carried, hasSummary, judged: null };
       raw.turns.push(turn);
       say(`第 ${n} 句，${turn.seconds} 秒：${question} → ${cell(turn.error ?? turn.text).slice(0, 60)}`);

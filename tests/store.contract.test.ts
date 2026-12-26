@@ -9,6 +9,7 @@ import { ConflictError, StoppedError, type Job, type NewMaterial, type PipelineR
 import { PRODUCT_ID, type Fact, type RunLog, type RunView } from "../src/shared/types";
 import { openStore } from "../src/store/db";
 import { openQueue } from "../src/store/queue";
+import { pair } from "../src/store/testing";
 
 type Store = ReturnType<typeof openStore>;
 type Queue = ReturnType<typeof openQueue>;
@@ -79,7 +80,7 @@ describe("新访客", () => {
     s.saveSettings(v, { now: "2026-12-21T09:00:00+08:00", pretendPrimaryDown: true });
     s.addProject(v, { id: "p2", name: "另一个项目", code: null });
     s.addHabit(v, { text: "写短一点", to: "贺旭" });
-    s.addChatTurn(v, { projectId: BRIDGE, role: "林可", text: "在吗", at: "2026-12-18T14:00:00+08:00", quotes: [], suggestMaterial: null });
+    s.addChatPair(v, ...pair("在吗", "在"));
     s.saveResult(v, BRIDGE, "r1", goodResult());
     s.resetVisitor(v);
     const fresh = store();
@@ -180,7 +181,7 @@ describe("访客互相看不到", () => {
     s.saveSettings(a, { pretendPrimaryDown: true });
     s.addProject(a, { id: "p-a", name: "甲的项目", code: null });
     s.addHabit(a, { text: "甲的习惯", to: null });
-    s.addChatTurn(a, { projectId: BRIDGE, role: "林可", text: "甲问的", at: "2026-12-18T14:00:00+08:00", quotes: [], suggestMaterial: null });
+    s.addChatPair(a, ...pair("甲问的", "答甲的"));
     s.saveResult(a, BRIDGE, "r-a", resultWith({ headline: "甲的结论" }));
 
     expect(s.materials(b)).toHaveLength(5);
@@ -256,9 +257,9 @@ describe("设置、习惯、人物、对话", () => {
   test("对话按先后排，按项目分开；压成摘要以后，原来的话还在", () => {
     const s = store();
     const v = visitor(s);
-    const say = (text: string, projectId = BRIDGE) => s.addChatTurn(v, { projectId, role: "林可", text, at: "2026-12-18T14:00:00+08:00", quotes: [{ materialId: PRODUCT_ID, text: "标准包" }], suggestMaterial: null });
-    const turns = ["一", "二", "三"].map(t => say(t));
-    say("别的项目", "p2");
+    const say = (question: string, reply: string, projectId = BRIDGE) => s.addChatPair(v, ...pair(question, reply, { projectId, quotes: [{ materialId: PRODUCT_ID, text: "标准包" }] }));
+    const turns = [...say("一", "二"), ...say("三", "四")];
+    say("别的项目", "好", "p2");
     expect(s.chat(v, BRIDGE)).toEqual({ turns, summary: null, summarizedUpTo: null });
     s.saveChatSummary(v, BRIDGE, "聊过报价", turns[1]!.id);
     expect(s.chat(v, BRIDGE)).toEqual({ turns, summary: "聊过报价", summarizedUpTo: turns[1]!.id });

@@ -1,7 +1,6 @@
 // 从接口进、从接口看：访客分不分得开、出错时说不说人话、连点会不会多跑。
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST as editMaterial } from "@/app/api/materials/[id]/route";
 import { POST as addMaterial } from "@/app/api/materials/route";
@@ -19,27 +18,9 @@ import { openQueue } from "../store/queue";
 import { fact, result, tempFolder, todo } from "../store/testing";
 import { useAssistant } from "./assistant";
 import { connect } from "./state";
-
-const HOME = "http://localhost:3000";
-type Handler = (request: NextRequest, context: { params: Promise<any> }) => Promise<Response>;
-interface Options { method?: string; body?: unknown; id?: string; headers?: Record<string, string>; query?: string }
-
-/** 一个浏览器：记住 cookie，带着它再来 */
-function browser() {
-  let cookie = "";
-  return async (handler: Handler, { method = "GET", body, id = "", headers = {}, query = "" }: Options = {}) => {
-    const request = new NextRequest(`${HOME}/api${query}`, {
-      method, headers: { ...(cookie && { cookie }), ...headers }, body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
-    });
-    const response = await handler(request, { params: Promise.resolve({ id }) });
-    const set = response.headers.get("set-cookie") ?? "";
-    cookie = set.split(";")[0]!;
-    return { status: response.status, data: await response.json() as any, set, visitor: response.headers.get(VISITOR_HEADER)! };
-  };
-}
+import { browser, type Options, post } from "./testing";
 
 const note = { projectId: "bridge", kind: "note", title: "便签", time: null, by: "林可", text: "南渡也一起拍" };
-const post = (body: unknown, more: Options = {}): Options => ({ method: "POST", body, ...more });
 const patch = (id: string, body: unknown): Options => ({ method: "POST", id, body });
 
 let store: ReturnType<typeof openStore>;

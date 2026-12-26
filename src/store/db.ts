@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { ConflictError, type Store } from "../shared/contracts";
-import type { Fact } from "../shared/types";
+import type { ChatTurn, Fact } from "../shared/types";
 import { openItems, type Basis, type Kinds, type Row } from "./items";
 import { saveKnowledge } from "./knowledge";
 import { spend, takeQuota } from "./quota";
@@ -24,7 +24,7 @@ export function openStore(path: string, { dataDir = "data", many = 5_000 } = {})
   const sql = {
     arrive: db.prepare("insert into visitor(id, seen) values(?, ?) on conflict do nothing"),
     seen: db.prepare("update visitor set seen = ? where id = ?"),
-    old: db.prepare("select id from visitor where seen < ?"),
+    rooms: db.prepare("select id, seen from visitor"),
     leave: db.prepare("delete from visitor where id = ?"),
     dropItems: db.prepare("delete from item where visitor = ?"),
     dropPieces: db.prepare("delete from piece where visitor = ?"),
@@ -89,13 +89,16 @@ export function openStore(path: string, { dataDir = "data", many = 5_000 } = {})
     },
     dropOldVisitors(days) {
       return atomic(db, () => {
-        const old = sql.old.all(Date.now() - days * ONE_DAY) as { id: string }[];
-        for (const { id } of old) {
+        const rooms = sql.rooms.all() as { id: string; seen: number }[];
+        // 按人算，不按屋子算：他只看水库那一场，另外两场的聊天和自己建的项目也要留着
+        const came = new Set(rooms.filter(({ seen }) => seen >= Date.now() - days * ONE_DAY).map(({ id }) => ownerOf(id)));
+        const gone = rooms.filter(({ id }) => !came.has(ownerOf(id)));
+        for (const { id } of gone) {
           forget(id);
-          sql.dropQuota.run(id);
+          sql.dropQuota.run(ownerOf(id));
           sql.leave.run(id);
         }
-        return old.length;
+        return new Set(gone.map(({ id }) => ownerOf(id))).size;
       });
     },
 
@@ -167,7 +170,12 @@ export function openStore(path: string, { dataDir = "data", many = 5_000 } = {})
       const summary = items.list(visitor, "summary", projectId)[0];
       return { turns: items.list(visitor, "chat", projectId), summary: summary?.text ?? null, summarizedUpTo: summary?.upTo ?? null };
     },
-    addChatTurn: (visitor, turn) => items.save(visitor, "chat", { ...turn, id: randomUUID() }),
+    addChatPair(visitor, question, reply) {
+      return atomic(db, () => [question, reply].map(turn => items.save(visitor, "chat", { ...turn, id: randomUUID() })) as [ChatTurn, ChatTurn]);
+    },
+    // 不走 edit：那样会算成她改过东西，连点"重新整理"就认不出来了
+    editChatTurn: (visitor, id, { suggestMaterial }) =>
+      atomic(db, () => items.save(visitor, "chat", { ...items.get(visitor, "chat", id).item, suggestMaterial })),
     saveChatSummary: (visitor, projectId, text, upTo) => void items.save(visitor, "summary", { id: projectId, projectId, text, upTo }),
 
     lookup: openSearch(db, join(dataDir, "product.txt")),

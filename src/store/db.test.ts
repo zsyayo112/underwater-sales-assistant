@@ -2,7 +2,8 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ConflictError } from "../shared/contracts";
 import { openStore } from "./db";
-import { draft, fact, material, person, result, tempFolder, todo } from "./testing";
+import { roomsOf } from "./seed";
+import { draft, fact, material, pair, person, result, tempFolder, todo } from "./testing";
 
 const closers: (() => void)[] = [];
 afterEach(() => {
@@ -63,12 +64,12 @@ describe("访客", () => {
       store.addMaterial(visitor, material("自己加的"));
       store.saveSettings(visitor, { now: null });
       store.addHabit(visitor, { text: "写短一点", to: null });
-      store.addChatTurn(visitor, { projectId: "bridge", role: "林可", text: "问一句", at: "2026-12-18T14:10:00+08:00", quotes: [], suggestMaterial: null });
+      store.addChatPair(visitor, ...pair("问一句", "答一句"));
     }
     store.resetVisitor("甲");
     expect([store.materials("甲").length, store.habits("甲").length, store.chat("甲", "bridge").turns.length]).toEqual([5, 0, 0]);
     expect(store.settings("甲").now).not.toBeNull();
-    expect([store.materials("乙").length, store.habits("乙").length, store.chat("乙", "bridge").turns.length]).toEqual([6, 1, 1]);
+    expect([store.materials("乙").length, store.habits("乙").length, store.chat("乙", "bridge").turns.length]).toEqual([6, 1, 2]);
   });
 
   test("太久没来的删掉，最近来过的留着", () => {
@@ -83,6 +84,19 @@ describe("访客", () => {
     expect(store.materials("不来了")).toEqual([]);
     expect(store.materials("常来")).toHaveLength(5);
     expect(store.openVisitor("不来了")).toEqual({ isNew: true });
+  });
+
+  test("按人算，不按屋子算：天天来、只看一场的人，另外两场也留着；真不来的，三间一起清", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-18T00:00:00+08:00") });
+    const { store } = setup();
+    for (const who of ["常来", "不来了"]) for (const room of roomsOf(who)) store.openVisitor(room);
+    store.addChatPair("常来", ...pair("船几点靠岸", "三点"));
+    vi.setSystemTime(Date.parse("2026-12-26T00:00:00+08:00"));
+    store.openVisitor(roomsOf("常来")[2]!);
+    expect(store.dropOldVisitors(7)).toBe(1);
+    expect(roomsOf("常来").map(room => store.materials(room).length)).toEqual([5, 5, 5]);
+    expect(store.chat("常来", "bridge").turns).toHaveLength(2);
+    expect(roomsOf("不来了").map(room => store.materials(room).length)).toEqual([0, 0, 0]);
   });
 
   test("谁也看不到、改不了别人的内容", () => {
@@ -352,15 +366,32 @@ describe("记住的东西", () => {
 
   test("对话按项目分开，摘要记着压到哪一句", () => {
     const { store } = setup();
-    const say = (text: string, projectId = "bridge") =>
-      store.addChatTurn("甲", { projectId, role: "林可", text, at: "2026-12-18T14:10:00+08:00", quotes: [], suggestMaterial: null });
-    const first = say("第一句");
-    const second = say("第二句");
-    say("水库的", "reservoir");
+    const [first, second] = store.addChatPair("甲", ...pair("第一句", "第二句"));
+    store.addChatPair("甲", ...pair("水库的", "好", { projectId: "reservoir" }));
     expect(store.chat("甲", "bridge")).toEqual({ turns: [first, second], summary: null, summarizedUpTo: null });
     store.saveChatSummary("甲", "bridge", "聊过报价", first.id);
     expect(store.chat("甲", "bridge")).toEqual({ turns: [first, second], summary: "聊过报价", summarizedUpTo: first.id });
     expect(store.chat("甲", "reservoir").summary).toBeNull();
+  });
+
+  test("一问一答一起存：答的那句存不进去，问的那句也不留", () => {
+    const { store } = setup();
+    const [question, reply] = pair("船几点靠岸", "三点");
+    expect(() => store.addChatPair("甲", question, { ...reply, quotes: [1n as never] })).toThrow(); // 这种写不成 JSON
+    expect(store.chat("甲", "bridge").turns).toEqual([]);
+    expect(store.addChatPair("甲", question, reply)).toEqual(store.chat("甲", "bridge").turns);
+  });
+
+  test("不用记：提议没了，话和先后不变，也不算她改过结论；别人的改不了", () => {
+    const { store } = setup();
+    store.openVisitor("甲");
+    const [, first] = store.addChatPair("甲", ...pair("船改到四点了", "好", { suggestMaterial: "船改到四点" }));
+    store.addChatPair("甲", ...pair("还有呢", "没有了"));
+    const before = store.knowledge("甲", "bridge").isStale;
+    expect(() => store.editChatTurn("乙", first.id, { suggestMaterial: null })).toThrow("找不到这条内容");
+    expect(store.editChatTurn("甲", first.id, { suggestMaterial: null })).toEqual({ ...first, suggestMaterial: null });
+    expect(store.chat("甲", "bridge").turns.map(turn => [turn.text, turn.suggestMaterial])).toEqual([["船改到四点了", "船改到四点"], ["好", null], ["还有呢", null], ["没有了", null]]);
+    expect(store.knowledge("甲", "bridge").isStale).toBe(before);
   });
 
   test("设置只改给了的那几项", () => {

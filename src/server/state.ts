@@ -2,6 +2,7 @@
 import type { PageState } from "../shared/api";
 import { type Material, PRODUCT_ID, type Todo } from "../shared/types";
 import { beijing } from "../store/time";
+import { askingIn } from "./asking";
 import { assistant } from "./assistant";
 import { Refusal } from "./errors";
 
@@ -30,7 +31,7 @@ export function pageState(visitor: string, wanted: string | null): PageState {
     people: store.people(visitor).map(person => ({ ...person, quotes: person.quotes.filter(quote => shown.has(quote.materialId)) })),
     habits: store.habits(visitor),
     chat: store.chat(visitor, projectId).turns.slice(-LAST_TURNS),
-    asking: null,
+    asking: askingIn(visitor, projectId),
     run: queue.latest(visitor, projectId),
   };
 }
