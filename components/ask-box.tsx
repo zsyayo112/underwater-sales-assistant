@@ -47,7 +47,7 @@ export function AskBox({ inPanel = false }: { inPanel?: boolean }) {
   return (
     <form onSubmit={event => { event.preventDefault(); send(); }}>
       {news && <Button look="quiet" onClick={openChat}>{news}</Button>}
-      {isTooLong && <p role="status" className="pb-2 text-sm text-soon">太长了，最多 {MOST_WORDS} 字，现在 {text.length} 字</p>}
+      {isTooLong && <p role="status" className="pb-2 text-sm font-medium tabular-nums text-soon">太长了，最多 {MOST_WORDS} 字，现在 {text.length} 字</p>}
       <div className="flex items-end gap-2">
         <textarea
           ref={field} rows={1} value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={onKeyDown} enterKeyHint="send"
@@ -55,7 +55,7 @@ export function AskBox({ inPanel = false }: { inPanel?: boolean }) {
           onClick={wide ? openChat : undefined}
           // 手机上不自动放光标：键盘弹出来会挡住那几个能直接点的问题
           data-focus={(inPanel && wide) || undefined} aria-label="问助手" placeholder={inPanel ? undefined : questionIdeas(state.facts, state.todos)[0]}
-          className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-lg border border-line bg-paper px-3 py-2"
+          className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-md border border-line bg-paper px-3 py-2 text-base text-ink shadow-control transition-colors hover:border-line-strong focus:border-main lg:py-2.5 lg:text-sm"
         />
         {/* 等的时候还能接着写，写好的留在框里，答完再发 */}
         {inPanel && isWaiting

@@ -30,14 +30,14 @@ export function Materials() {
     <Section
       id="materials" title="材料"
       aside={(
-        <div className="flex gap-3">
+        <div className="flex gap-2">
           <Button onClick={() => open({ kind: "material", id: null })}>加材料</Button>
           {/* 手机上最下面已经有这时候最该点的，这里就不放两个一样的 */}
           {!isWorking(state.run) && state.lastRunAt && <Button look={again.look} className={next ? "max-lg:hidden" : ""} onClick={again.press}>{again.label}</Button>}
         </div>
       )}
     >
-      {used.length > SEARCH_FROM && <div className="mb-2"><Search name="在材料里搜" value={word} onChange={setWord} /></div>}
+      {used.length > SEARCH_FROM && <div className="mb-3"><Search name="在材料里搜" value={word} onChange={setWord} /></div>}
       <ul>
         {found.slice(0, all ? undefined : FIRST).map(material => <Mine key={material.id} material={material} />)}
         {elsewhere.map(material => <Elsewhere key={material.id} material={material} />)}
@@ -63,11 +63,11 @@ function Row({ time, title, onOpen, note, button }: RowProps) {
   return (
     <li className="flex items-start gap-x-3 border-t border-line">
       <div className="min-w-0 flex-1">
-        <button type="button" className="group grid min-h-11 w-full grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5 text-left lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:gap-x-4" onClick={onOpen}>
-          <span className="text-sm text-soft lg:text-base">{time && formatTime(time)}</span>
-          <span className="group-hover:text-main">{title}</span>
+        <button type="button" className="group grid min-h-11 w-full grid-cols-[7.75rem_minmax(0,1fr)] items-baseline gap-x-3 py-2.5 text-left lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:gap-x-4" onClick={onOpen}>
+          <span className="text-sm text-soft tabular-nums">{time && formatTime(time)}</span>
+          <span className="text-base text-ink transition-colors group-hover:text-main">{title}</span>
         </button>
-        {note && <div className="pb-2.5 pl-31 lg:pl-38">{note}</div>}
+        {note && <div className="pb-2.5 pl-34 text-sm text-soft lg:pl-38">{note}</div>}
       </div>
       {button}
     </li>
@@ -87,7 +87,7 @@ function Mine({ material }: { material: Material }) {
     <Row
       time={material.time} title={material.removed ? <s className="text-soft">{material.title}</s> : material.title}
       onOpen={() => open({ kind: "source", materialId: material.id, quote: null })}
-      button={material.removed ? <Button look="quiet" onClick={() => edit({ removed: false })}>恢复</Button> : <Cross name={`去掉：${material.title}`} className="mt-0.5 -mr-3" onClick={remove} />}
+      button={material.removed ? <Button look="quiet" className="lg:mt-1" onClick={() => edit({ removed: false })}>恢复</Button> : <Cross name={`去掉：${material.title}`} className="-mr-3 lg:mt-1" onClick={remove} />}
       note={(isUnsorted || failed) && (
         <>
           {isUnsorted && <p className="flex flex-wrap items-center gap-x-4"><Tag tone="soon">还没分到项目</Tag><Button look="quiet" onClick={() => edit({ projectId: state.projectId })}>放进这个项目</Button></p>}
@@ -104,7 +104,7 @@ function Elsewhere({ material }: { material: Material }) {
   const line = state.facts.flatMap(fact => fact.quotes).find(quote => quote.materialId === material.id)?.text ?? null;
   return (
     <Row
-      time={material.time} title={<>{material.title}<span className="block text-sm text-soft">{projectName(state, material.projectId)}</span></>}
+      time={material.time} title={<>{material.title}<span className="mt-0.5 block text-sm text-soft lg:text-xs">{projectName(state, material.projectId)}</span></>}
       onOpen={() => open({ kind: "source", materialId: material.id, quote: line })}
     />
   );

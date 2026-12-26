@@ -20,7 +20,7 @@ export function ToastBar({ high = false }: { high?: boolean }) {
   return (
     <div role="status">
       {toast && (
-        <div ref={box} popover="manual" className={`fixed inset-x-5 ${high ? "top-[calc(12dvh+4rem)] bottom-auto" : "top-auto bottom-[calc(6rem+var(--covered))]"} mx-auto flex w-fit max-w-[36rem] items-center gap-x-5 rounded-xl bg-ink px-5 py-2.5 text-wash shadow-lg lg:top-auto lg:right-auto lg:bottom-[calc(2rem+var(--covered))] lg:left-[calc(3rem+var(--side))] lg:mx-0 print:hidden`}>
+        <div ref={box} popover="manual" className={`fixed inset-x-5 ${high ? "top-[calc(12dvh+4rem)] bottom-auto" : "top-auto bottom-[calc(5.5rem+var(--covered))]"} mx-auto flex w-fit max-w-[36rem] items-center gap-x-4 rounded-lg border border-line-strong bg-ink px-4 py-2.5 text-sm text-wash shadow-menu lg:top-auto lg:right-auto lg:bottom-[calc(2rem+var(--covered))] lg:left-[calc(3rem+var(--side))] lg:mx-0 print:hidden`}>
           <p className="min-w-0">{toast.text}</p>
           {toast.button && <Button look="quiet" className="font-semibold text-inherit!" onClick={() => press(toast.button!)}>{toast.button.label}</Button>}
         </div>

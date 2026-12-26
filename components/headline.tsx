@@ -12,12 +12,12 @@ export function Headline() {
   if (!state.lastRunAt) return <NotYet />;
   const text = headlineOf(state);
   return (
-    <div className="pt-5 lg:pt-10">
+    <div className="pt-6 lg:pt-9">
       <Reminders />
       {/* 第一句最重，后面的颜色浅一点。太长的话字小一点，免得占满一屏 */}
-      <h1 className={`mt-1 font-semibold text-balance ${text.length > 45 ? "text-[1.375rem]/9 lg:text-[1.75rem]/11" : "text-[1.625rem]/10 lg:text-[2.125rem]/13"}`}>
+      <h1 className={`mt-1.5 font-semibold tracking-[-0.02em] text-balance ${text.length > 45 ? "text-[1.375rem]/8.5 lg:text-[1.625rem]/10" : "text-[1.5rem]/9 lg:text-[1.875rem]/11"}`}>
         {sentences(text).map((sentence, index) => (
-          <span key={index} className={`block ${index ? "text-soft" : ""}`}><Phrases text={sentence} fit={13} /></span>
+          <span key={index} className={`block ${index ? "font-medium text-soft" : ""}`}><Phrases text={sentence} fit={13} /></span>
         ))}
       </h1>
       <DeadNumbers />
@@ -34,7 +34,7 @@ function Reminders() {
     <ul>
       {remindersOf(state.todos, now).slice(0, 3).map(({ todo, urgency, text }) => (
         <li key={todo.id}>
-          <button type="button" className={`-my-1 min-h-11 py-2 text-left font-semibold hover:underline ${TONE[urgency]}`} onClick={() => open({ kind: "todo", id: todo.id })}>
+          <button type="button" className={`-my-1 min-h-11 py-1.5 text-left text-sm font-semibold tabular-nums underline-offset-4 hover:underline ${TONE[urgency]}`} onClick={() => open({ kind: "todo", id: todo.id })}>
             {text}：{todo.title}
           </button>
         </li>
@@ -46,9 +46,9 @@ function Reminders() {
 function DeadNumbers() {
   const { state, open } = useApp();
   return deadNumbers(state.facts).map(({ amount, fact }) => (
-    <button key={fact.id} type="button" onClick={() => open({ kind: "fact", id: fact.id })} className="group mt-5 flex min-h-11 items-center gap-x-4 text-left">
-      <s className="shrink-0 text-2xl font-semibold whitespace-nowrap text-soft decoration-late decoration-2">{amount}</s>
-      <span className="text-pretty group-hover:underline group-hover:underline-offset-4"><b className="text-late">不能再报。</b>{fact.reason && <Phrases text={fact.reason} />}</span>
+    <button key={fact.id} type="button" onClick={() => open({ kind: "fact", id: fact.id })} className="group mt-5 flex min-h-11 w-full items-center gap-x-4 rounded-lg border border-late-line bg-late-soft px-4 py-3 text-left transition-colors hover:border-late">
+      <s className="shrink-0 text-xl font-semibold whitespace-nowrap text-soft tabular-nums decoration-late decoration-2 lg:text-2xl">{amount}</s>
+      <span className="text-sm leading-relaxed text-pretty text-ink group-hover:underline group-hover:underline-offset-4"><b className="font-semibold text-late">不能再报。</b>{fact.reason && <Phrases text={fact.reason} />}</span>
     </button>
   ));
 }
@@ -60,8 +60,8 @@ function NotYet() {
   const begun = useNextButton() !== null;
   const count = state.materials.filter(material => !material.removed && !isFromElsewhere(state, material)).length;
   return (
-    <div className="pt-10 lg:pt-16">
-      <h1 className={count ? "text-[1.625rem]/10 font-semibold lg:text-[2.125rem]/13" : "sr-only"}>{count || "没有"}{count ? " 份" : ""}材料</h1>
+    <div className="pt-10 lg:pt-14">
+      <h1 className={count ? "text-[1.5rem]/9 font-semibold tracking-[-0.02em] lg:text-[1.875rem]/11" : "sr-only"}>{count || "没有"}{count ? " 份" : ""}材料</h1>
       {!count && <Button look="main" onClick={() => open({ kind: "material", id: null })}>加材料</Button>}
       {count > 0 && !begun && <Button look="main" className="mt-6" onClick={start}>开始整理</Button>}
     </div>

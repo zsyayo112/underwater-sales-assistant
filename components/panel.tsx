@@ -48,13 +48,13 @@ export function Panel({ view, hasBack }: { view: PanelView; hasBack: boolean }) 
       onCancel={event => { event.preventDefault(); close(); }}
       // 要点在面板上面变暗的地方才关。面板最下面留给 iPhone 横条的那一截，点到的也是它自己
       onClick={({ target, currentTarget, clientY }) => { if (!wide && target === currentTarget && clientY < currentTarget.getBoundingClientRect().top) close(); }}
-      className="z-10 max-h-none max-w-none flex-col border-line bg-paper text-ink open:flex backdrop:bg-black/40 max-lg:fixed max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:h-[88dvh] max-lg:w-full max-lg:pb-[max(var(--covered),env(safe-area-inset-bottom))] max-lg:rounded-t-2xl max-lg:animate-from-below lg:absolute lg:inset-0 lg:size-full lg:animate-from-right print:hidden"
+      className="z-10 max-h-none max-w-none flex-col bg-paper text-ink open:flex backdrop:bg-black/50 max-lg:fixed max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:h-[88dvh] max-lg:w-full max-lg:pb-[max(var(--covered),env(safe-area-inset-bottom))] max-lg:rounded-t-xl max-lg:border-t max-lg:border-line-strong max-lg:shadow-menu max-lg:animate-from-below lg:absolute lg:inset-0 lg:size-full lg:animate-from-right lg:shadow-sheet print:hidden"
     >
-      <header className="flex items-start justify-between gap-x-4 right-x pt-3 pb-1 lg:pt-5">
+      <header className="flex items-start justify-between gap-x-4 border-b border-line right-x pt-3 pb-2.5 lg:pt-4 lg:pb-3">
         <div id="panel-title" ref={heading} tabIndex={-1} className="min-w-0 flex-1 outline-none">
-          {view.kind === "draft" && draft ? <DraftMenu draft={draft} /> : <h2 className="py-2 text-xl font-semibold text-balance"><Phrases text={titleOf(view, state)} fit={13} /></h2>}
+          {view.kind === "draft" && draft ? <DraftMenu draft={draft} /> : <h2 className="py-2.25 text-lg font-semibold tracking-[-0.01em] text-ink text-balance lg:py-1.25"><Phrases text={titleOf(view, state)} fit={13} /></h2>}
         </div>
-        <div className="flex gap-x-5">
+        <div className="flex items-center gap-x-4">
           {hasBack && <Button look="quiet" onClick={back}>返回</Button>}
           <Button look="quiet" onClick={close}>关上</Button>
         </div>
@@ -89,7 +89,7 @@ function titleOf(view: PanelView, state: PageState): string {
 function Content({ view }: { view: PanelView }) {
   const { state } = useApp();
   const draft = useDraft();
-  const scroll = "right-x min-h-0 flex-1 overflow-y-auto pb-8";
+  const scroll = "right-x min-h-0 flex-1 overflow-y-auto pt-4 pb-8";
   switch (view.kind) {
     case "fact": return <FactEvidence key={view.id} id={view.id} />;
     case "todo": return <TodoEvidence key={view.id} id={view.id} />;

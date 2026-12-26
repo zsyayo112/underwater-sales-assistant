@@ -73,7 +73,7 @@
 
 @theme inline {
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", MiSans, "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", Menlo, "PingFang SC", "HarmonyOS Sans SC", MiSans, "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", monospace;
   --color-wash: var(--wash);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
@@ -144,6 +144,8 @@
   h1, h4, p, li, dd { text-wrap: pretty; }
   button, select, summary, [role="button"] { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--main); outline-offset: 2px; border-radius: 4px; }
+  /* 输入框自己有边，轮廓贴着边画，聚焦时是一条线，不是里外两条 */
+  :is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus-visible { outline-offset: -1px; }
   ::selection { background: var(--main-soft); }
   ::placeholder { color: var(--muted); opacity: 1; }
 }

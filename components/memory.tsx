@@ -8,11 +8,11 @@ import { filledIn, type HalfDone, useHalfDone } from "./half-done";
 import { Button, Cross, FIELD, Tag } from "./ui";
 
 export function Memory() {
-  return <div className="space-y-9"><People /><Habits /></div>;
+  return <div className="space-y-8"><People /><Habits /></div>;
 }
 
 function Block({ title, children }: { title: string; children?: ReactNode }) {
-  return <section><h3 className="mb-1 text-lg font-semibold">{title}</h3>{children}</section>;
+  return <section><h3 className="mb-2 text-sm font-semibold tracking-[0.04em] text-soft lg:text-xs lg:tracking-[0.06em]">{title}</h3>{children}</section>;
 }
 
 function People() {
@@ -24,12 +24,12 @@ function People() {
         {here.map(person => (
           <li key={person.id} className="border-t border-line">
             <button type="button" className="group min-h-11 w-full py-3 text-left" onClick={() => openNext({ kind: "person", id: person.id })}>
-              <b className="group-hover:text-main">{person.name}</b><About person={person} />
+              <b className="font-semibold text-ink transition-colors group-hover:text-main">{person.name}</b><About person={person} />
             </button>
           </li>
         ))}
       </ul>
-      {!here.length && <p className="text-soft">还没有</p>}
+      {!here.length && <p className="text-sm text-soft">还没有</p>}
     </Block>
   );
 }
@@ -37,9 +37,9 @@ function People() {
 /** 别的叫法、单位、管什么。拿不准的要写明，她认一下就行 */
 const About = ({ person: { aliases, org, role, sure } }: { person: Person }) => (
   <>
-    {aliases.length > 0 && <span className="ml-2 text-soft">{aliases.join("、")}</span>}
+    {aliases.length > 0 && <span className="ml-2 text-sm text-soft">{aliases.join("、")}</span>}
     {!sure && <span className="ml-2"><Tag tone="soon">可能不是同一个人</Tag></span>}
-    {(org || role) && <span className="block text-soft">{[org, role].filter(Boolean).join("，")}</span>}
+    {(org || role) && <span className="mt-0.5 block text-sm text-soft">{[org, role].filter(Boolean).join("，")}</span>}
   </>
 );
 
@@ -71,10 +71,10 @@ function PersonEditor({ person, half }: { person: Person; half: HalfDone<Entry> 
     <form action={save} onChange={event => half.change(filledIn<Entry>(event.currentTarget))} className="space-y-2">
       {FIELDS.map(([name, label]) => (
         <label key={name} className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3">
-          <span className="text-soft">{label}</span><input name={name} defaultValue={half.value[name]} maxLength={name === "name" ? 50 : 100} className={FIELD} />
+          <span className="text-sm font-medium text-soft lg:text-xs">{label}</span><input name={name} defaultValue={half.value[name]} maxLength={name === "name" ? 50 : 100} className={FIELD} />
         </label>
       ))}
-      <div className="flex gap-3 pt-1"><Button type="submit" look="main">存好</Button><Button onClick={half.finish}>取消</Button></div>
+      <div className="flex gap-2.5 pt-1"><Button type="submit" look="main">存好</Button><Button onClick={half.finish}>取消</Button></div>
     </form>
   );
 }
@@ -92,8 +92,8 @@ function Habits() {
     <Block title="你的习惯">
       <ul>{state.habits.map(habit => <HabitRow key={habit.id} habit={habit} />)}</ul>
       <form key={round} action={add} className="mt-3 flex flex-wrap gap-2">
-        <input name="text" required maxLength={200} aria-label="要助手记住的习惯" placeholder="例如：消息里别用感叹号" className={`${FIELD} min-w-0 flex-1 basis-48`} />
-        <select name="to" aria-label="对谁这样" className="min-h-11 max-w-full rounded-lg border border-line bg-paper px-3 lg:min-h-10">
+        <input name="text" required maxLength={200} aria-label="要助手记住的习惯" placeholder="例如：消息里别用感叹号" className={`${FIELD} min-w-0 flex-1 max-sm:basis-full sm:basis-48`} />
+        <select name="to" aria-label="对谁这样" className="min-h-11 max-w-full rounded-md border border-line bg-paper px-3 text-ink shadow-control transition-colors hover:border-line-strong focus:border-main lg:min-h-9 lg:text-sm">
           <option value="">对谁都这样</option>
           {names.map(name => <option key={name} value={name}>只对{name}</option>)}
         </select>
@@ -107,10 +107,10 @@ function HabitRow({ habit }: { habit: Habit }) {
   const { act } = useApp();
   const setRemoved = (removed: boolean) => act(backend => backend.editHabit(habit.id, { removed }));
   return (
-    <li className="flex items-center gap-x-4 border-t border-line py-1">
+    <li className="flex items-center gap-x-4 border-t border-line py-1.5">
       <p className="min-w-0 flex-1 py-2">
-        <span className={habit.removed ? "text-soft line-through" : ""}>{habit.text}</span>
-        {habit.to && <span className="ml-2 text-sm text-soft">只对{habit.to}</span>}
+        <span className={habit.removed ? "text-soft line-through decoration-soft/60" : ""}>{habit.text}</span>
+        {habit.to && <span className="ml-2 text-sm text-soft lg:text-xs">只对{habit.to}</span>}
       </p>
       {habit.removed ? <Button look="quiet" onClick={() => setRemoved(false)}>恢复</Button> : <Cross name={`去掉：${habit.text}`} className="-mr-3" onClick={() => setRemoved(true)} />}
     </li>

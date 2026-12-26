@@ -35,10 +35,10 @@ export function Suggest({ turn, text }: { turn: ChatTurn; text: string }) {
   // 记过又去掉的，是她不要了
   if (isHidden || same.length) return null;
   return (
-    <div className="mt-2 rounded-xl bg-main-soft px-4 py-3">
+    <div className="mt-3 rounded-lg border border-main-line bg-main-soft px-4 py-3 text-sm text-ink">
       <p>“{text}”</p>
-      {problem && <p role="status" className="text-late">{problem}</p>}
-      <div className="mt-2 flex gap-3"><Button look="main" onClick={keep}>记成材料</Button><Button onClick={drop}>不用记</Button></div>
+      {problem && <p role="status" className="mt-1 text-late">{problem}</p>}
+      <div className="mt-2.5 flex gap-2.5"><Button look="main" onClick={keep}>记成材料</Button><Button onClick={drop}>不用记</Button></div>
     </div>
   );
 }
@@ -57,7 +57,7 @@ function Kept({ isNew, takesFocus }: { isNew: boolean; takesFocus: { current: bo
   // 进度在页面最上面。手机上面板盖着页面，得先让开
   const press = () => { if (!wide) close(); return next!.press(); };
   return (
-    <p ref={box} tabIndex={-1} className="mt-1 flex min-h-11 items-center gap-x-4 text-soft outline-none">
+    <p ref={box} tabIndex={-1} className="mt-1 flex min-h-11 items-center gap-x-4 text-sm text-soft outline-none">
       <span role="status">记好了</span>
       {isNew && next && !isWorking(state.run) && <Button look="quiet" onClick={press}>{next.label}</Button>}
     </p>

@@ -6,7 +6,11 @@ import { useApp } from "./app-context";
 import { Button, jumpTo, Phrases, useWide } from "./ui";
 import { failedAlone, isWorking, sourceTitle, startLabel, STEPS } from "./words";
 
-const LOOK = { main: "bg-main-soft", soon: "bg-soon-soft", late: "bg-late-soft" };
+const LOOK = {
+  main: "border-b border-main-line bg-main-soft text-ink",
+  soon: "border-b border-soon-line bg-soon-soft text-ink",
+  late: "border-b border-late-line bg-late-soft text-ink",
+};
 
 interface StripProps {
   look: keyof typeof LOOK;
@@ -23,9 +27,9 @@ function Strip({ look, text, bar, buttons, long = false }: StripProps) {
   const next = useNextButton();
   const wide = useWide();
   return (
-    <div role="status" className={`left-x flex flex-wrap items-center gap-x-5 lg:min-h-14 lg:gap-x-6 ${LOOK[look]}`}>
+    <div role="status" className={`left-x flex flex-wrap items-center gap-x-4 lg:min-h-12 lg:gap-x-5 ${LOOK[look]}`}>
       {/* 至少留四个字宽：字放大以后放不下，就让按钮换行，不把话挤成一个字一行 */}
-      <p className={`min-w-[4em] font-semibold ${bar ? "max-lg:flex-1 lg:min-w-40" : "flex-1"} ${long ? "pt-2 max-lg:basis-full lg:pb-2" : "py-2"}`}>{text}</p>
+      <p className={`min-w-[4em] text-sm font-medium tabular-nums ${bar ? "max-lg:flex-1 lg:min-w-40" : "flex-1"} ${long ? "pt-2.5 max-lg:basis-full lg:pb-2.5" : "py-2.5"}`}>{text}</p>
       {bar}
       {buttons}
       {/* 手机上最下面也有这个按钮，但可能被浏览器的工具栏盖住，所以这里也放一个不抢眼的 */}
@@ -78,12 +82,12 @@ function Working({ run }: { run: RunView }) {
   const at = Math.max(0, STEPS.findIndex(({ step }) => step === run.step));
   const part = run.total ? run.done / run.total : 0;
   const bar = (
-    <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-paper max-lg:order-last max-lg:mb-3 max-lg:basis-full lg:flex-1">
-      <span className="block h-full rounded-full bg-main transition-[width]" style={{ width: `${Math.max(3, ((at + part) / STEPS.length) * 100)}%` }} />
+    <span aria-hidden className="h-1 overflow-hidden rounded-xs bg-line max-lg:order-last max-lg:mb-3 max-lg:basis-full lg:flex-1">
+      <span className="block h-full rounded-xs bg-main transition-[width] duration-200" style={{ width: `${Math.max(3, ((at + part) / STEPS.length) * 100)}%` }} />
     </span>
   );
   // 数字每秒在变，读屏软件不用每次都念
-  const count = run.total > 1 && <span aria-live="off" className="ml-1.5 whitespace-nowrap">{run.done} / {run.total}</span>;
+  const count = run.total > 1 && <span aria-live="off" className="ml-2 text-sm whitespace-nowrap text-soft tabular-nums">{run.done} / {run.total}</span>;
   return <Strip look="main" text={<>{STEPS[at]!.name}{count}</>} bar={bar} />;
 }
 

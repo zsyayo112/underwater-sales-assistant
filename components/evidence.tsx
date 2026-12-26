@@ -23,9 +23,9 @@ export function FactEvidence({ id }: { id: string }) {
     <Evidence quotes={fact.quotes}>
       {half.editing ? <FactEditor fact={fact} half={half} /> : (
         <>
-          <p className={`text-lg ${fact.status === "已过时" ? "text-soft" : ""}`}>{isDeadPrice(fact) ? <Struck text={fact.statement} /> : <Phrases text={fact.statement} />}</p>
+          <p className={`text-base font-medium leading-relaxed ${fact.status === "已过时" ? "text-soft" : "text-ink"}`}>{isDeadPrice(fact) ? <Struck text={fact.statement} /> : <Phrases text={fact.statement} />}</p>
           <Status fact={fact} replaced={after !== undefined} />
-          <p className="text-sm text-soft"><Phrases text={aboutWho(fact)} /></p>
+          <p className="text-sm tabular-nums text-soft"><Phrases text={aboutWho(fact)} /></p>
           {after && <OtherVersion name="现在" fact={after} onOpen={() => openNext({ kind: "fact", id: after.id })} />}
           {others.map(one => <OtherVersion key={one.id} name={one.status === "有效" ? "现在" : "还没定"} fact={one} onOpen={() => openNext({ kind: "fact", id: one.id })} />)}
           {before.map(old => <OtherVersion key={old.id} name="原来" fact={old} onOpen={() => openNext({ kind: "fact", id: old.id })} />)}
@@ -45,7 +45,7 @@ function aboutWho(fact: Fact): string {
 
 function OtherVersion({ name, fact, onOpen }: { name: string; fact: Fact; onOpen(): void }) {
   return (
-    <button type="button" onClick={onOpen} className="block min-h-11 w-full border-l-2 border-line py-1 pl-3 text-left hover:border-main">
+    <button type="button" onClick={onOpen} className="block min-h-11 w-full border-l-2 border-line py-1.5 pr-2 pl-3 text-left text-sm text-ink transition-colors hover:border-main hover:bg-surface/60">
       <span className="text-soft">{name}：</span>{isDeadPrice(fact) ? <Struck text={fact.statement} /> : fact.statement}
     </button>
   );
@@ -76,15 +76,15 @@ function FactEditor({ fact, half }: { fact: Fact; half: HalfDone<Saying> }) {
   }
   return (
     <form action={save} onChange={event => half.change(filledIn<Saying>(event.currentTarget))} className="space-y-3">
-      <textarea name="statement" data-focus autoFocus aria-label={fact.subject} defaultValue={half.value.statement} rows={3} maxLength={500} className="block w-full rounded-xl border border-main bg-paper px-4 py-3" />
-      <div className="flex flex-wrap gap-x-5">
+      <textarea name="statement" data-focus autoFocus aria-label={fact.subject} defaultValue={half.value.statement} rows={3} maxLength={500} className="block w-full rounded-md border border-main bg-paper px-3.5 py-2.5 text-base text-ink shadow-control lg:text-sm" />
+      <div className="flex flex-wrap gap-x-5 text-sm">
         {CHOICES.map(({ status, label }) => (
           <label key={status} className="flex min-h-11 items-center gap-2 lg:min-h-9">
-            <input type="radio" name="status" value={status} defaultChecked={status === half.value.status} className="size-5 accent-main" />{label}
+            <input type="radio" name="status" value={status} defaultChecked={status === half.value.status} className="size-4.5 accent-main" />{label}
           </label>
         ))}
       </div>
-      <div className="flex gap-3"><Button type="submit" look="main">存好</Button><Button onClick={half.finish}>取消</Button></div>
+      <div className="flex gap-2.5"><Button type="submit" look="main">存好</Button><Button onClick={half.finish}>取消</Button></div>
     </form>
   );
 }
@@ -108,8 +108,8 @@ export function SourceEvidence({ materialId, quote }: { materialId: string; quot
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {(source.about || canEdit) && (
-        <div className="right-x flex items-center justify-between gap-x-4 pb-2 max-lg:framed:pr-20">
-          <p className="text-sm text-soft">{source.about}</p>
+        <div className="right-x flex items-center justify-between gap-x-4 py-2.5 max-lg:framed:pr-20">
+          <p className="text-sm tabular-nums text-soft lg:text-xs">{source.about}</p>
           {canEdit && <Button onClick={() => openNext({ kind: "material", id: materialId })}>改</Button>}
         </div>
       )}
@@ -118,7 +118,7 @@ export function SourceEvidence({ materialId, quote }: { materialId: string; quot
   );
 }
 
-const Gone = () => <p className="right-x pb-8">这一条已经撤掉了</p>;
+const Gone = () => <p className="right-x pt-4 pb-8">这一条已经撤掉了</p>;
 
 export function Evidence({ quotes, children }: { quotes: Quote[]; children?: ReactNode }) {
   const { state } = useApp();
@@ -131,13 +131,13 @@ export function Evidence({ quotes, children }: { quotes: Quote[]; children?: Rea
       {/* 屏幕矮的时候，上面这块自己滚，至少留四成给原文，一打开就看得到标出来的那句。正在改的时候先让她看全要改的 */}
       <div className={`shrink-0 overflow-y-auto ${children ? "max-h-3/5 has-[form]:max-h-full" : "max-h-[38%]"}`}>
         {/* 手机上右边让开那个网站的小标签 */}
-        {children && <div className="right-x space-y-2 pb-3 max-lg:framed:pr-20">{children}</div>}
-        <ul className="right-x border-t border-line py-2 max-lg:framed:pr-20">
+        {children && <div className="right-x space-y-2.5 pt-4 pb-3 max-lg:framed:pr-20">{children}</div>}
+        <ul className={`right-x py-2 max-lg:framed:pr-20 ${children ? "border-t border-line" : ""}`}>
           {quotes.map((quote, index) => (
             <li key={index}>
-              <button type="button" aria-pressed={index === at} onClick={() => setAt(index)} className={`-mx-2 min-h-11 w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left ${index === at ? "bg-main-soft" : "hover:bg-wash"}`}>
-                <span className="block font-semibold">「{quote.text}」</span>
-                <span className="block text-sm text-soft">{sourceTitle(state, quote.materialId)}</span>
+              <button type="button" aria-pressed={index === at} onClick={() => setAt(index)} className={`-mx-2.75 min-h-11 w-[calc(100%+1.375rem)] rounded-md border px-2.5 py-2 text-left transition-colors ${index === at ? "border-main-line bg-main-soft" : "border-transparent hover:bg-surface"}`}>
+                <span className="block text-sm font-medium text-ink">「{quote.text}」</span>
+                <span className="mt-0.5 block text-sm text-soft lg:text-xs">{sourceTitle(state, quote.materialId)}</span>
               </button>
             </li>
           ))}
@@ -145,7 +145,7 @@ export function Evidence({ quotes, children }: { quotes: Quote[]; children?: Rea
       </div>
       {current && (source
         ? <SourceText key={current.materialId} text={source.text} quotes={inSame} active={current.text} />
-        : <p className="right-x border-t border-line py-4 text-soft">这份材料已经去掉了</p>)}
+        : <p className="right-x border-t border-line py-4 text-sm text-soft">这份材料已经去掉了</p>)}
     </div>
   );
 }
@@ -162,11 +162,11 @@ function SourceText({ text, quotes, active }: { text: string; quotes: string[]; 
   }, [active]);
   const missing = active !== null && !text.includes(active);
   return (
-    <div ref={box} tabIndex={0} role="region" aria-label="原文" className="relative min-h-0 flex-1 overflow-y-auto right-x scroll-smooth border-t border-line bg-wash py-4">
+    <div ref={box} tabIndex={0} role="region" aria-label="原文" className="relative min-h-0 flex-1 overflow-y-auto right-x scroll-smooth border-t border-line bg-wash py-4 text-base leading-relaxed text-ink -outline-offset-2 first:border-t-0 lg:text-sm">
       {missing && <p className="mb-3"><Tag tone="soon">原文改过，找不到这句了</Tag></p>}
       <p className="whitespace-pre-wrap">
         {split(text, quotes).map((part, index) => part.quote === null ? part.text : (
-          <mark key={index} data-active={part.quote === active || undefined} className={`rounded-sm bg-mark text-ink ${part.quote === active ? "font-semibold" : ""}`}>{part.text}</mark>
+          <mark key={index} data-active={part.quote === active || undefined} className={`rounded-xs bg-mark px-0.5 text-ink ${part.quote === active ? "font-semibold" : ""}`}>{part.text}</mark>
         ))}
       </p>
     </div>

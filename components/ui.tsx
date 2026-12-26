@@ -156,7 +156,7 @@ export function Menu({ label, children, align = "left" }: { label: ReactNode; al
   }, [open]);
   return (
     <div ref={box} className="lg:relative">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 max-w-full items-center gap-1.5 rounded-md text-left transition-colors hover:text-main lg:min-h-9">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="group flex min-h-11 max-w-full items-center gap-1.5 rounded-md text-left transition-colors hover:text-main lg:min-h-9">
         {label}<Chevron className={`transition-transform duration-150 ${open ? "rotate-180 text-main" : ""}`} />
       </button>
       {open && (

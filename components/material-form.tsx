@@ -55,24 +55,24 @@ export function MaterialForm({ material }: { material: Material | null }) {
   if (conflict) return <Conflict mine={input.text} theirs={conflict.text} onKeepMine={() => save(conflict.version)} onKeepTheirs={() => { finish(); close(); }} />;
 
   return (
-    <form action={() => save()} className="space-y-5">
+    <form action={() => save()} className="space-y-4">
       {material
         ? <textarea required aria-label="原文" value={input.text} onChange={event => update({ text: event.target.value })} rows={14} className={`${FIELD} py-2`} />
         : <PasteOrPick text={input.text} fileName={input.title} fileText={input.fileText} onChange={update} />}
       {material && <Field label="名字"><input value={input.title} maxLength={100} onChange={event => update({ title: event.target.value })} className={FIELD} /></Field>}
       {material && <PickKind kind={input.kind} onPick={kind => update({ kind })} />}
-      <div className="grid grid-cols-[minmax(0,1fr)_12.5rem] gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_13.25rem]">
         <Field label="谁发的"><input value={input.by ?? ""} maxLength={50} onChange={event => update({ by: event.target.value })} className={FIELD} /></Field>
         <Field label="什么时候"><input type="datetime-local" value={toInput(input.time)} onChange={event => update({ time: fromInput(event.target.value) })} className={FIELD} /></Field>
       </div>
       {!material && (
-        <label className="flex min-h-11 items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
           {/* 用 defaultChecked：没存上时浏览器会把表单还原，用 checked 的话，看着像没勾，存的却是勾了的。PickKind 里也一样 */}
-          <input type="checkbox" defaultChecked={input.anyProject} onChange={event => update({ anyProject: event.target.checked })} className="size-5 accent-main" />
+          <input type="checkbox" defaultChecked={input.anyProject} onChange={event => update({ anyProject: event.target.checked })} className="size-4.5 accent-main" />
           不确定是哪个项目
         </label>
       )}
-      <div className="flex gap-3">
+      <div className="flex gap-2.5">
         <Button type="submit" look="main">{material ? "存好" : "加进去"}</Button>
         {material && <Button onClick={() => { finish(); back(); }}>取消</Button>}
       </div>
@@ -80,7 +80,7 @@ export function MaterialForm({ material }: { material: Material | null }) {
   );
 }
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="block"><span className="mb-1 block text-sm text-soft">{label}</span>{children}</label>;
+const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="block"><span className="mb-1.5 block text-sm font-medium text-soft lg:text-xs">{label}</span>{children}</label>;
 
 function PickKind({ kind, onPick }: { kind: MaterialKind | null; onPick(kind: MaterialKind): void }) {
   // 原来是图片、项目卡的，也要留一个能选回来的
@@ -88,7 +88,7 @@ function PickKind({ kind, onPick }: { kind: MaterialKind | null; onPick(kind: Ma
   return (
     <div role="radiogroup" aria-label="这是什么" className="flex flex-wrap gap-2">
       {[...kinds].map(one => (
-        <label key={one} className="flex min-h-11 items-center rounded-lg border border-line px-4 has-checked:border-main has-checked:bg-main-soft has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-main lg:min-h-10">
+        <label key={one} className="flex min-h-11 items-center rounded-md border border-line bg-paper px-3.5 text-sm text-ink shadow-control transition-colors hover:border-line-strong has-checked:border-main has-checked:bg-main-soft has-checked:font-medium has-checked:text-main has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-main lg:min-h-9">
           <input type="radio" name="kind" className="sr-only" defaultChecked={kind === one} onChange={() => onPick(one)} />{KIND_NAMES[one]}
         </label>
       ))}
@@ -110,17 +110,17 @@ function PasteOrPick({ text, fileName, fileText, onChange }: { text: string; fil
     setReading(null);
   }
   return (
-    <div className="rounded-lg border border-line has-[textarea:focus]:border-main">
+    <div className="overflow-hidden rounded-md border border-line bg-paper shadow-control transition-colors hover:border-line-strong has-[textarea:focus]:border-main has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-1 has-[textarea:focus-visible]:outline-main">
       <textarea
         // 手机上不自动弹键盘，弹出来会盖住"选文件"
         required data-focus={wide || undefined} rows={11} aria-label="原文" placeholder="粘贴微信、便签、录音转写" disabled={reading !== null} value={text}
         onChange={event => onChange({ text: event.target.value, ...(!event.target.value && { title: "" }) })}
-        className="block w-full resize-none bg-transparent px-3 pt-2 outline-none"
+        className="block w-full resize-none bg-transparent px-3 pt-2.5 text-base text-ink outline-none max-sm:h-52 lg:text-sm"
       />
-      <div role="status" className="flex min-h-11 items-center gap-x-4 px-3 pb-1 text-soft">
+      <div role="status" className="flex min-h-11 items-center gap-x-4 border-t border-line bg-surface/60 px-3 text-sm text-soft">
         {reading ? `正在读“${reading}”…` : text && <span className="min-w-0 truncate">{fileName}</span>}
         {!reading && (!text || text === fileText) && (
-          <label className="flex min-h-11 shrink-0 cursor-pointer items-center text-main underline-offset-4 hover:underline has-focus-visible:outline-2 has-focus-visible:outline-main">
+          <label className="flex min-h-11 shrink-0 cursor-pointer items-center font-medium text-main decoration-main/50 underline-offset-4 hover:underline has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-main">
             <input
               type="file" className="sr-only" accept=".docx,.xlsx,.csv,.txt,.png,.jpg,.jpeg"
               onChange={event => {
@@ -162,14 +162,14 @@ function Version({ title, text, other, children }: { title: string; text: string
   return (
     <section>
       {/* 按钮挨着标题放，不靠右边：手机上右边会被那个网站的小标签压住 */}
-      <div className="mb-2 flex items-center gap-x-4"><h3 className="w-18 font-semibold">{title}</h3>{children}</div>
+      <div className="mb-2 flex items-center gap-x-4"><h3 className="w-18 text-sm font-semibold text-ink">{title}</h3>{children}</div>
       {text !== other && (
-        <div tabIndex={0} role="region" aria-label={title} className="max-h-64 overflow-y-auto rounded-lg bg-wash px-4 py-3 whitespace-pre-wrap">
+        <div tabIndex={0} role="region" aria-label={title} className="max-h-64 overflow-y-auto rounded-md border border-line bg-wash px-3.5 py-3 text-base leading-relaxed whitespace-pre-wrap text-ink lg:text-sm">
           {!lines.length && <p className="text-soft">比另一份少几行</p>}
           {lines.map(({ line, at, isNew }, index) => (
             <Fragment key={at}>
               {at > (lines[index - 1]?.at ?? -1) + 1 && <p className="text-soft">……</p>}
-              <p>{isNew ? <mark className="bg-mark text-ink">{line}</mark> : line || " "}</p>
+              <p>{isNew ? <mark className="rounded-xs bg-mark text-ink">{line}</mark> : line || " "}</p>
             </Fragment>
           ))}
         </div>

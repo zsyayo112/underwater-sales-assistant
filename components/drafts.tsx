@@ -14,7 +14,7 @@ export function Drafts() {
   const { state, draftId } = useApp();
   const draft = state.drafts.find(one => one.id === draftId);
   return (
-    <section id="drafts" aria-label="写好的内容" className="flex min-h-0 flex-1 flex-col scroll-mt-4 right-x pt-6 pb-8 lg:overflow-y-auto">
+    <section id="drafts" aria-label="写好的内容" className="flex min-h-0 flex-1 flex-col gap-y-3 scroll-mt-4 right-x pt-4 pb-8 lg:overflow-y-auto">
       {draft && <><DraftMenu draft={draft} /><DraftView key={draft.id} draft={draft} /></>}
     </section>
   );
@@ -24,7 +24,7 @@ export function Drafts() {
 export function DraftMenu({ draft }: { draft: Draft }) {
   const { state, pickDraft } = useApp();
   const { drafts } = state;
-  const name = <span className="min-w-0 truncate text-xl font-semibold">{draftLabel(draft, drafts)}</span>;
+  const name = <span className="min-w-0 truncate text-lg font-semibold tracking-[-0.01em]">{draftLabel(draft, drafts)}</span>;
   if (drafts.length === 1) return <p className="flex min-h-11 items-center">{name}</p>;
   return (
     <div className="relative min-w-0 max-lg:-mx-5 max-lg:px-5">
@@ -46,7 +46,7 @@ export function DraftView({ draft }: { draft: Draft }) {
   const [justSaved, setJustSaved] = useState(false);
   const { editing } = half;
   return (
-    <div className="mt-1">
+    <div>
       {needsFix(draft) && <Problems draft={draft} />}
       {editing
         ? <Editor draft={draft} half={half} onSaved={() => setJustSaved(true)} />
@@ -59,8 +59,8 @@ export function DraftView({ draft }: { draft: Draft }) {
 
 /** 为什么不能直接发。没写出来的，原因里已经说了要她自己写 */
 const Problems = ({ draft }: { draft: Draft }) => (
-  <div className="mb-3 rounded-lg bg-soon-soft px-4 py-3">
-    {!isUnwritten(draft) && <p className="font-semibold">没通过检查</p>}
+  <div className="mb-3 rounded-lg border border-soon-line bg-soon-soft px-4 py-3 text-sm text-ink">
+    {!isUnwritten(draft) && <p className="mb-1 font-semibold text-soon">没通过检查</p>}
     {draft.problems.map((problem, index) => <p key={index}><Phrases text={problem} /></p>)}
   </div>
 );
@@ -75,11 +75,11 @@ function Reading({ draft, onEdit }: { draft: Draft; onEdit(): void }) {
       <div ref={box}>
         {draft.sheet
           ? <SheetPreview draft={draft} sheet={draft.sheet} />
-          : <p className="rounded-xl bg-wash px-5 py-4 whitespace-pre-line">{draft.body}</p>}
+          : <p className="rounded-lg border border-line bg-surface px-4 py-3.5 text-base leading-relaxed whitespace-pre-line text-ink">{draft.body}</p>}
       </div>
       {draft.sheet ? <SheetButtons draft={draft} sheet={draft.sheet} box={box} onEdit={onEdit} /> : <MessageButtons draft={draft} box={box} onEdit={onEdit} />}
       {attached.map(other => (
-        <p key={other.id} className="mt-3">附件：<Button look="quiet" onClick={() => pickDraft(other.id)}>{other.title}</Button></p>
+        <p key={other.id} className="mt-3 text-sm text-soft">附件：<Button look="quiet" onClick={() => pickDraft(other.id)}>{other.title}</Button></p>
       ))}
     </>
   );
@@ -101,7 +101,7 @@ function SheetButtons({ draft, sheet, box, onEdit }: ButtonsProps & { sheet: She
     if (!printPage(draft.title)) setToast({ text: "这里存不了 PDF", button: { label: "复制表格", press: copy } });
   };
   return (
-    <div className="mt-3 flex flex-wrap gap-3">
+    <div className="mt-3.5 flex flex-wrap gap-2.5">
       {blanks > 0 && <Button look="main" onClick={onEdit}>填 {blanks} 格</Button>}
       <Button look={blanks || needsFix(draft) ? "plain" : "main"} onClick={print}>存成 PDF</Button>
       <Button onClick={copy}>{copied ? "已复制" : "复制"}</Button>
@@ -135,7 +135,7 @@ function MessageButtons({ draft, box, onEdit }: ButtonsProps) {
     setToast({ text: "勾掉了", button: { label: "恢复", press: () => act(backend => backend.editTodo(todo!.id, { state: before })) } });
   }
   return (
-    <div className="mt-3 flex flex-wrap gap-3">
+    <div className="mt-3.5 flex flex-wrap gap-2.5">
       <Button look={(copied && todo) || needsFix(draft) ? "plain" : "main"} onClick={copy}><span role="status">{copied ? "已复制" : "复制"}</span></Button>
       {copied && todo && <Button look="main" onClick={finish}>发了，勾掉</Button>}
       <Button look={needsFix(draft) && !copied ? "main" : "plain"} onClick={onEdit}>改</Button>
@@ -158,8 +158,8 @@ function Editor({ draft, half, onSaved }: { draft: Draft; half: HalfDone<Content
     <div>
       {sheet
         ? <SheetEditor sheet={sheet} title={draft.title} onChange={next => half.change({ sheet: next })}><GrowingText maxLength={5000} value={body} onChange={setBody} /></SheetEditor>
-        : <GrowingText autoFocus maxLength={5000} aria-label="消息" value={body} onChange={setBody} className="rounded-xl border-main px-5 py-4" />}
-      <div className="mt-4 flex gap-3">
+        : <GrowingText autoFocus maxLength={5000} aria-label="消息" value={body} onChange={setBody} className="rounded-lg! border-main px-4 py-3.5 text-base! leading-relaxed" />}
+      <div className="mt-3.5 flex gap-2.5">
         <Button look="main" disabled={isEmpty} className="disabled:opacity-60" onClick={save}>存好</Button>
         <Button onClick={half.finish}>取消</Button>
       </div>
@@ -179,9 +179,9 @@ function MakeHabit({ to, onDone }: { to: string; onDone(): void }) {
     }
   }
   return (
-    <form action={keep} className="mt-4 rounded-xl bg-main-soft px-5 py-4">
-      <label className="font-semibold" htmlFor="habit">以后给{to}都照这样吗？</label>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <form action={keep} className="mt-4 rounded-lg border border-main-line bg-main-soft px-4 py-3.5">
+      <label className="text-sm font-semibold text-ink" htmlFor="habit">以后给{to}都照这样吗？</label>
+      <div className="mt-2.5 flex flex-wrap gap-2">
         <input id="habit" name="text" maxLength={200} placeholder="例如：写短一点" className={FIELD} />
         <Button type="submit" look="main">以后都这样</Button>
         <Button onClick={onDone}>只改这次</Button>
@@ -192,7 +192,7 @@ function MakeHabit({ to, onDone }: { to: string; onDone(): void }) {
 
 /** 故意没写进去的，只给林可看，免得她以为漏了，自己又加回去 */
 const LeftOut = ({ items }: { items: Draft["leftOut"] }) => (
-  <p className="mt-4 text-sm text-soft">
+  <p className="mt-4 border-t border-line pt-3 text-sm leading-relaxed text-soft">
     没写：{items.map(({ what, why }, index) => <span key={index} className="inline-block">{what}（{why}）{index < items.length - 1 && "、"}</span>)}
   </p>
 );

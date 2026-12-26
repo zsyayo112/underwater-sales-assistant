@@ -11,19 +11,19 @@ export const countBlanks = (sheet: Sheet) => sheet.rows.flat().filter(isBlank).l
 /** 屏幕上的样子。空格子涂上颜色，提醒林可去填，不替她编 */
 export function SheetPreview({ draft, sheet }: { draft: Draft; sheet: Sheet }) {
   return (
-    <div className="rounded-xl border border-line px-4 py-4">
-      <p className="text-lg font-semibold text-balance"><Words text={headingOf(draft)} /></p>
-      {sheet.notice && <p className="mt-2 border-y-2 border-ink py-1 font-semibold text-pretty">{sheet.notice}</p>}
-      {draft.body && <p className="mt-2 whitespace-pre-line">{draft.body}</p>}
+    <div className="rounded-lg border border-line bg-paper p-4">
+      <p className="text-base font-semibold text-ink text-balance"><Words text={headingOf(draft)} /></p>
+      {sheet.notice && <p className="mt-2.5 border-y border-line-strong bg-surface px-2.5 py-1.5 text-sm font-semibold text-ink text-pretty">{sheet.notice}</p>}
+      {draft.body && <p className="mt-2.5 text-base leading-relaxed whitespace-pre-line text-ink lg:text-sm">{draft.body}</p>}
       {/* 格子能窄就窄，七八列也尽量一眼看全；文件名太长时才需要左右滑 */}
-      <div tabIndex={0} role="region" aria-label="表格，太宽时可以左右滑" className="mt-3 overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
-          <Head columns={sheet.columns} cell="min-w-10 border border-line bg-wash px-1 py-1.5 text-left align-top font-semibold" />
+      <div tabIndex={0} role="region" aria-label="表格，太宽时可以左右滑" className="mt-3 overflow-x-auto rounded-md border border-line">
+        <table className="w-full border-collapse text-sm tabular-nums lg:text-xs">
+          <Head columns={sheet.columns} cell="min-w-10 border-r border-b border-line bg-surface px-1 py-2 text-left align-top font-semibold text-soft last:border-r-0 lg:px-2" />
           <tbody>
             {sheet.rows.map((row, index) => (
               <tr key={index}>
                 {row.map((value, column) => (
-                  <td key={column} className={`border border-line px-1 py-2 align-top break-keep wrap-normal ${isBlank(value) ? "bg-soon-soft" : ""}`}>{isBlank(value) ? <span className="sr-only">待填</span> : value}</td>
+                  <td key={column} className={`border-r border-b border-line px-1 py-2 align-top text-ink break-keep wrap-normal last:border-r-0 lg:px-2 [tr:last-child>&]:border-b-0 ${isBlank(value) ? "bg-soon-soft" : ""}`}>{isBlank(value) ? <span className="sr-only">待填</span> : value}</td>
                 ))}
               </tr>
             ))}
@@ -60,10 +60,10 @@ export function SheetEditor({ sheet, title, onChange, children }: EditorProps) {
       <Cell label="必须写明的话"><GrowingText value={sheet.notice} onChange={notice => onChange({ ...sheet, notice })} /></Cell>
       <Cell label="说明">{children}</Cell>
       {sheet.rows.map((row, at) => (
-        <div key={at} role="group" aria-label={`第 ${at + 1} 行`} className="space-y-2 border-t border-line pt-2">
+        <div key={at} role="group" aria-label={`第 ${at + 1} 行`} className="space-y-2.5 border-t border-line pt-3">
           {sheet.rows.length > 1 && (
             <div className="flex min-h-11 items-center justify-between">
-              <p className="font-semibold">第 {at + 1} 行</p>
+              <p className="text-sm font-semibold text-ink">第 {at + 1} 行</p>
               <Cross name={`去掉第 ${at + 1} 行`} className="-mr-3" onClick={() => setRows(sheet.rows.filter((_, index) => index !== at))} />
             </div>
           )}
@@ -79,8 +79,8 @@ export function SheetEditor({ sheet, title, onChange, children }: EditorProps) {
 
 function Cell({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid items-center gap-x-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
-      <span className="text-soft">{label}</span>{children}
+    <label className="grid items-center gap-x-3 gap-y-1.5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+      <span className="text-sm font-medium text-soft lg:text-xs">{label}</span>{children}
     </label>
   );
 }

@@ -42,6 +42,9 @@ export function Todos() {
   );
 }
 
+/** 去掉的划一道线。标题是一截一截排的，要划在每一截上，划在外面不显示 */
+const STRUCK = "*:line-through *:decoration-soft/60";
+
 function TodoRow({ todo, lead = false }: { todo: Todo; lead?: boolean }) {
   const { state, draftId, open } = useApp();
   const edit = useEditTodo();
@@ -60,16 +63,16 @@ function TodoRow({ todo, lead = false }: { todo: Todo; lead?: boolean }) {
     </>
   );
   return (
-    <li className={`flex gap-x-3 border-t border-line first:border-t-0 lg:-ml-9 ${lead ? "py-3 lg:py-5" : "py-4"} ${active ? "joined border-transparent" : ""}`}>
+    <li className={`flex gap-x-3 border-t border-line first:border-t-0 lg:-ml-9 lg:gap-x-4 ${lead ? "py-4 lg:py-5" : "py-3.5"} ${active ? "joined border-transparent" : ""}`}>
       <Check todo={todo} />
-      <div className="ledger min-w-0 flex-1">
+      <div className="ledger min-w-0 flex-1 lg:items-baseline">
         <When todo={todo} />
         <div className="min-w-0">
-          <h3 className={`text-balance ${lead ? "text-xl font-semibold" : closed ? "text-soft" : group === "在等" ? "" : "font-semibold"} ${todo.removed ? "line-through" : ""}`}>
+          <h3 className={`text-balance ${lead ? "text-lg font-semibold tracking-[-0.015em] text-ink" : closed ? "text-base text-soft" : group === "在等" ? "text-base text-ink" : "text-base font-semibold text-ink"} ${todo.removed ? STRUCK : ""}`}>
             <Phrases text={todo.title} fit={lead ? 14 : 18} />
           </h3>
-          {todo.to && !mentions(todo.title, todo.to, state.people) && <p className="text-sm text-soft">找{todo.to}</p>}
-          <div className={closed ? "text-sm text-soft" : "mt-0.5 text-soft"}><TwoLines text={todo.why} /></div>
+          {todo.to && !mentions(todo.title, todo.to, state.people) && <p className="mt-0.5 text-sm text-soft">找{todo.to}</p>}
+          <div className={closed ? "mt-0.5 text-sm text-soft" : "mt-1 text-sm leading-relaxed text-soft"}><TwoLines text={todo.why} /></div>
           {draft && needsFix(draft) && !closed && <p className="mt-1"><Tag tone="soon">{isUnwritten(draft) ? "消息没写出来" : "消息没通过检查"}</Tag></p>}
           {todo.missing && !closed ? <Missing todo={todo}>{buttons}</Missing> : <Buttons>{buttons}</Buttons>}
         </div>
@@ -78,7 +81,7 @@ function TodoRow({ todo, lead = false }: { todo: Todo; lead?: boolean }) {
   );
 }
 
-const Buttons = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-x-5">{children}</div>;
+const Buttons = ({ children }: { children: ReactNode }) => <div className="mt-1 flex flex-wrap items-center gap-x-4">{children}</div>;
 
 /** 电脑上消息就在右边，点了换过去；手机上点了从下面升起 */
 function DraftButton({ draft, lead }: { draft: Draft; lead: boolean }) {
@@ -100,20 +103,20 @@ function When({ todo }: { todo: Todo }) {
   if (group === "在等") {
     const who = todo.waitingFor ?? "对方";
     return (
-      <div className="max-lg:mb-1 max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-2">
-        <p className="font-semibold">{due?.urgency === "过期" ? <Tag tone="soon">该问{who}一声了</Tag> : `在等${who}`}</p>
+      <div className="max-lg:mb-1 max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-0.5">
+        <p className="text-sm font-medium text-ink">{due?.urgency === "过期" ? <Tag tone="soon">该问{who}一声了</Tag> : `在等${who}`}</p>
         {due?.urgency === "快到期" && isHeldUp(todo) && <p><Tag tone="soon">{due.left}</Tag></p>}
-        {due && <p className="text-sm text-soft">{due.when}</p>}
-        {todo.dueText && <p className="text-sm text-soft"><Phrases text={todo.dueText} /></p>}
+        {due && <p className="text-sm text-soft tabular-nums lg:mt-0.5 lg:text-xs">{due.when}</p>}
+        {todo.dueText && <p className="text-sm text-soft lg:mt-0.5 lg:text-xs"><Phrases text={todo.dueText} /></p>}
       </div>
     );
   }
-  if (!due) return todo.dueText ? <p className="font-semibold max-lg:text-sm"><Phrases text={todo.dueText} /></p> : nothing;
-  if (due.urgency === "还早") return <p className="font-semibold max-lg:mb-1">{due.when}</p>;
+  if (!due) return todo.dueText ? <p className="text-sm font-medium text-ink max-lg:mb-1"><Phrases text={todo.dueText} /></p> : nothing;
+  if (due.urgency === "还早") return <p className="text-sm font-medium text-ink tabular-nums max-lg:mb-1">{due.when}</p>;
   return (
-    <div className="max-lg:mb-1 max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-2">
+    <div className="max-lg:mb-1 max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-0.5">
       <p><Tag tone={due.urgency === "过期" ? "late" : "soon"}>{due.left}</Tag></p>
-      <p className="text-sm text-soft">{due.when}</p>
+      <p className="text-sm text-soft tabular-nums lg:mt-0.5 lg:text-xs">{due.when}</p>
     </div>
   );
 }
@@ -123,17 +126,17 @@ function Check({ todo }: { todo: Todo }) {
   const { state, setToast } = useApp();
   const edit = useEditTodo();
   const done = todo.state === "已解决";
-  if (todo.removed) return <span className="size-6 shrink-0" />;
+  if (todo.removed) return <span className="size-5 shrink-0" />;
   async function toggle() {
     const before = stateBefore(todo, state.todos);
     const saved = await edit(todo, { state: done ? before : "已解决" });
     if (saved && !done) setToast({ text: "勾掉了", button: { label: "恢复", press: () => edit(todo, { state: before }) } });
   }
   return (
-    <label className="-m-2.5 flex size-11 shrink-0 items-center justify-center self-start">
+    <label className="-mx-3 -my-2.5 flex size-11 shrink-0 items-center justify-center self-start">
       <input type="checkbox" className="peer sr-only" checked={done} onChange={toggle} aria-label={`${done ? "已经做完" : "做完了，勾掉"}：${todo.title}`} />
-      <span className="flex size-6 items-center justify-center rounded-md border-2 border-soft bg-paper text-transparent peer-checked:border-line peer-checked:text-soft peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-main hover:border-main">
-        <svg aria-hidden viewBox="0 0 16 16" className="size-4"><path d="m3 8.5 3.2 3.2L13 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <span className="flex size-5 items-center justify-center rounded-sm border-[1.5px] border-muted bg-paper text-transparent shadow-control transition-colors peer-checked:border-line peer-checked:bg-surface peer-checked:text-soft peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-main hover:border-main">
+        <svg aria-hidden viewBox="0 0 16 16" className="size-3.5"><path d="m3 8.5 3.2 3.2L13 5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </span>
     </label>
   );
@@ -170,9 +173,9 @@ function Missing({ todo, children }: { todo: Todo; children: ReactNode }) {
 
   return (
     <>
-      <p className="mt-0.5"><Phrases text={todo.missing ?? ""} /></p>
+      <p className="mt-1 text-sm text-ink"><Phrases text={todo.missing ?? ""} /></p>
       {filling ? (
-        <form action={fill} className="mt-2 flex flex-wrap gap-2">
+        <form action={fill} className="mt-2.5 flex flex-wrap gap-2">
           <input name="text" autoFocus aria-label="把缺的写在这里" className={`${FIELD} min-w-0 basis-full lg:flex-1 lg:basis-52`} />
           <Button type="submit" look="main">补上</Button>
           <Button onClick={() => setFilling(false)}>取消</Button>

@@ -60,9 +60,9 @@ export function Workbench({ demo, scenario, project }: { demo: boolean; scenario
           <RunStrip />
           <div className="left-x"><Headline /><Changes /><Todos /></div>
         </div>
-        <aside className={`relative flex flex-col lg:sticky lg:top-14 lg:row-span-2 lg:h-[calc(100dvh-3.5rem-var(--covered))] lg:self-start lg:overflow-clip ${drafts.length ? "max-lg:mt-12" : "max-lg:*:first:hidden"} ${hasAside ? "bg-paper lg:border-l lg:border-line" : ""}`}>
+        <aside className={`relative flex flex-col lg:sticky lg:top-14 lg:row-span-2 lg:h-[calc(100dvh-3.5rem-var(--covered))] lg:self-start lg:overflow-clip ${drafts.length ? "max-lg:mt-10 max-lg:border-y max-lg:border-line" : "max-lg:*:first:hidden"} ${hasAside ? "bg-paper lg:border-l lg:border-line" : ""}`}>
           <Drafts />
-          {state.lastRunAt && <div className="right-x border-t border-line py-3 max-lg:hidden"><AskBox /></div>}
+          {state.lastRunAt && <div className="right-x border-t border-line bg-paper py-3 max-lg:hidden"><AskBox /></div>}
           {view && <Panel view={view} hasBack={panels.length > 1} />}
         </aside>
         <div className="left-x min-w-0 pb-16"><Facts /><Materials /><AskSection /><Footer /></div>
@@ -81,7 +81,7 @@ function Dock() {
   const news = chatNews(asking, hasNews);
   if (!state.lastRunAt && !next) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-line bg-paper px-5 pt-2 pb-[calc(max(0.5rem,env(safe-area-inset-bottom))+var(--covered))] lg:hidden print:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-line bg-paper px-5 pt-2 pb-[calc(max(0.5rem,env(safe-area-inset-bottom))+var(--covered))] lg:hidden print:hidden">
       {state.lastRunAt && <Button className={`flex-1 ${news && hasNews ? "border-main text-main" : ""}`} onClick={() => open({ kind: "ask" })}>{news ?? "问助手"}</Button>}
       {next
         ? <Button look={next.look} className="flex-1" onClick={next.press}>{next.label}</Button>
@@ -93,7 +93,7 @@ function Dock() {
 function Opening({ problem, onRetry }: { problem: string | null; onRetry(): unknown }) {
   return (
     <main className="left-x pt-24">
-      <h1 className="text-[1.625rem]/10 font-semibold lg:text-[2.125rem]/13">林可的跟进助手</h1>
+      <h1 className="text-[1.5rem]/9 font-semibold tracking-[-0.02em] lg:text-[1.875rem]/11">林可的跟进助手</h1>
       {problem ? (
         <><p className="mt-3">{problem}</p><Button look="main" className="mt-5" onClick={onRetry}>再打开一次</Button></>
       ) : <p className="mt-3 text-soft">正在打开…</p>}

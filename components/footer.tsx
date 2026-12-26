@@ -25,8 +25,8 @@ export function Footer() {
   return (
     <footer className="mt-16 border-t border-line pt-2">
       {asking ? (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <p>{words.warning}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-sm text-ink max-lg:basis-full">{words.warning}</p>
           <Button onClick={clear}>{words.sure}</Button>
           <Button look="quiet" onClick={() => setAsking(false)}>取消</Button>
         </div>

@@ -28,21 +28,21 @@ export function Ask() {
           <div className="mt-auto shrink-0">
             {chat.map(turn => (turn.role === "林可" ? <Question key={turn.id} text={turn.text} /> : <Reply key={turn.id} turn={turn} onLeave={remember} />))}
             {asking && <Question text={asking.question} />}
-            {isWaiting && <p className="text-soft"><span aria-hidden className="mr-2 inline-block size-2 animate-pulse rounded-full bg-main align-middle" />{progressText(asking, offline)}</p>}
+            {isWaiting && <p className="mt-1 flex items-start gap-2 text-sm text-soft"><span aria-hidden className="mt-[calc((1lh-0.375rem)/2)] inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-main" />{progressText(asking, offline)}</p>}
             {asking?.state === "没答成" && (
               <>
-                <p className="text-late">{asking.error}</p>
+                <p className="mt-1 text-sm font-medium text-late">{asking.error}</p>
                 {asking.canRetry && <Button className="mt-2" onClick={() => void ask(asking.question)}>再问一次</Button>}
               </>
             )}
             {ideas.length > 0 && (
-              <ul className={chat.length ? "mt-4" : ""}>
+              <ul className={chat.length ? "mt-4 border-t border-line pt-2" : ""}>
                 {ideas.map(idea => <li key={idea}><Button look="quiet" className="text-left whitespace-normal" onClick={() => void ask(idea)}>{idea}</Button></li>)}
               </ul>
             )}
           </div>
         </div>
-        {isBelow && <div className="absolute inset-x-0 bottom-3 flex justify-center"><Button className="shadow-lg" onClick={showLast}>看回答</Button></div>}
+        {isBelow && <div className="absolute inset-x-0 bottom-3 flex justify-center"><Button className="shadow-menu" onClick={showLast}>看回答</Button></div>}
       </div>
       <Spoken />
       <div className="right-x border-t border-line py-3"><AskBox inPanel /></div>
@@ -66,7 +66,8 @@ function Spoken() {
 
 /** 太长的先放四行，点一下看全 */
 function Question({ text }: { text: string }) {
-  const look = "mt-6 mb-1 font-semibold whitespace-pre-line first:mt-1";
+  // 线画在这一块上面的空里。问题停在最上面时，线和空都滚出去了，字顶着头，不白占地方，也不会和标题下面那条叠成两条
+  const look = "relative mt-9 mb-1.5 text-base font-semibold whitespace-pre-line text-ink before:absolute before:inset-x-0 before:-top-4 before:border-t before:border-line first:mt-2 first:before:hidden";
   const said = <span className="sr-only">你问：</span>;
   if (text.length <= 120 && text.split("\n").length <= 4) return <p data-question className={look}>{said}{text}</p>;
   return (
@@ -87,13 +88,13 @@ function Reply({ turn, onLeave }: { turn: ChatTurn; onLeave(): void }) {
   return (
     <div>
       {/* 一行一行分开认数，不然上一行结尾的数会和下一行开头的粘在一起 */}
-      {turn.text.split("\n").map((line, index) => <p key={index} className="min-h-[1lh]"><Struck text={line} only={dead} /></p>)}
+      {turn.text.split("\n").map((line, index) => <p key={index} className="min-h-[1lh] text-base leading-relaxed text-ink"><Struck text={line} only={dead} /></p>)}
       {turn.quotes.length > 0 && (
-        <ul className="mt-1">
+        <ul className="mt-2 space-y-1">
           {turn.quotes.slice(0, all ? undefined : FIRST_QUOTES).map(({ materialId, text }, index) => (
             <li key={index}>
-              <button type="button" onClick={show(materialId, text)} className="min-h-11 w-full border-l-2 border-line py-1 pl-3 text-left hover:border-main">
-                「{text}」<span className="block text-sm text-soft">{sourceTitle(state, materialId)}</span>
+              <button type="button" onClick={show(materialId, text)} className="min-h-11 w-full border-l-2 border-line py-1.5 pl-3 text-left text-sm text-ink transition-colors hover:border-main hover:bg-surface/60">
+                「{text}」<span className="mt-0.5 block text-sm text-soft lg:text-xs">{sourceTitle(state, materialId)}</span>
               </button>
             </li>
           ))}
