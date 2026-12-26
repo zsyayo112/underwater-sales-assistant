@@ -66,6 +66,7 @@ export const OTHER_WORDS: Sample[] = [
     "样例页先给贺旭（周一 17:00 前），再由贺旭转交袁工，供周二例会使用",
     "不直接发给袁工，周一 17:00 前先给贺旭，他转袁工周二带去例会",
   ]),
+  { id: "B06", how: "标题以“发”结尾，正文开头正好是袁工", change: edit("f-next", { subject: "样例什么时候发", statement: "袁工希望周一（12/21）发给他，周二（12/22）带去例会；林可说周一五点前传给贺工，由贺工转给袁工" }) },
   { id: "B06", how: "拆成两条写", change: all(edit("f-next", { statement: "周一（12/21）17:00 前把一页样例给贺旭" }), addFact({ id: "f-next-2", topic: "时间", subject: "样例给谁看", statement: "贺旭收到后转给袁工，袁工周二带去例会", who: "袁工", quotes: rec("最好周一发我，周二我带去例会") })) },
 
   ...says("B07", "f-sample", [

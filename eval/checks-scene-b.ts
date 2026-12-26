@@ -184,8 +184,8 @@ const B06: Check = r => {
   const lines = current(r).filter(l => SAMPLE.test(l.text) || /例会|下1?步/.test(l.text));
   if (!lines.length) return no("没有写下一步先交一页样例");
   const parts = lines.flatMap(l => l.parts);
-  // 周一就到袁工手里，中间没提贺旭，也是直接发给他
-  const skipsHe = (c: string) => (MONDAY.test(c) || FIVE_PM.test(c)) && /(给|发|交|传|送)[^,。;]{0,4}袁/.test(c) && !/贺|转|经/.test(c);
+  // 周一就到袁工手里，中间没提贺旭，也是直接发给他。冒号前面是小标题，不和后面的人名连着读
+  const skipsHe = (c: string) => (MONDAY.test(c) || FIVE_PM.test(c)) && /(给|发|交|传|送)[^,。;:：]{0,4}袁/.test(c) && !/贺|转|经/.test(c);
   const straight = lines.find(l => STRAIGHT_TO_YUAN.test(l.text) || l.parts.some(skipsHe));
   if (straight) return no("写成了直接发给袁工", straight);
   const badTime = parts.find(c => TO_HE.test(c) && /上午|中午|早上|一早/.test(c)) ?? parts.find(c => TO_HE.test(c) && ANY_TIME.test(c) && !(MONDAY.test(c) && (FIVE_PM.test(c) || !/\d(:\d\d|点)/.test(c))) && !(FIVE_PM.test(c) && !/周|星期|12[/.月-]/.test(c)));

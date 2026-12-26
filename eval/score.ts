@@ -55,7 +55,25 @@ export interface Judge {
   caller: Caller;
 }
 
-export async function scoreResult(result: PipelineResult, scene: Scene, judge?: Judge): Promise<Score> {
+/** 同一份结果要问十几条，开头都一样。先问一条，等它进了缓存，其余的再一起问，只付缓存价 */
+function firstAlone({ gate, caller }: Judge): Judge {
+  let first: Promise<unknown> | undefined;
+  return {
+    caller,
+    gate: {
+      ...gate,
+      json: async (req, who) => {
+        if (first) await first;
+        const asked = gate.json(req, who);
+        first ??= asked.catch(() => {});
+        return asked;
+      },
+    },
+  };
+}
+
+export async function scoreResult(result: PipelineResult, scene: Scene, given?: Judge): Promise<Score> {
+  const judge = given && firstAlone(given);
   const because = (id: string) => scene.added.filter(a => a.changes.includes(id)).map(a => a.id);
   const judged = await Promise.all(scene.items.map(item => scoreItem(item, result, scene, because(item.id).length ? "只查泄露" : judge)));
   const items = judged.flatMap(j => j.item ?? []);
