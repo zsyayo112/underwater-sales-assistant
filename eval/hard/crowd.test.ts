@@ -45,7 +45,8 @@ async function openSite(meddle: Meddle = () => {}, model: FakeOptions = {}): Pro
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
-const crowd = (url: string, people = 4) => runCrowd({ url, people, retryMs: 5, waitMs: 20, lookMs: 5, longestMs: 10_000 }, () => {});
+// 看进度不能太勤：十几个人每 5 毫秒看一次，电脑忙着回话，整理反而慢
+const crowd = (url: string, people = 4) => runCrowd({ url, people, retryMs: 5, waitMs: 20, lookMs: 100, longestMs: 60_000 }, () => {});
 const failed = (visits: Visit[]) => judgeCrowd(visits).filter(check => check.ok === false).map(check => check.rule);
 const refuse = (status: number, message: string) => Response.json({ code: status === 429 ? "too_many" : "server", message }, { status });
 
@@ -61,7 +62,7 @@ describe("网站没毛病", () => {
     // 只有头一次没有编号，以后都是同一个
     expect(new Set(seen.filter(r => r.visitor).map(r => r.visitor)).size).toBe(12);
     expect(seen.filter(r => r.what === "GET state" && !r.visitor)).toHaveLength(12);
-  });
+  }, 60_000);
 });
 
 describe("网站有毛病，要抓得到", () => {
