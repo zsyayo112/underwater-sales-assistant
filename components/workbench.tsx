@@ -2,7 +2,8 @@
 // 整个页面。左边从上到下：最急的事、这次变了什么、要做的事、项目情况、材料；右边一直是写好的消息
 import { useCallback, useState } from "react";
 import { type App, AppContext, type PanelView, useApp } from "./app-context";
-import { AskBox, AskSection } from "./ask";
+import { AskBox, AskSection } from "./ask-box";
+import { chatNews } from "./ask-words";
 import { Changes } from "./changes";
 import { Drafts } from "./drafts";
 import { Facts } from "./facts";
@@ -74,12 +75,13 @@ export function Workbench({ demo, scenario, project }: { demo: boolean; scenario
 
 /** 手机上拇指够得到的地方：问助手，和这时候最该点的那个按钮。它们在页面里别的地方也都有。还没有结果时，只有正在整理才需要 */
 function Dock() {
-  const { state, open } = useApp();
+  const { state, asking, hasNews, open } = useApp();
   const next = useNextButton();
+  const news = chatNews(asking, hasNews);
   if (!state.lastRunAt && !next) return null;
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-line bg-paper px-5 pt-2 pb-[calc(max(0.5rem,env(safe-area-inset-bottom))+var(--covered))] lg:hidden print:hidden">
-      {state.lastRunAt && <Button className="flex-1" onClick={() => open({ kind: "ask" })}>问助手</Button>}
+      {state.lastRunAt && <Button className={`flex-1 ${news && hasNews ? "border-main text-main" : ""}`} onClick={() => open({ kind: "ask" })}>{news ?? "问助手"}</Button>}
       {next
         ? <Button look={next.look} className="flex-1" onClick={next.press}>{next.label}</Button>
         : <Button className="flex-1" onClick={() => open({ kind: "material", id: null })}>加材料</Button>}

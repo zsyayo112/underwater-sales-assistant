@@ -144,6 +144,8 @@
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
+    /* 一直转、一直闪的也只动一下，不然每 0.01 毫秒闪一次 */
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

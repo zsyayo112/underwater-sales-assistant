@@ -60,7 +60,7 @@ export function Panel({ view, onBack }: { view: PanelView; onBack: (() => void) 
       </header>
       <Content view={view} />
       {/* 手机上面板是独占的，放在它外面的提示条看得见、点不动，所以要放进来 */}
-      {!wide && <ToastBar />}
+      {!wide && <ToastBar high={view.kind === "ask"} />}
     </dialog>
   );
 }

@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PageState } from "@/src/shared/api";
 import type { RunView } from "@/src/shared/types";
-import { type Backend, messageOf, realBackend, RequestError } from "./api";
+import { type Backend, isOffline, messageOf, realBackend, RequestError } from "./api";
+import { addingOnce } from "./once";
 import { keep, recall } from "./saved";
-import { toMs } from "./time";
 import { jumpTo } from "./ui";
+import { useAsking } from "./use-asking";
+import { useNow } from "./use-now";
 import { groupOf, isWorking, onlyForward } from "./words";
 
 export interface Toast {
@@ -19,23 +21,8 @@ export interface Toast {
   };
 }
 
-const openBackend = async (demo: boolean, scenario: string | null): Promise<Backend> =>
-  demo ? (await import("./demo")).createDemo(scenario) : realBackend;
-
-/** 没拨过时间时，页面开着也要往前走，不然"还有 1 小时"会一直不变 */
-function useNow(state: PageState | null): number {
-  const [passed, setPassed] = useState(0);
-  const base = state?.now;
-  const isSet = state?.nowIsSet;
-  useEffect(() => {
-    setPassed(0);
-    if (!base || isSet) return;
-    const start = Date.now();
-    const timer = setInterval(() => setPassed(Date.now() - start), 30_000);
-    return () => clearInterval(timer);
-  }, [base, isSet]);
-  return base ? toMs(base) + (isSet ? 0 : passed) : 0;
-}
+const openBackend = async (demo: boolean, scenario: string | null, projectNow: () => string | null): Promise<Backend> =>
+  addingOnce(demo ? (await import("./demo")).createDemo(scenario) : realBackend, projectNow);
 
 /** 刷新以后还在同一个项目。除了记在浏览器里，也写进网址，发给别人能直接打开 */
 function showInAddress(id: string) {
@@ -70,7 +57,8 @@ function doneToast(old: PageState | null, now: PageState): Toast {
 const TOAST_STAYS = 7000;
 
 export function useAssistant(demo: boolean, scenario: string | null, firstProject: string | null) {
-  const [ready] = useState(() => openBackend(demo, scenario));
+  const project = useRef(firstProject);
+  const [ready] = useState(() => openBackend(demo, scenario, () => project.current));
   const [state, setState] = useState<PageState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -82,7 +70,6 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
   }, [toast]);
   /** 点了"重新整理"却没排上的原因 */
   const [runProblem, setRunProblem] = useState<string | null>(null);
-  const project = useRef(firstProject);
   const latest = useRef(0);
   /** 页面上现在显示的。整理完要拿它和新的比 */
   const shown = useRef<PageState | null>(null);
@@ -108,31 +95,39 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
   }, [load]);
   useEffect(() => { void retry(); }, [retry]);
 
-  /** 做一件事，再把整页数据取一遍，保证看到的和存下的一样。没成功就告诉她原因，返回 null */
-  const act = useCallback(async <T,>(work: (backend: Backend) => Promise<T>): Promise<T | null> => {
+  /** 页面上的已经旧了，还没取到新的。取不到就隔两秒再取 */
+  const [isBehind, setBehind] = useState(false);
+  useEffect(() => {
+    if (!isBehind) return;
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const again = async () => {
+      if (await load().catch(() => null)) setBehind(false);
+      else if (!gone) timer = setTimeout(again, 2000);
+    };
+    timer = setTimeout(again, 2000);
+    return () => { gone = true; clearTimeout(timer); };
+  }, [isBehind, load]);
+  const refresh = useCallback(() => load().catch(() => { setBehind(true); return null; }), [load]);
+
+  /**
+   * 做一件事，再把整页数据取一遍，保证看到的和存下的一样。没成功返回 null，并告诉她原因：默认用提示条，给了 tell 就交给它。
+   * 事情做成了、只是整页没取到，不能说没成功，不然她会再做一遍。过一会儿再取就行。
+   */
+  const act = useCallback(async <T,>(work: (backend: Backend) => Promise<T>, tell?: (problem: string) => void): Promise<T | null> => {
     try {
       const result = await work(await ready);
-      await load();
+      await refresh();
       return result;
     } catch (error) {
-      setToast({ text: messageOf(error) });
-      // 别处已经改过或者已经没了，把最新的取回来，再点一次就能成
-      if (error instanceof RequestError && ["conflict", "not_found"].includes(error.code)) await load().catch(() => {});
+      (tell ?? (text => setToast({ text })))(messageOf(error));
+      // 别处已经改过或者已经没了，把最新的取回来，再点一次就能成。断网时说不准做成了没有，也要看一眼
+      if (isOffline(error) || (error instanceof RequestError && ["conflict", "not_found"].includes(error.code))) await refresh();
       return null;
     }
-  }, [ready, load]);
+  }, [ready, refresh]);
 
-  /** 问助手的框里还没发出去的字。右下角的框和面板里的框是同一句，在哪个框里都能接着写 */
-  const [question, setQuestion] = useState("");
-  /** 已经问出去、还没等到回答的那句 */
-  const [asking, setAsking] = useState<string | null>(null);
-  const ask = useCallback(async (text: string) => {
-    setAsking(text);
-    const answer = await act(backend => backend.ask({ id: crypto.randomUUID(), projectId: project.current!, question: text }));
-    setAsking(null);
-    // 没问成就把字还给她，不用重打。等的时候她又写了别的，就留新写的
-    if (!answer) setQuestion(old => old || text);
-  }, [act]);
+  const chat = useAsking({ ready, state, setState, load, refresh, project });
 
   // ---------- 整理 ----------
 
@@ -198,5 +193,5 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
     return added !== null;
   }, [act, switchProject]);
 
-  return { state, setState, now: useNow(state), loadError, retry, act, question, setQuestion, asking, ask, toast, setToast, runProblem, start, actOnRun, switchProject, addProject };
+  return { state, setState, now: useNow(state), loadError, retry, act, ...chat, toast, setToast, runProblem, start, actOnRun, switchProject, addProject };
 }

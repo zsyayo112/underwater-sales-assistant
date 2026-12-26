@@ -1,116 +1,106 @@
 "use client";
-// 问助手：随时能问，回答带出处。助手提议记成新材料时，点了才存
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+// 问助手：随时能问，回答带出处
+import { useEffect, useRef, useState } from "react";
 import type { ChatTurn } from "@/src/shared/types";
-import { type PanelView, useApp } from "./app-context";
-import { toIso } from "./time";
-import { Button, Section, useWide } from "./ui";
-import { questionIdeas, sourceTitle } from "./words";
+import { useApp } from "./app-context";
+import { AskBox } from "./ask-box";
+import { progressText, questionIdeas } from "./ask-words";
+import { useChatScroll } from "./chat-scroll";
+import { Suggest } from "./suggest";
+import { Button, Struck, SUMMARY } from "./ui";
+import { deadNumbers, sourceTitle } from "./words";
 
 export function Ask() {
-  const { state, asking, ask } = useApp();
-  const box = useRef<HTMLDivElement>(null);
-  const count = state.chat.length;
-  // 有了新的一句，就滚到最下面
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [count, asking]);
+  const { state, asking, offline, ask, markSeen } = useApp();
+  const { chat } = state;
+  const isWaiting = asking?.state === "在答";
+  const { box, onScroll, remember, isBelow, showLast } = useChatScroll(state.projectId, `${chat.at(-1)?.id} ${asking?.state}`, isWaiting ? asking.id : null);
+  useEffect(markSeen, [markSeen]);
+  const asked = new Set(chat.map(turn => turn.text));
+  const ideas = asking ? [] : questionIdeas(state.facts, state.todos).filter(idea => !asked.has(idea)).slice(0, chat.length ? 2 : 3);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={box} className="right-x min-h-0 flex-1 overflow-y-auto pb-4" aria-live="polite">
-        {!count && !asking && <Ideas onPick={ask} />}
-        {state.chat.map(turn => (turn.role === "林可" ? <Question key={turn.id} text={turn.text} /> : <Reply key={turn.id} turn={turn} />))}
-        {asking && <><Question text={asking} /><p className="text-soft">正在材料里找…</p></>}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* 读屏软件不跟着念这一块，不然问题会念两遍；要念的在 Spoken 里 */}
+        <div ref={box} onScroll={onScroll} role="log" aria-live="off" aria-label="聊过的" tabIndex={0} className="right-x flex min-h-0 flex-1 flex-col overflow-y-auto pb-4 -outline-offset-2">
+          {/* 话少时靠着最下面。手机上键盘弹出来，浏览器会把输入框推到键盘上方，挨着它的才看得见 */}
+          <div className="mt-auto shrink-0">
+            {chat.map(turn => (turn.role === "林可" ? <Question key={turn.id} text={turn.text} /> : <Reply key={turn.id} turn={turn} onLeave={remember} />))}
+            {asking && <Question text={asking.question} />}
+            {isWaiting && <p className="text-soft"><span aria-hidden className="mr-2 inline-block size-2 animate-pulse rounded-full bg-main align-middle" />{progressText(asking, offline)}</p>}
+            {asking?.state === "没答成" && (
+              <>
+                <p className="text-late">{asking.error}</p>
+                {asking.canRetry && <Button className="mt-2" onClick={() => void ask(asking.question)}>再问一次</Button>}
+              </>
+            )}
+            {ideas.length > 0 && (
+              <ul className={chat.length ? "mt-4" : ""}>
+                {ideas.map(idea => <li key={idea}><Button look="quiet" className="text-left whitespace-normal" onClick={() => void ask(idea)}>{idea}</Button></li>)}
+              </ul>
+            )}
+          </div>
+        </div>
+        {isBelow && <div className="absolute inset-x-0 bottom-3 flex justify-center"><Button className="shadow-lg" onClick={showLast}>看回答</Button></div>}
       </div>
+      <Spoken />
       <div className="right-x border-t border-line py-3"><AskBox inPanel /></div>
     </div>
   );
 }
 
-function Ideas({ onPick }: { onPick(question: string): unknown }) {
-  const { state } = useApp();
+/** 只给读屏软件听：开始答了、答的是什么、没答成。打开聊天时不念以前的 */
+function Spoken() {
+  const { state, asking } = useApp();
+  const last = state.chat.at(-1);
+  const [text, setText] = useState("");
+  const heard = useRef<string | undefined>(last?.id);
+  useEffect(() => {
+    if (asking) setText(asking.state === "在答" ? "正在答" : asking.error ?? "");
+    else if (last && last.id !== heard.current) setText(last.text);
+    heard.current = last?.id;
+  }, [asking?.state, last?.id]);
+  return <p role="status" className="sr-only">{text}</p>;
+}
+
+/** 太长的先放四行，点一下看全 */
+function Question({ text }: { text: string }) {
+  const look = "mt-6 mb-1 font-semibold whitespace-pre-line first:mt-1";
+  const said = <span className="sr-only">你问：</span>;
+  if (text.length <= 120 && text.split("\n").length <= 4) return <p data-question className={look}>{said}{text}</p>;
   return (
-    <ul>
-      {questionIdeas(state.facts, state.todos).map(idea => <li key={idea}><Button look="quiet" className="text-left whitespace-normal" onClick={() => onPick(idea)}>{idea}</Button></li>)}
-    </ul>
+    <details data-question className={`group/text ${look}`}>
+      <summary className={SUMMARY}><span className="line-clamp-4 group-open/text:line-clamp-none">{said}{text}</span></summary>
+    </details>
   );
 }
 
-const Question = ({ text }: { text: string }) => <p className="mt-6 mb-1 font-semibold first:mt-1"><span className="sr-only">你问：</span>{text}</p>;
+const FIRST_QUOTES = 3;
 
-function Reply({ turn }: { turn: ChatTurn }) {
+function Reply({ turn, onLeave }: { turn: ChatTurn; onLeave(): void }) {
   const { state, openNext } = useApp();
-  const source = (view: PanelView) => () => openNext(view);
+  const [all, setAll] = useState(false);
+  // 答的时候还能用、后来不能用了的价，在这里也要划掉，不然她会照着旧的回答去报
+  const dead = deadNumbers(state.facts).map(({ yuan }) => yuan);
+  const show = (materialId: string, quote: string) => () => { onLeave(); openNext({ kind: "source", materialId, quote }); };
   return (
     <div>
-      <p className="whitespace-pre-line">{turn.text}</p>
+      {/* 一行一行分开认数，不然上一行结尾的数会和下一行开头的粘在一起 */}
+      {turn.text.split("\n").map((line, index) => <p key={index} className="min-h-[1lh]"><Struck text={line} only={dead} /></p>)}
       {turn.quotes.length > 0 && (
         <ul className="mt-1">
-          {turn.quotes.map(({ materialId, text }, index) => (
+          {turn.quotes.slice(0, all ? undefined : FIRST_QUOTES).map(({ materialId, text }, index) => (
             <li key={index}>
-              <button type="button" onClick={source({ kind: "source", materialId, quote: text })} className="min-h-11 w-full border-l-2 border-line py-1 pl-3 text-left hover:border-main">
+              <button type="button" onClick={show(materialId, text)} className="min-h-11 w-full border-l-2 border-line py-1 pl-3 text-left hover:border-main">
                 「{text}」<span className="block text-sm text-soft">{sourceTitle(state, materialId)}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {turn.suggestMaterial && <Suggest text={turn.suggestMaterial} />}
+      {!all && turn.quotes.length > FIRST_QUOTES && <Button look="quiet" onClick={() => setAll(true)}>再看 {turn.quotes.length - FIRST_QUOTES} 条</Button>}
+      {turn.suggestMaterial && <Suggest turn={turn} text={turn.suggestMaterial} />}
     </div>
-  );
-}
-
-function Suggest({ text }: { text: string }) {
-  const { state, act, start, setToast } = useApp();
-  // 刷新以后也认得出来：同样的话已经在材料里，就不再问一遍
-  const kept = state.materials.some(material => material.origin === "user" && material.text === text);
-  const [skipped, setSkipped] = useState(false);
-  if (skipped) return null;
-  if (kept) return <p className="mt-2 text-sm text-soft">已经记成材料</p>;
-  async function keep() {
-    const input = { projectId: state.projectId, kind: "note" as const, title: "聊天里说的新情况", time: toIso(Date.parse(state.now)), by: "林可", text };
-    if (await act(backend => backend.addMaterial(input))) setToast({ text: "记成材料了", button: { label: "重新整理", press: start, onPage: true } });
-  }
-  return (
-    <div className="mt-2 rounded-xl bg-main-soft px-4 py-3">
-      <p>“{text}”</p>
-      <div className="mt-2 flex gap-3"><Button look="main" onClick={keep}>记成材料</Button><Button onClick={() => setSkipped(true)}>不用记</Button></div>
-    </div>
-  );
-}
-
-/** 手机上排在材料后面。最下面那条按钮万一被浏览器的工具栏盖住，从这里也能问 */
-export function AskSection() {
-  const { state } = useApp();
-  if (useWide() || !state.lastRunAt) return null;
-  return <Section id="ask" title="问助手"><AskBox /></Section>;
-}
-
-/** 电脑上一直在右下角，随时能问；问了以后打开面板，面板里也用它 */
-export function AskBox({ inPanel = false }: { inPanel?: boolean }) {
-  const { state, question, setQuestion, asking, ask, open } = useApp();
-  // 手机上不自动放光标：键盘弹出来会挡住那几个能直接点的问题
-  const wide = useWide();
-  function send() {
-    const text = question.trim();
-    if (!text || asking) return;
-    setQuestion("");
-    if (!inPanel) open({ kind: "ask" });
-    void ask(text);
-  }
-  function onKeyDown(event: KeyboardEvent) {
-    // 中文输入法选字时也会按回车，这时候不能发出去
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    send();
-  }
-  return (
-    <form className="flex items-end gap-2" onSubmit={event => { event.preventDefault(); send(); }}>
-      <textarea
-        rows={1} value={question} onChange={event => setQuestion(event.target.value)} onKeyDown={onKeyDown} maxLength={1000}
-        data-focus={(inPanel && wide) || undefined} aria-label="问助手" placeholder={inPanel ? undefined : questionIdeas(state.facts, state.todos)[0]}
-        className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-lg border border-line bg-paper px-3 py-2"
-      />
-      <Button type="submit" className="lg:min-h-11">问</Button>
-    </form>
   );
 }

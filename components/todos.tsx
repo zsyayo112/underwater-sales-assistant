@@ -10,13 +10,12 @@ import { groupOf, isUnwritten, mentions, sortTodos, todoOf } from "./words";
 
 /** 改一条待办：先在页面上变，再存。没存上就变回原来的样子 */
 function useEditTodo() {
-  const { act, setState } = useApp();
+  const { act, setState, setToast } = useApp();
   const show = (next: Todo) => setState(old => old && { ...old, todos: old.todos.map(one => (one.id === next.id ? next : one)) });
   return async (todo: Todo, patch: EditTodo) => {
     show({ ...todo, ...patch });
-    const saved = await act(backend => backend.editTodo(todo.id, patch));
-    if (!saved) show(todo);
-    return saved;
+    // 先变回去，再由 act 去取最新的：断网时可能其实存上了，以取回来的为准
+    return act(backend => backend.editTodo(todo.id, patch), problem => { show(todo); setToast({ text: problem }); });
   };
 }
 

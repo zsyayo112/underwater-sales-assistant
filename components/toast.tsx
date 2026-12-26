@@ -5,7 +5,8 @@ import { useApp } from "./app-context";
 import { Button, useWide } from "./ui";
 import type { Toast } from "./use-assistant";
 
-export function ToastBar() {
+/** high：放到上面去。手机上聊天开着时，最下面是最后一句和它的按钮，不能盖住 */
+export function ToastBar({ high = false }: { high?: boolean }) {
   const { toast, setToast, close } = useApp();
   const wide = useWide();
   const box = useRef<HTMLDivElement>(null);
@@ -19,7 +20,7 @@ export function ToastBar() {
   return (
     <div role="status">
       {toast && (
-        <div ref={box} popover="manual" className="fixed inset-x-5 top-auto bottom-[calc(6rem+var(--covered))] mx-auto flex w-fit max-w-[36rem] items-center gap-x-5 rounded-xl bg-ink px-5 py-2.5 text-wash shadow-lg lg:right-auto lg:bottom-[calc(2rem+var(--covered))] lg:left-[calc(3rem+var(--side))] lg:mx-0 print:hidden">
+        <div ref={box} popover="manual" className={`fixed inset-x-5 ${high ? "top-[calc(12dvh+4rem)] bottom-auto" : "top-auto bottom-[calc(6rem+var(--covered))]"} mx-auto flex w-fit max-w-[36rem] items-center gap-x-5 rounded-xl bg-ink px-5 py-2.5 text-wash shadow-lg lg:top-auto lg:right-auto lg:bottom-[calc(2rem+var(--covered))] lg:left-[calc(3rem+var(--side))] lg:mx-0 print:hidden`}>
           <p className="min-w-0">{toast.text}</p>
           {toast.button && <Button look="quiet" className="font-semibold text-inherit!" onClick={() => press(toast.button!)}>{toast.button.label}</Button>}
         </div>

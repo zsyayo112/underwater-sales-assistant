@@ -1,5 +1,5 @@
 // 把数据变成给林可看的话。这里不写任何具体的人名和金额，换个项目也能用。
-import { amounts } from "@/src/shared/money";
+import { amounts, flat } from "@/src/shared/money";
 import type { PageState } from "@/src/shared/api";
 import type { Draft, Fact, Material, MaterialKind, Person, RunStep, RunView, Todo } from "@/src/shared/types";
 import { PRODUCT_ID } from "./shared-names";
@@ -88,24 +88,32 @@ export const isDeadPrice = (fact: Fact) => fact.topic === "价格" && fact.statu
 
 export interface DeadNumber {
   amount: string;
+  yuan: number;
   fact: Fact;
 }
 
+/** 还开着口的、只是估的、说别这么开的，只是提到这个数，不算又报了一次。和 src/agent/old-price.ts 里的是同一条规矩，改要一起改 */
+const STILL_OPEN = /没定|没算|没说|要问|重新|怎么算|不能|不算|口头|估|别[再按用报开拿照写填]/;
+
 /** 同一个数有好几种写法："6 万 8""6.8 万元"。认数用流程里那一套，两边说的才是同一个数 */
 export function deadNumbers(facts: Fact[]): DeadNumber[] {
+  // 后来又有人定了同一个数，它就能用了
+  const usable = new Set(facts.filter(fact => fact.topic === "价格" && fact.status === "有效" && !STILL_OPEN.test(fact.statement)).flatMap(fact => amounts(fact.statement).map(({ yuan }) => yuan)));
   const seen = new Map<number, DeadNumber>();
   for (const fact of facts.filter(isDeadPrice)) {
     const yuan = amounts(fact.statement).find(amount => amount.yuan !== null)?.yuan;
-    if (yuan && !seen.has(yuan)) seen.set(yuan, { amount: yuan < 10_000 ? `${yuan} 元` : `${yuan / 10_000} 万`, fact });
+    if (yuan && !usable.has(yuan) && !seen.has(yuan)) seen.set(yuan, { amount: yuan < 10_000 ? `${yuan} 元` : `${yuan / 10_000} 万`, yuan, fact });
   }
   return [...seen.values()];
 }
 
-/** 把一句话在金额前后切开，第 2、4、6……段是金额 */
-export function cutAtAmounts(text: string): string[] {
-  // 认数的时候去掉了空格，回来找的时候空格可有可无
-  const loose = amounts(text).map(({ raw }) => [...raw].map(char => char.replace(/[.*+?^${}()|[\]\\]/, "\\$&")).join("\\s*"));
-  return loose.length ? text.split(new RegExp(`(${loose.join("|")})`, "i")) : [text];
+/** 把一句话在金额前后切开。yuan 是这一段说的是多少钱，说不出准数是 null；不是金额的那几段没有 yuan */
+export function cutAtAmounts(text: string): { text: string; yuan?: number | null }[] {
+  const found = new Map(amounts(text).map(({ raw, yuan }) => [raw, yuan]));
+  if (!found.size) return [{ text }];
+  // 认数的时候去掉了空格，回来找的时候空格可有可无。长的放前面，不然"6 万 8"会先被"6 万"切掉一半
+  const loose = [...found.keys()].toSorted((a, b) => b.length - a.length).map(raw => [...raw].map(char => char.replace(/[.*+?^${}()|[\]\\]/, "\\$&")).join("\\s*"));
+  return text.split(new RegExp(`(${loose.join("|")})`, "i")).map((part, index) => (index % 2 ? { text: part, yuan: found.get(flat(part)) ?? null } : { text: part }));
 }
 
 // ---------- 项目情况：同一件事的现在和原来放在一行 ----------
@@ -152,19 +160,6 @@ export function draftText(draft: Draft): string {
   if (!draft.sheet) return draft.body;
   const { notice, columns, rows } = draft.sheet;
   return [headingOf(draft), notice, draft.body, [columns, ...rows].map(row => row.join("\t")).join("\n")].filter(Boolean).join("\n\n");
-}
-
-// ---------- 问助手 ----------
-
-/** 还没聊过时给几个能直接点的问题，从这个项目的内容里来 */
-export function questionIdeas(facts: Fact[], todos: Todo[]): string[] {
-  const dead = deadNumbers(facts)[0];
-  const waiting = todos.find(todo => groupOf(todo) === "在等");
-  return [
-    dead ? `${dead.amount}还能用吗？` : null,
-    waiting?.waitingFor ? `现在在等${waiting.waitingFor}什么？` : null,
-    "哪些话不能跟客户说？",
-  ].filter(idea => idea !== null);
 }
 
 // ---------- 原话从哪来 ----------

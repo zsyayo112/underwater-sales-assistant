@@ -86,7 +86,7 @@ export function Section({ id, title, aside, children }: { id: string; title: str
   );
 }
 
-const SUMMARY = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
+export const SUMMARY = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
 
 /** 不常看的收成一行，点开再看 */
 export function Folded({ label, children }: { label: string; children: ReactNode }) {
@@ -127,8 +127,9 @@ export function Phrases({ text, fit = 18 }: { text: string; fit?: number }) {
   return phrases(text).map((part, index) => <span key={index} className={widthOf(part) <= fit ? "inline-block" : ""}><Words text={part} /></span>);
 }
 
-/** 过时的价，只划掉那个数。整句划掉会看不清，"一"字更是直接没了 */
-export const Struck = ({ text }: { text: string }) => cutAtAmounts(text).map((part, index) => (index % 2 ? <s key={index} className="whitespace-nowrap">{part}</s> : part));
+/** 过时的价，只划掉那个数。整句划掉会看不清，"一"字更是直接没了。给了 only，就只划这几个数，单位是元 */
+export const Struck = ({ text, only }: { text: string; only?: number[] }) =>
+  cutAtAmounts(text).map((part, index) => (part.yuan === undefined || (only && !only.includes(part.yuan!)) ? part.text : <s key={index} className="whitespace-nowrap">{part.text}</s>));
 
 /** 下拉里的一行 */
 export const OPTION = "flex w-full min-h-11 flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-main-soft";

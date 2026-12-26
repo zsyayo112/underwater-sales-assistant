@@ -1,8 +1,9 @@
 // 演示用的假后端：和 api.ts 里的真后端长得一样，数据放在内存里，刷新就还原。
 // 网址 ?demo=1 进来；再加 &state=running 这类参数，可以直接看某一种状态，名字见 SCENARIOS。
 import type { AddMaterial, PageState } from "@/src/shared/api";
-import type { Change, ChatTurn, Draft, Fact, Material, Quote, RunState, RunStep, RunView, Todo } from "@/src/shared/types";
+import type { Change, Draft, Fact, Material, RunState, RunStep, RunView, Todo } from "@/src/shared/types";
 import { type Backend, RequestError } from "./api";
+import { type AskTrouble, createAsks } from "./demo-ask";
 import * as mock from "./mock";
 import { PRODUCT_ID } from "./shared-names";
 import { toIso, toMs } from "./time";
@@ -28,6 +29,8 @@ interface Db {
   isFull: boolean;
   isOffline: boolean;
   isEditedElsewhere: boolean;
+  /** 提问时出什么状况 */
+  askTrouble: AskTrouble | null;
 }
 
 const PLAN: { step: RunStep; total: number; ms: number }[] = [
@@ -56,7 +59,7 @@ function freshDb(): Db {
       [mock.RESERVOIR]: blank(true),
       [mock.UNIVERSITY]: blank(false),
     },
-    run: null, firstProject: mock.BRIDGE, isFull: false, isOffline: false, isEditedElsewhere: false,
+    run: null, firstProject: mock.BRIDGE, isFull: false, isOffline: false, isEditedElsewhere: false, askTrouble: null,
   });
 }
 
@@ -103,6 +106,12 @@ const SCENARIOS: Record<string, (db: Db) => void> = {
   new: db => { db.firstProject = mock.RESERVOIR; },
   empty: db => { db.firstProject = mock.UNIVERSITY; },
   offline: db => { db.isOffline = true; },
+  // 下面几种都是提问时的状况，打开以后问一句就看得到
+  "slow-answer": db => { db.askTrouble = "慢"; },
+  "no-answer": db => { db.askTrouble = "没答成"; },
+  "asked-out": db => { db.askTrouble = "次数用完"; },
+  "lost-line": db => { db.askTrouble = "断网"; },
+  restarted: db => { db.askTrouble = "重启"; },
 };
 
 // ---------- 整理一次 ----------
@@ -180,41 +189,17 @@ function advance(db: Db, run: Run) {
   finish(db, run);
 }
 
-// ---------- 回答 ----------
-
-type Reply = Pick<ChatTurn, "text" | "quotes" | "suggestMaterial">;
-function reply(text: string, quotes: [string, string][] = [], suggestMaterial: string | null = null): Reply {
-  return { text, suggestMaterial, quotes: quotes.map(([materialId, line]): Quote => ({ materialId, text: line })) };
-}
-
-const ANSWERS: [RegExp, Reply][] = [
-  [/6\.?8|价|多少钱/, reply("不能。6.8 万是两座桥跑一趟的大概数，还没算差旅。现在先只拍望桐桥，价还没定，要重新问闫姐。", [
-    ["b-recording", "六八那个上回是您问我如果两个地方跑一次，大概怎么弄，我还没让他们算出差"],
-    ["b-note", "6万8算的两座，只跑望桐怎么算？问闫姐"],
-  ])],
-  [/等/, reply("在等贺旭回机器的配件，他说 12/18 晚上回。回了以后，再单独给他报机器价。", [["b-chat-hexu", "他们还提了个什么配件，晚上回你"]])],
-  [/不能|别说|哪些话/, reply("有三样。检测结论和病害等级不写，那是另外签的。样例页先不放公司名。机器报价只给贺旭，不能放进给袁工的那份。", [
-    ["b-recording", "测什么评什么是另外签的"],
-    ["b-chat-hexu", "公司名先别放，我拿去给袁工看下"],
-    ["b-chat-hexu", "机器那个价单独发我哈，抬头开沅砺，别放袁工那份里"],
-  ])],
-];
-
-function answer(question: string): Reply {
-  const isNews = /批了|改到|改成|提前|推迟|同意|回了|刚说/.test(question) && !/[?？吗]/.test(question);
-  if (isNews) return reply("材料里还没有这件事。", [], question);
-  return ANSWERS.find(([pattern]) => pattern.test(question))?.[1] ?? reply("材料里没有提到这件事，我不能乱说。有新消息的话，可以加进来。");
-}
-
 // ---------- 假后端 ----------
 
 export function createDemo(scenario: string | null): Backend {
   let db = freshDb();
   SCENARIOS[scenario ?? ""]?.(db);
+  let asks = createAsks(db.shared, db.askTrouble);
 
   function snapshot(wanted: string | null): PageState {
     const projectId = wanted && db.results[wanted] ? wanted : db.firstProject;
     if (db.run) advance(db, db.run);
+    const asking = asks.now(projectId); // 先算这个：答好了的，这时候才放进 chat
     const result = db.results[projectId]!;
     const materials = materialsFor(db, projectId);
     // 一个人可能在好几个项目里。别的项目的原话这里打不开，就不带
@@ -224,7 +209,7 @@ export function createDemo(scenario: string | null): Backend {
       todos: withMissing(result.todos),
       people: db.shared.people.map(person => ({ ...person, quotes: person.quotes.filter(quote => shown.has(quote.materialId)) })),
       chat: db.shared.chat.filter(turn => turn.projectId === projectId),
-      asking: null,
+      asking,
       run: db.run?.view.projectId === projectId ? db.run.view : null,
     });
   }
@@ -297,14 +282,10 @@ export function createDemo(scenario: string | null): Backend {
     },
     editTodo: async (id, patch) => change(bridge().todos, id, { ...patch, editedByUser: true }),
     editDraft: async (id, patch) => change(bridge().drafts, id, { ...patch, editedByUser: true }),
-    async ask({ projectId, question }) {
-      await wait(900);
-      const turn = { projectId, at: db.shared.now };
-      const mine: ChatTurn = { ...turn, id: newId("q"), role: "林可", text: question, quotes: [], suggestMaterial: null };
-      const theirs: ChatTurn = { ...turn, id: newId("a"), role: "助手", ...answer(question) };
-      db.shared.chat.push(mine, theirs);
-      return structuredClone(theirs);
-    },
+    ask: input => asks.ask(input),
+    getAsk: (projectId, id) => asks.getAsk(projectId, id),
+    stopAsk: (projectId, id) => asks.stopAsk(projectId, id),
+    dropSuggestion: async (_projectId, turnId) => change(db.shared.chat, turnId, { suggestMaterial: null }),
     async addHabit(input) {
       const habit = { ...input, id: newId("h"), confirmedAt: db.shared.now, removed: false };
       db.shared.habits.push(habit);
@@ -318,6 +299,7 @@ export function createDemo(scenario: string | null): Backend {
     },
     async reset() {
       db = freshDb();
+      asks = createAsks(db.shared, null);
     },
   };
 }
