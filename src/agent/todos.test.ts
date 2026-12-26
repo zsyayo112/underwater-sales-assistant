@@ -1,0 +1,239 @@
+// 列待办：模型列得不对时，代码怎么核对、怎么补。用场景 B 的材料，改坏其中一件事。
+import { describe, expect, test } from "vitest";
+import type { PipelineInput, PipelineResult } from "../shared/contracts";
+import type { Fact, Material } from "../shared/types";
+import { fakeGate, type FakeRequest } from "./fake";
+import { Roster } from "./names";
+import { planTodos } from "./nodes/todos";
+import { openRun } from "./run";
+import { bench, ready } from "./testing/bench";
+import { replies } from "./testing/scene-b";
+import { memoryHooks } from "./try";
+
+type Todo = Record<string, unknown> & { action: string; to?: string; state: string };
+type Matter = { what: string; from: string[]; skip?: string; todos: Todo[] };
+const goodPlan = replies.列待办 as (q: FakeRequest) => { headline: string; matters: Matter[] };
+
+/** 照场景 B 写好的来，只改其中一件事。改法返回什么，这件事就换成什么；round 是第几次列 */
+async function planWith(what: string, change: (matter: Matter, round: number) => Partial<Matter>) {
+  let round = 0;
+  const { gate, log, run } = bench({ replies: { 列待办: q => {
+    round++;
+    const { headline, matters } = goodPlan(q);
+    return { headline, matters: matters.map(m => (m.what === what ? { ...m, ...change(m, round) } : m)) };
+  } } });
+  const result = await run();
+  return { result, log, asked: gate.requests.filter(q => q.step === "列待办"), requests: gate.requests };
+}
+
+const keys = (r: PipelineResult) => r.todos.map(t => t.key);
+const todo = (r: PipelineResult, key: string) => r.todos.find(t => t.key === key)!;
+const pageFor = (r: PipelineResult) => r.drafts.find(d => d.kind === "一页资料");
+const SEND = "样例页|发送|贺旭";
+const ASK = "拍桥的价格|询问|闫姐";
+const QUOTE = "机器报价|报价|贺旭";
+
+describe("列得不对，说清哪里不对，请它重列", () => {
+  test("要现在就把价发出去，可记录里没有写是多少钱", async () => {
+    const { result, asked } = await planWith("机器报价", (m, round) => (round > 1 ? {} : { todos: [{ ...m.todos[1]!, state: "要做", waitingFor: undefined }] }));
+    expect(asked).toHaveLength(2);
+    expect(asked[1]!.user).toMatch(/上一次的问题[\s\S]*“机器报价”要现在就把价发出去，可是依据的记录里没有写是多少钱/);
+    expect(keys(result)).toEqual(keys((await ready()).first));
+  });
+
+  test("没有价却要现在就报：说了也不改，或者前面有一条正要去问，代码都让它等着，不会写出一条“价格发你了”", async () => {
+    const quote = (m: Matter): Todo => ({ ...m.todos[1]!, state: "要做", waitingFor: undefined, write: [{ to: "贺旭", kind: "消息", about: "把机器的价格发他" }] });
+    const stubborn = await planWith("机器报价", m => ({ todos: [quote(m)] }));
+    const askFirst = (to: string) => planWith("机器报价", m => ({ todos: [{ ...m.todos[0]!, action: "询问", to, title: "问机器的价怎么算", state: "要做", waitingFor: undefined }, quote(m)] }));
+    const asking = await askFirst("闫姐");
+    expect([stubborn.asked.length, asking.asked.length]).toEqual([2, 1]);
+    expect(todo(stubborn.result, QUOTE)).toMatchObject({ state: "在等", waitingFor: "贺旭", draftId: null });
+    expect(todo(asking.result, QUOTE)).toMatchObject({ state: "在等", after: ["机器报价|询问|闫姐"], draftId: null });
+
+    // 价是要报给贺旭的，问贺旭问不出来：请它改成问自己公司里管价的人
+    const wrongPerson = await askFirst("贺旭");
+    expect(wrongPerson.asked[1]!.user).toMatch(/“机器报价”要现在就把价发出去[^\n]*先写一条去问自己公司里管价的人/);
+    expect(todo(wrongPerson.result, QUOTE)).toMatchObject({ state: "在等", draftId: null });
+  });
+
+  test("对方发来一张大半空着的表，却没有谁要交它；改好以后没写照哪份表，也认得出就是那份", async () => {
+    const { result, asked } = await planWith("样例页", (m, round) => {
+      const [message, page] = m.todos[0]!.write as object[];
+      return { todos: [{ ...m.todos[0]!, write: round > 1 ? [message, { ...page, sheet: null }] : [message] }] };
+    });
+    expect(asked[1]!.user).toMatch(/大半还空着，是给我们照着填了交出去的，可是没有哪条待办要交它[^\n]*sheet 写 B1/);
+    expect(pageFor(result)!.sheet!.columns).toHaveLength(7);
+  });
+
+  test("已经有一份资料要交，只是没写照哪份表：认得出就是那份，不用请它重列。提醒了，它反而会另列一份一样的", async () => {
+    const { result, asked } = await planWith("样例页", m => {
+      const [message, page] = m.todos[0]!.write as object[];
+      return { todos: [{ ...m.todos[0]!, write: [message, { ...page, sheet: null }] }] };
+    });
+    expect(asked).toHaveLength(1);
+    expect(pageFor(result)!.sheet!.columns).toHaveLength(7);
+  });
+
+  test("期限另有一栏，标题开头不再写一遍；没填期限的留着，别的“前”也不动", async () => {
+    const titled = async (title: string, more: Partial<Todo> = {}) => todo((await planWith("样例页", m => ({ todos: [{ ...m.todos[0]!, title, ...more }] }))).result, SEND).title;
+    for (const when of ["周一五点前", "周一（12/21）17:00 前，", "12/21 17:00前", "明天下班前", "下周一中午12点前"]) expect(await titled(`${when}发一页样例给贺旭`)).toBe("发一页样例给贺旭");
+    expect(await titled("周一前发一页样例给贺旭", { due: null, dueText: null })).toBe("周一前发一页样例给贺旭");
+    expect(await titled("把之前那页样例发给贺旭")).toBe("把之前那页样例发给贺旭");
+    expect(await titled("提前发一页样例给贺旭")).toBe("提前发一页样例给贺旭");
+  });
+
+  test("标题写着“问研发……”“问贺工……”，忘了另外写问谁：就是问他，消息照样写好", async () => {
+    const askedAs = async (title: string) => (await planWith("点照片跳到视频", m => ({ todos: [{ ...m.todos[0]!, to: undefined, title }] }))).result;
+    const r = await askedAs("问研发点照片能不能跳视频");
+    expect(todo(r, "点照片跳到视频|询问|研发").draftId).toBe(r.drafts.find(d => d.to === "研发")!.id);
+    expect(keys(await askedAs("去问贺工：点照片要跳多准"))).toContain("点照片跳到视频|询问|贺旭");
+    expect(keys(await askedAs("问清楚点照片能不能跳"))).toContain("点照片跳到视频|询问|自己");
+  });
+
+  test("标着要跟进的没有交代，请它补；写清了为什么不用做，就不用列，也留下记录", async () => {
+    const forgot = await planWith("点照片跳到视频", (_m, round) => (round > 1 ? {} : { todos: [] }));
+    expect(forgot.asked[1]!.user).toMatch(/这条要跟进，还没有交代[^\n]*点照片/);
+    expect(keys(forgot.result)).toContain("点照片跳到视频|询问|研发");
+    const dropped = await planWith("点照片跳到视频", () => ({ todos: [], skip: "研发已经答过了" }));
+    expect(dropped.asked).toHaveLength(1);
+    expect(keys(dropped.result).join()).not.toContain("点照片");
+    expect(dropped.log.some(l => l.text.includes("没有列成待办：点照片跳到视频。研发已经答过了"))).toBe(true);
+  });
+
+  test("两样东西的价混成了一件事：有一条要跟进的没归进去，请它分开列", async () => {
+    const { result, asked } = await planWith("拍桥的价格", (m, round) => (round > 1 ? {} : { what: "机器的价", from: m.from.slice(1) }));
+    expect(asked[1]!.user).toMatch(/要跟进的“拍桥的价格”没有归进哪件事，只写在“机器的价”的依据里。它说的要是另一样东西，就给它另列一件事/);
+    expect(keys(result)).toContain(ASK);
+  });
+
+  test("答应了的事，凭空列成了等别人：请它改，要写的内容一份不少", async () => {
+    const { result, asked } = await planWith("样例页", (m, round) => (round > 1 ? {} : { todos: [{ ...m.todos[0]!, action: "等回复", to: "许嘉禾", title: "等许嘉禾把空格补齐", state: "在等", waitingFor: "许嘉禾", write: [] }, { ...m.todos[0]!, state: "在等", waitingFor: "许嘉禾", write: [] }] }));
+    expect(asked[1]!.user).toContain("“样例页”写了要等人回复，可是归进来的记录里，没有一条说在等他");
+    expect(todo(result, SEND)).toMatchObject({ state: "要做", after: [] });
+    expect(pageFor(result)).toMatchObject({ to: "袁工", status: "可以用" });
+  });
+
+  test("发给同一个人的，列成了两件事，时间一样或者有一份没写时间：请它看看是不是同一份东西", async () => {
+    const twice = (due?: string) => planWith("点照片跳到视频", (m, round) => (round > 1 ? {} : { what: "一页样例", todos: [...m.todos, { action: "发送", to: "贺旭", title: "把一页样例交给贺旭", due, state: "要做", why: "答应过", facts: m.from }] }));
+    for (const due of ["2026-12-21T17:00:00+08:00", undefined]) {
+      const { result, asked } = await twice(due);
+      expect(asked[1]!.user).toContain("“样例页”和“一页样例”都是发给同一个人的");
+      expect(keys(result).filter(k => k.includes("|发送|"))).toEqual([SEND]);
+    }
+    // 写明了是两个时间的，就是两份；一份报价、一份样例，也是两份
+    expect((await twice("2026-12-25")).asked).toHaveLength(1);
+    const quote = await planWith("点照片跳到视频", m => ({ what: "南边那段的价", todos: [...m.todos, { action: "发送", to: "贺旭", title: "把南边那段怎么报价跟他说一声", state: "要做", why: "答应过", facts: m.from, write: [] }] }));
+    expect(quote.asked.flatMap(q => q.user.match(/.*都是发给同一个人的.*/g) ?? [])).toEqual([]);
+  });
+
+  test("问过了、正等他答复的：给模型标明在等哪条；它还要再问他一遍的，去掉；拿这条去问别人的，留着", async () => {
+    const fact = (id: string, statement: string, who: string): Fact => ({
+      id, projectId: "p", topic: "价格", subject: id, statement, status: "有效", rule: false, who, time: "2026-01-05T09:00:00+08:00",
+      quotes: [{ materialId: "m", text: statement }], audience: [], replacedBy: null, reason: null, confirmedByUser: false,
+    });
+    const step = (action: string, to: string, no: string) => ({ action, to, title: `${action}${to}`, state: action === "询问" ? "要做" : "在等", why: "", facts: [no] });
+    const gate = fakeGate({ replies: { 列待办: { headline: "", matters: [{ what: "机器", from: ["R2"], todos: [step("等回复", "周工", "R2"), step("询问", "周工", "R1"), step("询问", "孔工", "R1")] }] } } });
+    const input = { runId: "1", visitorId: "v", projectId: "p", now: "2026-01-05T10:00:00+08:00", projects: [], materials: [], product: "", previous: { facts: [], todos: [], drafts: [] }, people: [], habits: [], pretendPrimaryDown: false } satisfies PipelineInput;
+    const facts = [fact("按哪套报", "问周工机器按哪套报，他还没答", "林可"), fact("等他回", "周工说问了再回", "周工")];
+    const material = { id: "m", projectId: "p", kind: "chat", title: "聊天", time: "2026-01-05T09:00:00+08:00", text: "" } as Material;
+    const plan = await planTodos(openRun(input, memoryHooks(), gate), [material], { facts, follow: { 等他回: "在等别人" }, asked: { 按哪套报: "等他回" } }, new Roster(["周工", "孔工"]));
+    expect(gate.requests[0]!.user).toMatch(/^R1\. .*【已经问过了，正在等 R2 的答复，不要再问】$/m);
+    expect(plan.todos.map(t => t.key)).toEqual(["机器|等回复|周工", "机器|询问|孔工"]);
+  });
+
+  test("要报给一个不能知道这个价的人：说清能告诉的是谁，请它重列；记录旁边本来就写着能告诉谁", async () => {
+    const price: Fact = {
+      id: "价", projectId: "p", topic: "价格", subject: "检查的价", statement: "只做东段 2.1 万元", status: "有效", rule: false, who: "柳姐", time: "2026-01-05T09:00:00+08:00",
+      quotes: [{ materialId: "m", text: "东段2.1万，可以报给周工，孔工那边你别直接发" }], audience: ["柳姐", "周工"], replacedBy: null, reason: null, confirmedByUser: false,
+    };
+    let round = 0;
+    const gate = fakeGate({ replies: { 列待办: () => ({ headline: "", matters: [{ what: "检查的价", from: ["R1"], todos: [{ action: "报价", to: round++ ? "周工" : "孔工", title: "报检查的价", state: "要做", why: "", facts: ["R1"] }] }] }) } });
+    const input = { runId: "1", visitorId: "v", projectId: "p", now: "2026-01-05T10:00:00+08:00", projects: [], materials: [], product: "", previous: { facts: [], todos: [], drafts: [] }, people: [], habits: [], pretendPrimaryDown: false } satisfies PipelineInput;
+    const material = { id: "m", projectId: "p", kind: "chat", title: "聊天", time: "2026-01-05T09:00:00+08:00", text: "" } as Material;
+    const plan = await planTodos(openRun(input, memoryHooks(), gate), [material], { facts: [price], follow: { 价: "答应了要做" } }, new Roster(["周工", "孔工", "柳姐"]));
+    expect(gate.requests.map(q => q.user)[0]).toMatch(/^R1\. .*2\.1 万元.*【要跟进：答应了要做，这个数只能告诉柳姐、周工】$/m);
+    expect(gate.requests.map(q => q.user)[1]).toContain("“检查的价”写了要给孔工，可是依据的记录一条都不能告诉他，能告诉的只有柳姐、周工");
+    expect(plan.todos.map(t => t.key)).toEqual(["检查的价|报价|周工"]);
+  });
+
+  test("做几处改了、价要重新问的：给模型标明原来问的是哪条，免得它照抄旧的问题", async () => {
+    const fact = (id: string, topic: Fact["topic"], statement: string, more: Partial<Fact> = {}): Fact => ({
+      id, projectId: "p", topic, subject: id, statement, status: "有效", rule: false, who: "林可", time: "2026-01-05T09:00:00+08:00",
+      quotes: [{ materialId: "m", text: statement }], audience: [], replacedBy: null, reason: null, confirmedByUser: false, ...more,
+    });
+    const gate = fakeGate({ replies: { 列待办: { headline: "", matters: [] } } });
+    const input = { runId: "1", visitorId: "v", projectId: "p", now: "2026-01-05T10:00:00+08:00", projects: [], materials: [], product: "", previous: { facts: [], todos: [], drafts: [] }, people: [], habits: [], pretendPrimaryDown: false } satisfies PipelineInput;
+    const facts = [fact("做几段", "范围", "西段也一起做"), fact("检查的价", "价格", "只做东段怎么算还没定，要问孔工", { status: "已过时", replacedBy: "做几段" })];
+    const material = { id: "m", projectId: "p", kind: "note", title: "便签", time: "2026-01-05T09:00:00+08:00", text: "" } as Material;
+    await planTodos(openRun(input, memoryHooks(), gate), [material], { facts, follow: { 做几段: "没问清" }, requote: { 做几段: "检查的价" } }, new Roster(["孔工"]));
+    expect(gate.requests[0]!.user).toMatch(/# 要跟进的\nR1\. .*西段也一起做.*【要跟进：没问清，还没照这个问过价，原来问的是 R2】\n[\s\S]*# 不能再用的说法\nR2\. .*只做东段/);
+  });
+
+  test("一直列得很好，就只问一次", async () => expect((await planWith("样例页", () => ({}))).asked).toHaveLength(1));
+});
+
+describe("小毛病由代码直接改", () => {
+  test("做好了再发是一条，不另外列“准备”；还没去问，不列“等回复”", async () => {
+    // 要写的那一页有时写在"准备"里，不能跟着丢
+    const page = await planWith("样例页", m => {
+      const [message, sheet] = m.todos[0]!.write as object[];
+      return { todos: [{ ...m.todos[0]!, action: "准备", to: undefined, title: "做一页样例", write: [sheet] }, { ...m.todos[0]!, write: [message] }] };
+    });
+    expect(page.asked).toHaveLength(1);
+    expect(keys(page.result).filter(k => k.startsWith("样例页"))).toEqual([SEND]);
+    expect(pageFor(page.result)).toMatchObject({ to: "袁工", via: "贺旭", status: "可以用" });
+    // 正在准备、又答应了哪天给的，写成了"在等"也不停下来
+    const held = await planWith("样例页", m => ({ todos: [{ ...m.todos[0]!, action: "准备", to: undefined, due: undefined, title: "做一页样例" }, { ...m.todos[0]!, state: "在等", waitingFor: undefined, after: ["点照片跳到视频"], write: [] }] }));
+    expect(keys(held.result).filter(k => k.startsWith("样例页"))).toEqual([SEND]);
+    expect(todo(held.result, SEND)).toMatchObject({ state: "要做", waitingFor: null, after: [], due: "2026-12-21T17:00:00+08:00" });
+    expect(pageFor(held.result)).toMatchObject({ to: "袁工", via: "贺旭", status: "可以用" });
+    // 只列了"准备"，可是写好了要给谁的，就是发给他
+    const only = await planWith("样例页", m => ({ todos: [{ ...m.todos[0]!, action: "准备", to: undefined, title: "做一页样例" }] }));
+    expect(todo(only.result, SEND)).toMatchObject({ to: "贺旭", state: "要做", draftId: only.result.drafts.find(d => d.to === "贺旭")!.id });
+    const price = await planWith("拍桥的价格", m => ({ todos: [m.todos[0]!, { ...m.todos[0]!, action: "等回复", state: "在等", waitingFor: "闫姐", write: [] }] }));
+    expect(keys(price.result).filter(k => k.startsWith("拍桥的价格"))).toEqual([ASK]);
+  });
+
+  test("要等别的事先有结果的，跟着一起等；甲等乙、乙又等甲，后面那条不等", async () => {
+    const waits = await planWith("点照片跳到视频", m => ({ todos: [{ ...m.todos[0]!, after: ["拍桥的价格"] }] }));
+    expect(todo(waits.result, "点照片跳到视频|询问|研发")).toMatchObject({ after: [ASK], state: "在等", waitingFor: "闫姐" });
+    const loop = await planWith("拍桥的价格", m => ({ todos: [{ ...m.todos[0]!, after: ["机器报价"] }, { ...m.todos[0]!, to: "贺旭", after: ["拍桥的价格"] }] }));
+    const after = new Map(loop.result.todos.map(t => [t.key, t.after ?? []]));
+    const reaches = (from: string, to: string, seen: string[] = []): boolean => (after.get(from) ?? []).some(k => k === to || (!seen.includes(k) && reaches(k, to, [...seen, k])));
+    expect([...after.keys()].filter(k => reaches(k, k))).toEqual([]);
+  });
+
+  test("答应了时间的，不停下来等别的事，该写的照样替她写好", async () => {
+    const { result } = await planWith("样例页", m => ({ todos: [{ ...m.todos[0]!, after: ["拍桥的价格", "机器报价"] }] }));
+    expect(todo(result, SEND)).toMatchObject({ state: "要做", after: [], due: "2026-12-21T17:00:00+08:00" });
+    expect(pageFor(result)).toMatchObject({ to: "袁工", status: "可以用" });
+  });
+
+  test("两件事里写了几乎一样的一条，只留一条，两边的依据都在", async () => {
+    const { result } = await planWith("点照片跳到视频", m => ({ todos: [...m.todos, { action: "等回复", to: "贺旭", title: "等贺旭回要不要加配件", state: "在等", waitingFor: "贺旭", why: "", facts: m.from }] }));
+    expect(result.todos.filter(t => t.title.includes("加配件"))).toHaveLength(1);
+    expect(todo(result, "机器报价|等回复|贺旭").factIds).toEqual(expect.arrayContaining(todo(result, "点照片跳到视频|询问|研发").factIds));
+  });
+
+  test("要跟人说的事，忘了写消息就补一条", async () => {
+    const { result } = await planWith("拍桥的价格", m => ({ todos: [{ ...m.todos[0]!, write: [] }] }));
+    expect(result.drafts.filter(d => d.to === "闫姐")).toMatchObject([{ kind: "消息", status: "可以用" }]);
+  });
+
+  test("依据他一条都看不到，要点也不能告诉他：不硬写一篇空话，请她自己写", async () => {
+    const { result, requests } = await planWith("拍桥的价格", m => ({ todos: [{ ...m.todos[0]!, to: "许嘉禾", facts: m.from.slice(0, 1), title: "问许嘉禾 6.8 万还能不能用", write: [{ to: "许嘉禾", kind: "消息", about: "问他 6.8 万还能不能用" }] }] }));
+    expect(requests.filter(q => /^收件人：许嘉禾/m.test(q.user))).toEqual([]);
+    expect(result.drafts.find(d => d.to === "许嘉禾")).toMatchObject({ body: "", status: "要林可看", problems: ["这件事的记录，没有一条能告诉他，请你自己写一下"] });
+  });
+
+  test("列待办的看得到全部记录：它写的要点带着收件人不该知道的，就不交给写稿的", async () => {
+    const { requests } = await planWith("样例页", m => {
+      const [message, page] = m.todos[0]!.write as object[];
+      return { todos: [{ ...m.todos[0]!, write: [message, { ...page, about: "告诉他 6.8 万不算了，只拍一座要重新报" }] }] };
+    });
+    const forOwner = requests.filter(q => q.step === "写稿" && /^收件人：袁工/m.test(q.user));
+    expect(forOwner.length).toBeGreaterThan(0);
+    expect(forOwner.filter(q => /6\.8|重新报/.test(q.user))).toEqual([]);
+    expect(forOwner[0]!.user).toContain("这次要办的事：发送“样例页”。");
+  });
+});

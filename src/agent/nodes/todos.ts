@@ -1,0 +1,499 @@
+// 列待办：接下来要做什么、给谁、什么时候。由一个能查资料的 agent 来列，代码再核对，最后接上使用者自己的改动。
+import type { z } from "zod";
+import type { Draft, Fact, Material, Todo } from "../../shared/types";
+import { calendar, compareTime, datesIn, dayOf, isTime, showTime, tidyTime, weekday } from "../dates";
+import { openLookup } from "../lookup";
+import { type Amount, amounts, amountsIn, isKnown, talksPrice } from "../money";
+import { OWNER, type Roster } from "../names";
+import { type Follow, TODOS } from "../prompts";
+import type { Table } from "../rules";
+import { askWithTools, latestTime, type Run } from "../run";
+import { fingerprint, sentences, similarity, unique } from "../text";
+import { openToolbox, type Toolbox, type ToolName } from "../tools";
+import { teamAt } from "./audience";
+import { findAgain } from "./changes";
+import type { Merged } from "./merge";
+import { isLabel } from "./speakers";
+import { newNameOf, readTable } from "./tables";
+
+type Answer = z.infer<typeof TODOS.schema>;
+type Matter = Answer["matters"][number];
+/** 模型列的一条待办，加上它说的是哪件事 */
+type RawTodo = Matter["todos"][number] & { what: string; matter: number };
+
+/** 要写的一份内容 */
+export interface WriteJob {
+  draftId: string;
+  todoKey: string;
+  what: string;
+  /** 这份稿子要说什么，一句话 */
+  about: string;
+  action: string;
+  to: string;
+  via: string | null;
+  kind: Draft["kind"];
+  table: Table | null;
+  /** 和这条消息一起发出去的是什么 */
+  attached: string | null;
+  due: string | null;
+  /** 这件事依据的记录，写的时候排在最前面 */
+  factIds: string[];
+}
+
+export interface Plan {
+  headline: string;
+  todos: Todo[];
+  jobs: WriteJob[];
+  /** 这次不用重新写的待办，写的是 key：去掉的、办完的，和模型没再列、但她改过的 */
+  resting: string[];
+}
+
+// ---------- 问模型 ----------
+
+const MOST_FACTS = 150;
+const MOST_OLD = 30;
+const LONGEST_PRODUCT = 3000;
+
+const section = (title: string, lines: string[]) => (lines.length ? `\n# ${title}\n${lines.join("\n")}` : "");
+
+/** 放进提示词的记录。要跟进的排最前面，太多了就只放一部分 */
+function pickFacts({ facts, follow }: Merged) {
+  const of = (status: Fact["status"]) => facts.filter(f => f.status === status);
+  const now = of("有效").sort((a, b) => Number(b.id in follow) - Number(a.id in follow));
+  const picked = { now: now.slice(0, MOST_FACTS), rules: now.slice(MOST_FACTS).filter(f => f.rule), unsure: of("待确认").slice(0, MOST_OLD), old: of("已过时").slice(0, MOST_OLD) };
+  return { ...picked, all: Object.values(picked).flat().length === facts.length };
+}
+
+function describeAll({ now, rules, unsure, old }: ReturnType<typeof pickFacts>, { facts, follow, asked = {}, requote = {} }: Merged, box: Toolbox): string {
+  const numberOf = (id: string) => box.show(facts.find(f => f.id === id)!).split(".")[0];
+  /** 写在一条记录后面的几句提醒，都是它自己看记录常常看漏的 */
+  const notesOn = (f: Fact) => [
+    follow[f.id] && `要跟进：${follow[f.id]}`,
+    // 不说的话，它常常就去"发"一个还没有的价
+    follow[f.id] === "答应了要做" && talksPrice(f.statement) && !amounts(wordsOf(f)).length && "这条没写是多少钱",
+    requote[f.id] && `还没照这个问过价，原来问的是 ${numberOf(requote[f.id]!)}`,
+    asked[f.id] && `已经问过了，正在等 ${numberOf(asked[f.id]!)} 的答复，不要再问`,
+    // 不说的话，记录里一句"某某那边你别直接发"，它反而会列成报给某某
+    f.status === "有效" && f.topic === "价格" && amounts(f.statement).length && f.audience.length && `这个数只能告诉${f.audience.join("、")}`,
+  ].filter(Boolean);
+  const line = (f: Fact) => `${box.show(f)}${notesOn(f).length ? `【${notesOn(f).join("，")}】` : ""}`;
+  return [
+    section("要跟进的", now.filter(f => follow[f.id]).map(line)),
+    section("现在的情况", now.filter(f => !follow[f.id] && !f.rule).map(line)),
+    section("要守的规矩", [...now.filter(f => !follow[f.id] && f.rule), ...rules].map(line)),
+    section("还没确认，不能当真", unsure.map(line)),
+    section("不能再用的说法", old.map(line)),
+  ].join("\n");
+}
+
+interface GivenTable {
+  label: string;
+  table: Table;
+}
+
+export async function planTodos(run: Run, materials: Material[], merged: Merged, roster: Roster): Promise<Plan> {
+  const mine = materials.filter(m => m.projectId === run.input.projectId);
+  const { facts } = merged;
+  if (!facts.length) return { ...keepEdits(run, [], [], { tables: [], facts, roster }), headline: "这个项目还没有能用的内容，先加一份材料。" };
+
+  const today = latestTime(mine);
+  const { product } = run.input;
+  const given = pickFacts(merged);
+  // 放得下的都直接写进去，放不下的才给工具查。给了工具它总要再核对几遍，每一遍多等几秒，查到的还是上面那些
+  const tools: ToolName[] = [...(given.all ? [] : ["find_facts" as const]), ...(product.length <= LONGEST_PRODUCT ? [] : ["find_product" as const])];
+  const box = openToolbox(openLookup({ facts, materials: mine, product }, [OWNER]), today, facts, tools);
+  const tables = mine.map(readTable).filter(t => t !== null).map((table, i): GivenTable => ({ label: `B${i + 1}`, table }));
+  const question = [
+    `销售本人：${OWNER}`,
+    `最近一份材料的时间：${showTime(today)}`,
+    `日历：${calendar(dayOf(today), 15)}`,
+    describeAll(given, merged, box),
+    section("给了表格的材料", tables.map(t => `${t.label}.《${t.table.title}》的列：${t.table.columns.join("、")}${isForm(t.table) ? "\n   大半还空着：是给我们照着填了交出去的，空格由我们填，不用等谁来补" : ""}`)),
+    roster.whoIsWho(facts.map(f => f.statement).join("\n")),
+    tools.includes("find_product") ? "\n# 公司和产品资料\n太长了没有放进来，要看就用 find_product 查。" : section("公司和产品资料", [product]),
+    ...(given.all ? [] : ["\n# 没放进来的记录\n记录太多，上面只放了一部分。确实缺哪件事，用 find_facts 查一次，查不到就当没有。"]),
+  ].join("\n");
+
+  const { headline, raws } = await listTodos(run, question, box, { merged, tables, today, roster });
+  const todos = waitTogether(withoutLoops(linkAfter(raws, sameKeyOnce(raws.map(raw => toTodo(run, raw, box, roster))))));
+  return { headline, ...keepEdits(run, todos, raws.map(r => r.write), { tables, facts, roster }) };
+}
+
+/** 核对模型列的待办时用得到的 */
+interface Basis {
+  merged: Merged;
+  tables: GivenTable[];
+  today: string;
+  roster: Roster;
+}
+
+/** 请模型列一遍，代码核对；有问题就带着原因请它重列一遍。还漏的由代码补上，还写错的由代码改掉 */
+async function listTodos(run: Run, question: string, box: Toolbox, basis: Basis): Promise<{ headline: string; raws: RawTodo[] }> {
+  const { merged, today } = basis;
+  const list = async (user: string) => {
+    const a = await askWithTools(run, TODOS, user, box);
+    return a && { ...a, matters: a.matters.map(m => ({ ...m, todos: dropAsked(m.todos, merged, box) })) };
+  };
+  let answer = await list(question);
+  const problems = answer ? checkAnswer(answer, basis, box) : [];
+  if (problems.length) {
+    run.note("起草", `列出来的待办有 ${problems.length} 处不对，请它改好重列：${problems.join("；")}`);
+    const again = `${question}\n\n# 你上一次列的\n${JSON.stringify(answer)}\n\n# 上一次的问题，请改好后重新列一遍完整的\n${problems.map(p => `- ${p}`).join("\n")}`;
+    answer = (await list(again)) ?? answer;
+  }
+  if (!answer) run.note("起草", "列待办时查资料查满了 10 次还没列完，这次由程序直接按记录列");
+  const { matters, headline } = answer ?? { matters: [], headline: "" };
+  for (const m of matters.filter(isDropped)) run.note("起草", `没有列成待办：${m.what}。${m.skip}`);
+
+  const all = [...onlyOnce(todosIn(matters)), ...uncovered(matters, merged, box).map((f, i) => ({ ...fallbackTodo(f, merged.follow[f.id]!, box), matter: matters.length + i }))];
+  const known = knownAmounts(merged, box);
+  const fix = (text: string) => fixText(text, known, today);
+  return {
+    headline: fix(headline) || (all.length ? `有 ${all.length} 件事要跟进。先后没排好，请你看一下。` : "现在没有要跟进的事。"),
+    raws: all.map(t => {
+      const what = t.what.replaceAll("|", "").trim() || "这件事";
+      // 没有价就不能发，等有了再说。不然会替她写出一条"价格发你了"
+      const held = noPriceYet(t, box) ? { state: "在等" as const, waitingFor: t.waitingFor ?? t.to } : {};
+      return { ...t, ...held, what, title: fix(t.title) || `${t.action}：${what}`, why: fix(t.why) };
+    }),
+  };
+}
+
+/** 一条待办没写依据，就用这件事的依据 */
+const todosIn = (matters: Matter[]): RawTodo[] => matters.flatMap((m, matter) => tidyMatter(m.todos).map(t => ({ ...t, what: m.what, matter, facts: t.facts.length ? t.facts : m.from })));
+
+/** 问过了、正等他答复的，不再问他一遍 */
+function dropAsked(todos: Matter["todos"], { asked = {} }: Merged, box: Toolbox): Matter["todos"] {
+  const waiting = (to: string | null) => todos.some(t => t.action === "等回复" && t.to === to);
+  return todos.filter(t => !(t.action === "询问" && waiting(t.to) && box.factsOf(t.facts).some(f => f.id in asked)));
+}
+
+/** 写着"准备"，又写了一份要给谁的，要做的其实就是发给他。不改的话，页面上看不出这件事是对谁做的 */
+function asSend(t: Matter["todos"][number]): Matter["todos"][number] {
+  const write = t.write.find(w => w.kind === "消息") ?? t.write[0];
+  return t.action === "准备" && write ? { ...t, action: "发送", to: t.to ?? write.via ?? write.to } : t;
+}
+
+/** 要做的那条"发送"。东西正在准备、又答应了哪天给、也没有在等谁回话的，写成了"在等"也算 */
+function findSend(todos: Matter["todos"]) {
+  const has = (action: string) => todos.some(t => t.action === action);
+  return todos.find(t => t.action === "发送" && (t.state === "要做" || (t.due && has("准备") && !has("等回复"))));
+}
+
+/** 做好了再发是一条，另外列的"准备"并进"发送"，连同它要写的内容和依据；还没去问，也谈不上"等回复" */
+function tidyMatter(todos: Matter["todos"]): Matter["todos"] {
+  const send = findSend(todos);
+  const prepare = send ? todos.filter(t => t.action === "准备") : [];
+  const asking = (to: string | null) => todos.some(t => t.action === "询问" && t.state === "要做" && t.to === to);
+  return todos.filter(t => !prepare.includes(t) && !(t.action === "等回复" && asking(t.to)))
+    .map(t => (t === send ? { ...t, state: "要做" as const, write: [...t.write, ...prepare.flatMap(p => p.write)], facts: unique([...t.facts, ...prepare.flatMap(p => p.facts)]) } : asSend(t)));
+}
+
+/** 两件事里写了几乎一样的一条，只留前面那条，依据并过去 */
+function onlyOnce(raws: RawTodo[]): RawTodo[] {
+  const kept: RawTodo[] = [];
+  for (const raw of raws) {
+    const i = kept.findIndex(k => k.action === raw.action && k.to === raw.to && similarity(k.title, raw.title) >= 0.8);
+    if (i < 0) kept.push(raw);
+    else kept[i] = { ...kept[i]!, facts: unique([...kept[i]!.facts, ...raw.facts]) };
+  }
+  return kept;
+}
+
+// ---------- 核对模型列的 ----------
+
+/** 模型说这件事不用做，也写了原因 */
+const isDropped = (m: Matter) => !m.todos.length && Boolean(m.skip?.trim());
+
+/** 标着"要跟进"、却没有交代的记录：没有列成待办，也没说为什么不用做。归在一起的几条说的是一件事，列了就都有交代了 */
+function uncovered(matters: Matter[], { facts, follow }: Merged, box: Toolbox): Fact[] {
+  const settled = matters.filter(m => m.todos.length || isDropped(m));
+  const used = new Set(box.factsOf(settled.flatMap(m => [...m.from, ...m.todos.flatMap(t => t.facts)])).map(f => f.id));
+  const covered = (f: Fact) => used.has(f.id) || todosIn(settled).some(t => similarity(`${t.title}${t.why}`, f.statement) >= 0.5);
+  return facts.filter(f => f.status === "有效" && follow[f.id] && !covered(f));
+}
+
+/** 大半空着的表，是等着人照它填的 */
+function isForm({ rows }: Table): boolean {
+  const cells = rows.flat();
+  return cells.filter(c => !c.trim()).length * 2 >= cells.length;
+}
+
+/** 只写进了依据、没归进哪件事的。常常是另一样东西混进了这件事，两样里就有一样没人管 */
+function misplaced(matters: Matter[], { follow }: Merged, box: Toolbox): { what: string; fact: Fact }[] {
+  const sorted = new Set(box.factsOf(matters.flatMap(m => m.from)).map(f => f.id));
+  return matters.filter(m => m.from.length).flatMap(m =>
+    unique(box.factsOf(m.todos.flatMap(t => t.facts))).filter(f => follow[f.id] && !sorted.has(f.id)).map(fact => ({ what: m.what, fact })));
+}
+
+const wordsOf = (f: Fact) => `${f.statement}\n${f.quotes.map(q => q.text).join("\n")}`;
+
+/** 材料里和查到的资料里出现过的数 */
+const knownAmounts = (merged: Merged, box: Toolbox) => amountsIn([...merged.facts.map(wordsOf), ...box.found]);
+
+const inventedPrice = (text: string, known: Amount[]) => amounts(text).find(a => !isKnown(a, known));
+const wrongWeekdays = (text: string, today: string) => datesIn(text, today).filter(d => d.saidWeekday && d.saidWeekday !== weekday(d.day));
+
+/** 提醒过还写错的：编出来的价整句去掉，周几改成对的 */
+function fixText(text: string, known: Amount[], today: string): string {
+  const honest = sentences(text).filter(s => !inventedPrice(s, known)).join("").trim();
+  return wrongWeekdays(honest, today).reduce((t, d) => t.replace(d.raw, d.raw.replace(/(?:周|星期|礼拜)[一二三四五六日天]/, weekday(d.day))), honest);
+}
+
+/** 要现在就把价发出去，可依据的记录里没有写是多少钱 */
+const noPriceYet = (t: RawTodo, box: Toolbox) =>
+  t.state === "要做" && ["发送", "报价"].includes(t.action) && talksPrice(t.title) && !amountsIn(box.factsOf(t.facts).map(wordsOf)).length;
+
+/** 要发给他，可依据的记录一条都不能告诉他，多半是认错了人 */
+function wrongPerson(t: RawTodo, box: Toolbox, roster: Roster): string[] {
+  const to = person(t.to, roster);
+  const allowed = unique(box.factsOf(t.facts).filter(f => f.status === "有效").flatMap(f => f.audience));
+  const isWrong = t.state === "要做" && ["发送", "报价"].includes(t.action) && to && allowed.length && !allowed.includes(to);
+  return isWrong ? [`“${t.what}”写了要给${to}，可是依据的记录一条都不能告诉他，能告诉的只有${allowed.join("、")}。看看记录里说的是该给谁`] : [];
+}
+
+function checkAnswer({ matters, headline }: Answer, { merged, tables, today, roster }: Basis, box: Toolbox): string[] {
+  const known = knownAmounts(merged, box);
+  const todos = todosIn(matters);
+  const checkText = (where: string, text: string): string[] => {
+    const price = inventedPrice(text, known);
+    const [date] = wrongWeekdays(text, today);
+    return [
+      ...(price ? [`${where}：“${price.raw}”在记录里找不到，不能自己算价`] : []),
+      ...(date ? [`${where}：“${date.raw}”不对，${date.day} 是${weekday(date.day)}`] : []),
+    ];
+  };
+  // 同一件事里前面有一条在问、在等，代码会让它跟着等；没有的话，要问清楚到底在等什么。价是要报给他的，去问他本人问不出来
+  const stuck = (t: RawTodo, i: number) => noPriceYet(t, box) && !todos.slice(0, i).some(x => x.matter === t.matter && (x.action === "等回复" || (x.action === "询问" && x.to !== t.to)));
+  // 发给同一个人的两份，时间一样，或者有一份说不出时间，多半是同一份东西列了两遍。一份是报价、一份不是，就不用问
+  const sends = todos.filter(t => t.action === "发送" && t.state === "要做");
+  const twice = sends.flatMap((t, i) => sends.slice(0, i).filter(x => x.matter !== t.matter && x.to === t.to && talksPrice(x.title) === talksPrice(t.title) && (x.due === t.due || !x.due || !t.due)).map(x => [x.what, t.what]));
+  // 答应了的事，不能凭空变成"等别人"
+  const waiting = matters.filter(m => m.todos.some(t => t.action === "等回复")
+    && !box.factsOf([...m.from, ...m.todos.flatMap(t => t.facts)]).some(f => ["在等别人", "没问清"].includes(merged.follow[f.id] ?? "")));
+  const used = todos.flatMap(t => t.write.map(w => givenTable(w, tables)));
+  const forgotten = tables.filter(t => isForm(t.table) && !used.includes(t.table));
+  return [
+    ...checkText("headline", headline),
+    ...todos.flatMap((t, i) => [
+      ...(box.factsOf(t.facts).length ? [] : [`“${t.what}”没有写依据的记录编号`]),
+      ...(t.due && !isTime(t.due) ? [`“${t.what}”的 due 要写成 2026-01-05T17:00:00+08:00 或 2026-01-05`] : []),
+      ...(t.state === "在等" && !t.waitingFor && !t.to ? [`“${t.what}”没有写在等谁`] : []),
+      ...(stuck(t, i) ? [`“${t.what}”要现在就把价发出去，可是依据的记录里没有写是多少钱。看看是不是还在等谁回话，是就并成一件事，先“等回复”，这一条改成“在等”；不是，就先写一条去问自己公司里管价的人，不能问要报价的这个人`] : []),
+      ...wrongPerson(t, box, roster),
+      ...checkText(`“${t.what}”`, `${t.title}\n${t.dueText ?? ""}\n${t.why}`),
+    ]),
+    ...uncovered(matters, merged, box).map(f => `这条要跟进，还没有交代：列成待办，或者写清为什么不用做。${box.show(f)}`),
+    ...misplaced(matters, merged, box).map(({ what, fact }) => `要跟进的“${fact.subject}”没有归进哪件事，只写在“${what}”的依据里。它说的要是另一样东西，就给它另列一件事；“${what}”自己还差什么、该去问谁，也要写上`),
+    ...waiting.map(m => `“${m.what}”写了要等人回复，可是归进来的记录里，没有一条说在等他。说了的话，把那条记录也归到这件事里；没说过就不用等，现在能动手的写成“要做”，要写的内容也写上`),
+    ...twice.map(([a, b]) => `“${a}”和“${b}”都是发给同一个人的。交的是同一份东西就并成一件事，确实是两份就不用改`),
+    ...forgotten.map(t => `${t.label}《${t.table.title}》大半还空着，是给我们照着填了交出去的，可是没有哪条待办要交它。看看是哪条待办要用，在那条的 write 里加一份“一页资料”，sheet 写 ${t.label}；真的没人要，才不加`),
+  ];
+}
+
+/** 提醒过一次还是漏了，就由代码补上。宁可粗糙一点，也不能误事 */
+function fallbackTodo(fact: Fact, follow: Follow, box: Toolbox): Omit<RawTodo, "matter"> {
+  const waiting = follow === "在等别人";
+  return {
+    what: fact.subject, action: waiting ? "等回复" : "确认", to: waiting ? fact.who : null, title: `${waiting ? "等回话" : follow === "没问清" ? "问清楚" : "答应的事"}：${fact.subject}`,
+    due: null, dueText: null, state: waiting ? "在等" : "要做", waitingFor: waiting ? fact.who : null, after: [],
+    why: "材料里说到了这件事，还没有下文。", facts: [box.show(fact).split(".")[0]!], write: [],
+  };
+}
+
+// ---------- 变成待办 ----------
+
+/** 写的是编号（"1号"）就等于没认出来 */
+const person = (call: string | null, roster: Roster) => {
+  const name = call?.trim() && !isLabel(call) ? roster.nameOf(call) : null;
+  return name === OWNER ? null : name;
+};
+
+/** 标题写着"问研发……""问某姐……"，忘了另外写问谁的，就是问他。不补的话，就不会替她写好这条消息 */
+function askedIn({ action, title }: RawTodo, roster: Roster): string | null {
+  const [, whom] = /^(?:去)?问(?:一下|问)?(.+)/.exec(title.trim()) ?? [];
+  if (action !== "询问" || !whom) return null;
+  return teamAt(whom) ?? roster.mentionedIn(whom).find(name => name !== OWNER && roster.callsOf(name).some(call => whom.startsWith(call))) ?? null;
+}
+
+/** 期限另有一栏，标题开头的"周一五点前""明天下班前"不用再写一遍。没填期限的留着，去掉就没处看了 */
+const BY_WHEN = /^(?=.*(?:周|星期|礼拜|[今明后]天|下班|中午|\d|点)[^前]*前)[^前，,。；]{1,16}前[，,]?(?=[把将给发问报交送寄做准催请回跟和])/;
+const titleOf = ({ title, due, dueText }: RawTodo) => (due || dueText ? title.trim().replace(BY_WHEN, "") : title.trim());
+
+function toTodo(run: Run, raw: RawTodo, box: Toolbox, roster: Roster): Todo {
+  const waitingFor = raw.state === "在等" ? person(raw.waitingFor, roster) : null;
+  const to = person(raw.to, roster) ?? waitingFor ?? askedIn(raw, roster);
+  const key = [raw.what, raw.action, to ?? "自己"].join("|");
+  return {
+    id: todoId(run, key), projectId: run.input.projectId, key, title: titleOf(raw), to,
+    due: tidyTime(raw.due), dueText: raw.dueText?.trim() || null,
+    state: raw.state, waitingFor: raw.state === "在等" ? waitingFor ?? to ?? "对方" : null,
+    after: [], missing: null, why: raw.why.trim(), factIds: unique(box.factsOf(raw.facts).map(f => f.id)),
+    draftId: null, removed: false, editedByUser: false,
+  };
+}
+
+const todoId = (run: Run, key: string) => `t${fingerprint(run.input.projectId, key).slice(0, 10)}`;
+
+/** 两条不同的待办写成了同一个 key，会互相盖掉，后一条加个号 */
+function sameKeyOnce(todos: Todo[]): Todo[] {
+  const used = new Set<string>();
+  return todos.map(t => {
+    let key = t.key;
+    for (let n = 2; used.has(key); n++) key = t.key.replace("|", `${n}|`);
+    used.add(key);
+    return { ...t, key };
+  });
+}
+
+/** 要等的事先有结果。别的事，模型写的是名字，换成那件事的待办，找不到的不写；同一件事里，前面一条在等人回话，后面的就跟着等 */
+function linkAfter(raws: RawTodo[], todos: Todo[]): Todo[] {
+  const keysOf = (fits: (raw: RawTodo, i: number) => boolean) => raws.flatMap((raw, i) => (fits(raw, i) ? [todos[i]!.key] : []));
+  return todos.map((todo, i) => {
+    const { matter, after } = raws[i]!;
+    const waits = keysOf((raw, j) => raw.matter === matter && j < i && (raw.action === "等回复" || (raw.action === "询问" && todo.state === "在等")));
+    // 答应了时间的，不能停下来等别的事。停下来就不会替她写好，到时候就误事了
+    const others = todo.state === "要做" && todo.due ? [] : after.flatMap(what => {
+      const like = raws.filter(raw => raw.matter !== matter).map(raw => ({ matter: raw.matter, score: raw.what === what ? 1 : similarity(raw.what, what) })).sort((a, b) => b.score - a.score)[0];
+      return like && like.score >= 0.6 ? keysOf(raw => raw.matter === like.matter) : [];
+    });
+    return { ...todo, after: unique([...waits, ...others]) };
+  });
+}
+
+/** 甲等乙、乙又等甲，就谁都动不了：后面那条不等 */
+function withoutLoops(todos: Todo[]): Todo[] {
+  const after = new Map<string, string[]>();
+  const leadsTo = (from: string, target: string): boolean => from === target || (after.get(from) ?? []).some(key => leadsTo(key, target));
+  return todos.map(todo => {
+    const kept = (todo.after ?? []).filter(key => !leadsTo(key, todo.key));
+    after.set(todo.key, kept);
+    return { ...todo, after: kept };
+  });
+}
+
+/** 前一件还没有结果，后一件就动不了手：模型写成"要做"的，改成跟着一起等 */
+function waitTogether(todos: Todo[]): Todo[] {
+  return todos.map(todo => {
+    const first = todos.find(t => todo.after?.includes(t.key) && t.state !== "已解决" && (t.waitingFor ?? t.to));
+    return todo.state === "要做" && first ? { ...todo, state: "在等", waitingFor: first.waitingFor ?? first.to } : todo;
+  });
+}
+
+// ---------- 接上使用者的改动 ----------
+
+const whatOf = (key: string) => key.split("|")[0]!;
+const rest = (key: string) => key.split("|").slice(1).join("|");
+
+/** 换了说法也要认得出是同一条：动作和对象一样，说的事像，或者依据的记录一样 */
+function likeness(before: Todo, now: Todo): number {
+  if (before.key === now.key) return 3;
+  if (rest(before.key) !== rest(now.key)) return 0;
+  const shared = before.factIds.filter(id => now.factIds.includes(id)).length / Math.max(1, Math.min(before.factIds.length, now.factIds.length));
+  const like = similarity(whatOf(before.key), whatOf(now.key));
+  return like >= 0.5 || shared >= 0.5 ? like + shared : 0;
+}
+
+/** 每条旧待办最多对上一条新的，最像的先配 */
+function pairUp(before: Todo[], now: Todo[]): Map<Todo, Todo> {
+  const options = now.flatMap(n => before.map(b => ({ n, b, score: likeness(b, n) }))).filter(o => o.score > 0).sort((x, y) => y.score - x.score);
+  const pairs = new Map<Todo, Todo>();
+  const taken = new Set<Todo>();
+  for (const { n, b } of options) if (!pairs.has(n) && !taken.has(b)) {
+    pairs.set(n, b);
+    taken.add(b);
+  }
+  return pairs;
+}
+
+/** 排"要写哪几份"时用得到的 */
+interface Around {
+  tables: GivenTable[];
+  facts: Fact[];
+  roster: Roster;
+}
+
+function keepEdits(run: Run, now: Todo[], writes: RawTodo["write"][], around: Around): Omit<Plan, "headline"> {
+  const before = run.input.previous.todos.filter(t => t.projectId === run.input.projectId);
+  const pairs = pairUp(before, now);
+  const newKey = new Map(now.map(t => [t.key, pairs.get(t)?.key ?? t.key]));
+
+  const merged = now.map((t): Todo => {
+    const old = pairs.get(t);
+    const after = t.after?.map(k => newKey.get(k) ?? k);
+    if (!old) return { ...t, id: todoId(run, t.key), after };
+    const hers = old.editedByUser ? { title: old.title, state: old.state, waitingFor: old.state === "在等" ? t.waitingFor ?? old.waitingFor : null, editedByUser: true } : {};
+    return { ...t, id: old.id, key: old.key, after, removed: old.removed, draftId: old.draftId, ...hers };
+  });
+  // 她去掉的、改过的，这次没列出来也要留着，不然改动就丢了
+  const matched = new Set(pairs.values());
+  const kept = before.filter(t => !matched.has(t) && (t.removed || t.editedByUser)).map(t => ({ ...t, missing: null, ...basisNow(run, t, around.facts) }));
+  const todos = [...merged, ...kept];
+  const keys = new Set(todos.map(t => t.key));
+
+  const jobs = merged
+    .flatMap((t, i) => (t.state === "要做" && !t.removed ? toJobs(run, t, writes[i] ?? [], around) : []))
+    .filter((job, i, all) => all.findIndex(j => j.draftId === job.draftId) === i);
+  const resting = [...merged.filter(isPast), ...kept].map(t => t.key);
+  return { todos: todos.map(t => ({ ...t, after: t.after?.filter(k => keys.has(k) && k !== t.key) ?? [] })), jobs, resting };
+}
+
+const isPast = (t: Todo) => t.removed || t.state === "已解决";
+
+/** 依据的材料可能已经去掉了，还在用的待办不能指着没有了的记录。办完的、去掉的只是留个底，不动它 */
+function basisNow(run: Run, t: Todo, facts: Fact[]): Pick<Todo, "factIds" | "why"> {
+  const factIds = isPast(t) ? t.factIds : unique(t.factIds.map(id => findAgain(run, facts, id)?.id).filter(id => id !== undefined));
+  return { factIds, why: t.factIds.length && !factIds.length ? "原来的依据已经没有了，请你看一下还要不要做。" : t.why };
+}
+
+/** 照哪份表做。只有一份空表等着填、模型又没写照哪份，那就是它 */
+function givenTable({ sheet, kind }: RawTodo["write"][number], tables: GivenTable[]): Table | undefined {
+  const forms = tables.filter(t => isForm(t.table));
+  return (tables.find(t => t.label === sheet?.trim()) ?? (kind === "一页资料" && forms.length === 1 ? forms[0] : undefined))?.table;
+}
+
+/** 有人更正过某一栏的名字，就用新名字；没有哪条记录说过要改的，还是照原来的 */
+function tableFor(write: RawTodo["write"][number], { tables, facts }: Around): Table | null {
+  const { columns } = write;
+  const table = givenTable(write, tables);
+  if (!table) return null;
+  // 说过几次的，听最晚的那次
+  const said = facts.filter(f => f.status === "有效").sort((a, b) => compareTime(b.time, a.time)).map(wordsOf);
+  const newName = (column: string) => said.map(words => newNameOf(column, words)).find(Boolean);
+  const agreed = (from: string, to: string) => said.some(words => [from, to].every(name => words.includes(name)));
+  const wanted = columns?.length === table.columns.length ? columns.map(c => c.trim()) : table.columns;
+  return { ...table, columns: table.columns.map((name, i) => newName(name) ?? (wanted[i] && agreed(name, wanted[i]) ? wanted[i] : name)) };
+}
+
+/** 编号由待办和收件人算出来：重新整理时认得出是同一份，也能反过来找到它是哪条待办的 */
+export const draftIdOf = (run: Run, todoKey: string, to: string, kind: Draft["kind"]) => `d${fingerprint(run.input.projectId, todoKey, to, kind).slice(0, 10)}`;
+
+/** 要跟人说的事，一定替她写好一条给这个人的消息，模型忘了写也补上 */
+const TALKING = ["发送", "询问", "报价", "确认", "安排"];
+const messageTo = (to: string): RawTodo["write"][number] => ({ to, via: null, kind: "消息", about: "", sheet: null, columns: null });
+
+/** 写消息的看不到同时在写的那一页，要告诉它随消息发的是什么，不然它会乱说 */
+function describePage(table: Table | null): string {
+  if (!table) return "一页资料";
+  const filled = table.rows.flat().filter(cell => cell.trim() && !talksPrice(cell)).slice(0, 6);
+  return `一页资料，照《${table.title}》的列做：${table.columns.join("、")}${filled.length ? `。原表里已经填了：${filled.join("、")}，消息里要说到这几样；别的格子还空着` : ""}`;
+}
+
+function toJobs(run: Run, todo: Todo, asked: RawTodo["write"], around: Around): WriteJob[] {
+  const spoken = !todo.to || !TALKING.includes(todo.key.split("|")[1]!) || asked.some(w => person(w.to, around.roster) === todo.to);
+  const writes = spoken ? asked : [...asked, messageTo(todo.to!)];
+  const page = writes.find(w => w.kind === "一页资料");
+  return writes.flatMap((w): WriteJob[] => {
+    const to = person(w.to, around.roster);
+    // 这件事是对某工做的，写的却是给业主看的，那就是托某工转交：他也会看到
+    const via = person(w.via, around.roster) ?? todo.to;
+    if (!to) return [];
+    return [{
+      draftId: draftIdOf(run, todo.key, to, w.kind),
+      todoKey: todo.key, what: whatOf(todo.key), about: w.about.trim() || (w.kind === "消息" ? todo.title : ""), action: todo.key.split("|")[1] ?? "", to, via: via === to ? null : via, kind: w.kind,
+      table: tableFor(w, around),
+      attached: w.kind === "消息" && page ? describePage(tableFor(page, around)) : null,
+      due: todo.due, factIds: todo.factIds,
+    }];
+  });
+}
