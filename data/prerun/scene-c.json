@@ -1,0 +1,1718 @@
+{
+ "at": "2026-12-26T12:58:07+08:00",
+ "headline": "周三下午前把资料清单发给邱主任。周五中午前给贺旭大概的数。",
+ "assigned": [],
+ "facts": [
+  {
+   "id": "f69d4ae13dc",
+   "projectId": "reservoir",
+   "topic": "范围",
+   "subject": "检查与清理",
+   "statement": "水库要看坝面，进水口那边还缠着旧网和塑料袋，贺工问能不能一次做完。",
+   "status": "已过时",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-09",
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "贺工说水库要看一下坝面，进水口那边还缠了些"
+    },
+    {
+     "materialId": "c-card",
+     "text": "旧网和塑料袋，问能不能一次做完。"
+    }
+   ],
+   "audience": [],
+   "replacedBy": "fb4d8ff1273",
+   "reason": "后来邱主任说检查和清理是两件事，分开做，要先知道那团东西是什么、扯到哪里了才敢点头清理。",
+   "confirmedByUser": false
+  },
+  {
+   "id": "fb4d8ff1273",
+   "projectId": "reservoir",
+   "topic": "范围",
+   "subject": "检查与清理",
+   "statement": "检查和清理是两件事，分开做；邱主任要先知道那团东西是什么、扯到哪里了，才敢点头清理。",
+   "status": "有效",
+   "rule": false,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "哎，检查是检查，清是清。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "我先要知道那是个什么，扯到哪里了。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭",
+    "管价的同事"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f34896edf4c",
+   "projectId": "reservoir",
+   "topic": "客户要什么",
+   "subject": "拦污栅下漂浮物",
+   "statement": "拦污栅下面有一团像被子一样的东西，可能是网也可能是袋子，吕师傅说不确定；上周又看见了，早先就发现过。",
+   "status": "有效",
+   "rule": false,
+   "who": "吕师傅",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "是那个下头，你在上面你看现在也看不见，反正跟一床被子一样，打在栏屋山外头，是个网，网还是袋子这个我就不晓得了哈。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "早发现了，上周是又看见了。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "不是，那一团是不是渔网我也没跟你说一定是渔网。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f5a56262dae",
+   "projectId": "reservoir",
+   "topic": "客户要什么",
+   "subject": "坝迎水面检查",
+   "statement": "这次要看坝迎水面那一段，原有的一套片有几个接缝处，想再看一下现在有没有变化；这是计划里本来就有的，邱主任好跟上面说。",
+   "status": "有效",
+   "rule": false,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "我们这次一个就是坝，迎水面那段。原来的片我们有一套，有几个接缝的地方，想再看一下，现在有没有变。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "这个事情我好跟上面说，是计划里就有的。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f2bdcbacee6",
+   "projectId": "reservoir",
+   "topic": "客户要什么",
+   "subject": "砚湖坝上接缝照片",
+   "statement": "老吕要拿砚湖坝上那几条接缝的照片跟上次的照片对着看。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T16:39:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-note",
+     "text": "砚湖，坝上那几条接缝，老吕要跟上次的照片对着看"
+    }
+   ],
+   "audience": [
+    "吕师傅"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "fab9051440b",
+   "projectId": "reservoir",
+   "topic": "客户要什么",
+   "subject": "砚湖维修框架清单",
+   "statement": "林可问贺旭，砚湖之前那个维修框架具体能做哪些有没有清单，还没答。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T17:42:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "好，我看下。砚湖你们之前那个维修框架，具体能做哪些有清单吗？"
+    }
+   ],
+   "audience": [
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f4e82290fc2",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "机械爪抓东西的视频",
+   "statement": "贺工让林可带一段机械爪抓东西的视频过去，说他们有人在展会上看过。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-15",
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "让我带段机械爪抓东西的"
+    },
+    {
+     "materialId": "c-card",
+     "text": "视频，说他们有人在展会上看过。"
+    }
+   ],
+   "audience": [
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f41dade82d3",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "清单里每个点要什么",
+   "statement": "吕师傅要的是每个点上次长什么样、这次长什么样，能翻得到就行，不一定说有问题；目前不需要全景。",
+   "status": "有效",
+   "rule": false,
+   "who": "吕师傅",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "里面没写要那个全，什么全景的，目前只要能跟我之前那几个点，那个每个点上次长什么样，这次长什么样。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "不一定说有问题了哦，是人家来查，我要翻得到的。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "ffd2201f34d",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "清单里缺什么要写清楚",
+   "statement": "清单里缺什么、要哪几张图要写清楚，不要让对方把整套图纸搬过来。",
+   "status": "有效",
+   "rule": true,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "缺什么，哪几张图，别要我整套图纸搬过来，带不走。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "fb4c624b729",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "清单什么时候发给谁",
+   "statement": "林可答应明天（12/23）下午把要资料的清单发给邱主任，并加上吕师傅；邱主任会前会分给上面的人。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "没问题，明天下午我列个清单发您，吕师傅这边我们加一个。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "你把要资料的东西先发，现在口头讲的他出了门就都还给我了。我会前给他们分一下。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f5ddccebc22",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "检查要的资料清单",
+   "statement": "邱主任要林可写一份清单，写明检查需要对方提供哪一年的资料、谁到场；不要写公司介绍，贺工已经转过两份了。",
+   "status": "有效",
+   "rule": true,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "你写一下要些什么给我，比方说要我们提供哪一年的资料，谁到场。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "别给我写一堆你们自己那个介绍，那个贺工给我转了两份了。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f283e08b170",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "去掉几行字的版本",
+   "statement": "吕师傅叫小方给林可弄一个去掉那几行字的版本。",
+   "status": "有效",
+   "rule": false,
+   "who": "吕师傅",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "我叫小方给你弄一个去掉那几行字的。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f4ee3da23fe",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "清单里要定哪几张图谁到场",
+   "statement": "明天（12/23）下午要发给邱主任，要定下发哪几张图、谁到场。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T16:39:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-note",
+     "text": "明天下午发邱主任，要哪几张图，谁到场。"
+    }
+   ],
+   "audience": [
+    "邱主任"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f343d9a9699",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "清单直接发给邱主任",
+   "statement": "邱主任要林可明天（12/23）下午把那个单子直接发给他，他好分给几个人去找。",
+   "status": "有效",
+   "rule": false,
+   "who": "邱主任",
+   "time": "2026-12-22T17:09:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "小林，明天下午那个单子你直接发我，我好分给他们几个去找"
+    }
+   ],
+   "audience": [
+    "邱主任"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f7259a8c0e0",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "清东西那项",
+   "statement": "清东西那项实在估不了就先空着。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-22T17:32:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "清东西那项实在估不了就先空着"
+    }
+   ],
+   "audience": [
+    "贺旭",
+    "管价的同事"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "fd3974900b0",
+   "projectId": "reservoir",
+   "topic": "交付物",
+   "subject": "望桐7号墩的表",
+   "statement": "望桐7号墩那张表打印出来最右边一列没了，要调好后再发贺旭一份 PDF。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-22T17:33:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "还有望桐7号墩那张表，许工说打出来最右边一列没了，你调一下再发我个 PDF 吧"
+    }
+   ],
+   "audience": [
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f697906cf48",
+   "projectId": "reservoir",
+   "topic": "价格",
+   "subject": "砚湖大坝检查结算方式",
+   "statement": "水库跟代理单位有维修框架，想按次结算。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-09",
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "他们跟水库有个维修"
+    },
+    {
+     "materialId": "c-card",
+     "text": "框架，想按次结算。"
+    }
+   ],
+   "audience": [],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f88ac890291",
+   "projectId": "reservoir",
+   "topic": "价格",
+   "subject": "砚湖大坝检查预估金额",
+   "statement": "项目卡上预估金额是16万元，是贺工口头估算的。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-15",
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "预估金额　16 万元（贺工口头估算）"
+    },
+    {
+     "materialId": "c-note",
+     "text": "16万邱主任都没听过"
+    }
+   ],
+   "audience": [],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "fbd4b47071d",
+   "projectId": "reservoir",
+   "topic": "价格",
+   "subject": "查坝子走哪个框架",
+   "statement": "贺工提过按次数走的框架，但邱主任说那是维修那边的框架，查坝子走哪一个还不一定，不能在这里说成是林可这边接了。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "咱这边跟他们有个框架，按次数走方便。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "咱那框架是维修那边，我们查坝子走的哪一个还不一定，这个话我不能在这儿说是你们接了。"
+    }
+   ],
+   "audience": [],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f776aca2720",
+   "projectId": "reservoir",
+   "topic": "价格",
+   "subject": "检查与清理合计报价",
+   "statement": "贺工估过两个事情一起十六个，没说单位；邱主任说没听过十六万。",
+   "status": "已过时",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "诶他说两个事情一起他估了十六个，没说是米啊我跟着问乱了，哈哈。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "我都没听过十六万。"
+    }
+   ],
+   "audience": [],
+   "replacedBy": "f88ac890291",
+   "reason": "十六万只是贺工口头估的，邱主任说没听过，现在检查和清理还要分开各自报价，这个数不能当现在的价用。",
+   "confirmedByUser": false
+  },
+  {
+   "id": "f8b30976674",
+   "projectId": "reservoir",
+   "topic": "价格",
+   "subject": "方案价格先后",
+   "statement": "邱主任说方案和价格往后放，先写检查能提供什么，旁边那团东西要看清；不要先写保证清干净。",
+   "status": "有效",
+   "rule": true,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "方案价格往后放。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "先写检查能给我什么，再有旁边那个，我们要看清楚。你别让人家先写保证清干净。"
+    }
+   ],
+   "audience": [
+    "邱主任"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f40e08a78e2",
+   "projectId": "reservoir",
+   "topic": "价格",
+   "subject": "检查与清理报价写法",
+   "statement": "贺工要检查、清理各自写一个价，底下再写合计；能做就做，不能做就叫人过来。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "你先各自写一个多少钱，底下再一共，能做你们做，不能做就叫人过来，反正我来对他们嘛。"
+    }
+   ],
+   "audience": [
+    "贺旭",
+    "管价的同事"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f9878c8e0af",
+   "projectId": "reservoir",
+   "topic": "时间",
+   "subject": "去运行中心的时间",
+   "statement": "贺工约了运行中心，下周二（12/22）下午过去。",
+   "status": "已过时",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-15",
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "12/15　贺工约了运行中心，下周二下午过去。"
+    }
+   ],
+   "audience": [],
+   "replacedBy": "f4981aba32f",
+   "reason": "检查时间还没定，邱主任说过完节、等资料清单发过去再看，不能按原约的下周二下午去运行中心。",
+   "confirmedByUser": false
+  },
+  {
+   "id": "f38b4daa59d",
+   "projectId": "reservoir",
+   "topic": "时间",
+   "subject": "贺工要的东西",
+   "statement": "贺工要林可周四（12/24）把东西给他，但电话断了，具体是什么没听清；贺工周五（12/25）午饭时在，下午不在。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "那小林你那个周四把东西那个……[断音] 周五午饭，周五下午就不在了。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f9cf7686e41",
+   "projectId": "reservoir",
+   "topic": "时间",
+   "subject": "周四的短会",
+   "statement": "这周四（12/24）是邱主任他们自己调班开短会，邱主任会前会把资料清单分给上面的人。",
+   "status": "有效",
+   "rule": false,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "这礼拜四是我们自己调班开短会。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "我会前给他们分一下。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f4981aba32f",
+   "projectId": "reservoir",
+   "topic": "时间",
+   "subject": "检查的时间",
+   "statement": "检查的时间还没定，邱主任说过完节、等林可把资料清单发过去再看。",
+   "status": "有效",
+   "rule": false,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "时间啊？过完节，等你发我东西我再看。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "ff71eb4381b",
+   "projectId": "reservoir",
+   "topic": "时间",
+   "subject": "周四的会",
+   "statement": "周四（12/24）的会要不要林可去还没定。",
+   "status": "已过时",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T16:39:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-note",
+     "text": "周四的会要我去吗？"
+    }
+   ],
+   "audience": [],
+   "replacedBy": "f119ab27f3d",
+   "reason": "邱主任说周四交接班时碰一下，林可不用专门跑过去，已经不用再定林可去不去了。",
+   "confirmedByUser": false
+  },
+  {
+   "id": "f119ab27f3d",
+   "projectId": "reservoir",
+   "topic": "时间",
+   "subject": "交接班碰头",
+   "statement": "周四（12/24）交接班时碰一下，林可不用专门跑过去。",
+   "status": "有效",
+   "rule": false,
+   "who": "邱主任",
+   "time": "2026-12-22T17:10:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "周四我们交接班碰一下，你不用专门跑过来"
+    }
+   ],
+   "audience": [
+    "邱主任"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "fe9c13299a9",
+   "projectId": "reservoir",
+   "topic": "时间",
+   "subject": "大概的数",
+   "statement": "贺旭要林可在周五（12/25）中午前先给个大概的数，他下午要出去。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-22T17:31:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "小林，周五中午前能不能先给个大概的数？我下午得出去"
+    }
+   ],
+   "audience": [
+    "贺旭",
+    "管价的同事"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f9e9c8a4d32",
+   "projectId": "reservoir",
+   "topic": "资料",
+   "subject": "要哪些照片",
+   "statement": "林可要对方发旧照片，看有没有位置标注；那团东西的照片也要。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "还是麻烦您发一下旧照片，看有没有位置标的。那一坨东西的照片我也要一下。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "ff6e74f54d7",
+   "projectId": "reservoir",
+   "topic": "资料",
+   "subject": "上次资料怎么看",
+   "statement": "上次的资料只能在资料室看，不准外发整套。",
+   "status": "有效",
+   "rule": true,
+   "who": "吕师傅",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "你要看上次的在资料室看吧，他们不准外发整套的。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f65f706ab97",
+   "projectId": "reservoir",
+   "topic": "资料",
+   "subject": "吕师傅那片怎么发",
+   "statement": "吕师傅那片在平板里，发不出去。",
+   "status": "有效",
+   "rule": false,
+   "who": "吕师傅",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "我这片发不出去啊，那个是平板里面的。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "ff3a38699a3",
+   "projectId": "reservoir",
+   "topic": "资料",
+   "subject": "群里的漂浮物照片",
+   "statement": "邱主任让吕师傅把前天晚上发在群里的照片发给林可，不要发大群。",
+   "status": "有效",
+   "rule": true,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "老吕你把那个，前天晚上你们发群里的发给她，别发那个大群里。"
+    }
+   ],
+   "audience": [
+    "吕师傅",
+    "邱主任",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f10f9b44eda",
+   "projectId": "reservoir",
+   "topic": "资料",
+   "subject": "旧照片标位置没",
+   "statement": "旧照片有没有标位置还没确认。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T16:39:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-note",
+     "text": "旧照片标位置了没？"
+    }
+   ],
+   "audience": [
+    "吕师傅"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f6f64f092c1",
+   "projectId": "reservoir",
+   "topic": "资料",
+   "subject": "7号表是不是桥上那张",
+   "statement": "贺工说的7号表是不是桥上那张还没确认。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T16:39:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-note",
+     "text": "贺工说的7号表，是桥上那张？"
+    }
+   ],
+   "audience": [
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "fcffaeb2cef",
+   "projectId": "reservoir",
+   "topic": "资料",
+   "subject": "接缝照片怎么发",
+   "statement": "林可问能不能让吕师傅先把上次拍接缝的那几张照片发给她看看；邱主任说那套片子在资料室，等他们来的时候让人开门，整套不能往外发。",
+   "status": "已过时",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T17:13:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "上次拍接缝那几张，方便让吕师傅先发我看看吗？"
+    },
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "那套片子在资料室，你们来的时候我让人开门。整套不能往外发"
+    }
+   ],
+   "audience": [
+    "吕师傅",
+    "邱主任"
+   ],
+   "replacedBy": "f4dd10e7dbb",
+   "reason": "邱主任已经回话：整套接缝照片不能往外发，只能等他们来资料室时开门看，林可要的照片不用再等了。",
+   "confirmedByUser": false
+  },
+  {
+   "id": "f42e5d4e0ae",
+   "projectId": "reservoir",
+   "topic": "人员",
+   "subject": "贺工能否到场",
+   "statement": "贺工可能赶不回来，到时打电话。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-15",
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "他可能赶不回来，到时打电话。"
+    }
+   ],
+   "audience": [],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "fc34abdebf8",
+   "projectId": "reservoir",
+   "topic": "不能做",
+   "subject": "公司介绍发不发",
+   "statement": "不要发公司介绍。",
+   "status": "有效",
+   "rule": true,
+   "who": "林可",
+   "time": "2026-12-22T16:39:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-note",
+     "text": "公司介绍别发了"
+    }
+   ],
+   "audience": [],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f4dd10e7dbb",
+   "projectId": "reservoir",
+   "topic": "不能做",
+   "subject": "接缝照片怎么给",
+   "statement": "接缝那套照片整套不能往外发，只能等他们来资料室时开门看。",
+   "status": "有效",
+   "rule": true,
+   "who": "邱主任",
+   "time": "2026-12-22T17:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "那套片子在资料室，你们来的时候我让人开门。整套不能往外发"
+    }
+   ],
+   "audience": [
+    "邱主任"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f4acb0976e4",
+   "projectId": "reservoir",
+   "topic": "其他",
+   "subject": "值班电话回哪里",
+   "statement": "尾号六三的值班电话不要往上面回。",
+   "status": "有效",
+   "rule": true,
+   "who": "邱主任",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "那个是咱们值班的电话，尾号六三的不要往那个上面回。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f8992f183dd",
+   "projectId": "reservoir",
+   "topic": "其他",
+   "subject": "演示视频配不配",
+   "statement": "林可带来的演示视频是测试那边自己拍的，用剪过的矿泉水瓶，不是实际在水库的；配不配是可选项，具体要不要配还没定。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "这个是我们测试那边自己拍的，矿泉水瓶，那个是剪过的。今天带的是演示的一个不是实际在水库的。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "这个是可选的，具体要不要配，然后你们那个东西……"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f2eeaa24a2c",
+   "projectId": "reservoir",
+   "topic": "其他",
+   "subject": "清理漂浮物能不能做",
+   "statement": "林可要去找做工具的同事，看有没有做过清理这类东西，不敢说能做。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T15:18:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "清东西我得去找我们做工具的，看一下人家有没有做过这个，不敢说啊。"
+    }
+   ],
+   "audience": [
+    "邱主任",
+    "吕师傅",
+    "贺旭",
+    "做工具的同事"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "fe8e4b2b8fc",
+   "projectId": "reservoir",
+   "topic": "其他",
+   "subject": "进水口那团东西是什么",
+   "statement": "进水口那团东西是网还是袋子还没弄清，水深也没问到。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T16:39:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-note",
+     "text": "进水口那团东西，网还是袋子？水深没问到"
+    }
+   ],
+   "audience": [
+    "吕师傅"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f4c0549ada1",
+   "projectId": "reservoir",
+   "topic": "其他",
+   "subject": "夹瓶子的爪子能不能用",
+   "statement": "夹瓶子那个爪子能不能用还没定，要找研发问。",
+   "status": "有效",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-22T16:39:00+08:00",
+   "quotes": [
+    {
+     "materialId": "c-note",
+     "text": "夹瓶子那个爪子能用吗，找研发问下"
+    }
+   ],
+   "audience": [
+    "研发"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  }
+ ],
+ "todos": [
+  {
+   "id": "t19cd3dc838",
+   "projectId": "reservoir",
+   "key": "资料清单|发送|邱主任",
+   "title": "发资料清单给邱主任",
+   "to": "邱主任",
+   "due": "2026-12-23T17:00:00+08:00",
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "明天下午前要发，邱主任会前分给上面的人",
+   "factIds": [
+    "fb4c624b729",
+    "f4ee3da23fe",
+    "f343d9a9699"
+   ],
+   "draftId": "d80136d0ca1",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "tdde59b0a95",
+   "projectId": "reservoir",
+   "key": "维修框架清单|等回复|贺旭",
+   "title": "等贺旭回维修框架清单",
+   "to": "贺旭",
+   "due": null,
+   "dueText": null,
+   "state": "在等",
+   "waitingFor": "贺旭",
+   "after": [],
+   "missing": null,
+   "why": "林可问过贺旭，还没答",
+   "factIds": [
+    "fab9051440b"
+   ],
+   "draftId": null,
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t91a5f39f18",
+   "projectId": "reservoir",
+   "key": "机械爪视频|发送|贺旭",
+   "title": "发机械爪抓东西视频给贺旭",
+   "to": "贺旭",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "贺工让带过去，有人在展会上看过",
+   "factIds": [
+    "f4e82290fc2"
+   ],
+   "draftId": "d8696fd8d50",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t5d992ead09",
+   "projectId": "reservoir",
+   "key": "去掉几行字的版本|等回复|小方",
+   "title": "等小方给去掉几行字的版本",
+   "to": "小方",
+   "due": null,
+   "dueText": null,
+   "state": "在等",
+   "waitingFor": "小方",
+   "after": [],
+   "missing": null,
+   "why": "吕师傅叫小方弄，还没给",
+   "factIds": [
+    "f283e08b170"
+   ],
+   "draftId": null,
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t170c93466a",
+   "projectId": "reservoir",
+   "key": "望桐7号墩表|发送|贺旭",
+   "title": "发调好的望桐7号墩表PDF给贺旭",
+   "to": "贺旭",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "最右边一列没了，要调好后再发",
+   "factIds": [
+    "fd3974900b0"
+   ],
+   "draftId": "df13d83c239",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t38115791db",
+   "projectId": "reservoir",
+   "key": "大概的数|询问|管价的同事",
+   "title": "问管价的同事大概的数",
+   "to": "管价的同事",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "贺旭周五中午前要，检查、清理分开报，清东西估不了先空着",
+   "factIds": [
+    "fe9c13299a9",
+    "f40e08a78e2",
+    "f7259a8c0e0"
+   ],
+   "draftId": "da0b27af2ca",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "tdc07725dc7",
+   "projectId": "reservoir",
+   "key": "大概的数|发送|贺旭",
+   "title": "发大概的数给贺旭",
+   "to": "贺旭",
+   "due": "2026-12-25T12:00:00+08:00",
+   "dueText": null,
+   "state": "在等",
+   "waitingFor": "管价的同事",
+   "after": [
+    "大概的数|询问|管价的同事"
+   ],
+   "missing": null,
+   "why": "周五中午前要，他下午要出去",
+   "factIds": [
+    "fe9c13299a9"
+   ],
+   "draftId": null,
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "te95a29abee",
+   "projectId": "reservoir",
+   "key": "旧照片|询问|吕师傅",
+   "title": "问吕师傅旧照片有没有标位置",
+   "to": "吕师傅",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "要对方发旧照片，看有没有位置标注",
+   "factIds": [
+    "f9e9c8a4d32",
+    "f10f9b44eda"
+   ],
+   "draftId": "d1892d9e4fc",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t19cd55d6e8",
+   "projectId": "reservoir",
+   "key": "7号表确认|询问|贺旭",
+   "title": "问贺旭7号表是不是桥上那张",
+   "to": "贺旭",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "还没确认",
+   "factIds": [
+    "f6f64f092c1"
+   ],
+   "draftId": "d4bb7bbc4d3",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t933e262fe3",
+   "projectId": "reservoir",
+   "key": "清理漂浮物|询问|做工具的同事",
+   "title": "问做工具的同事清理漂浮物能不能做",
+   "to": "做工具的同事",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "林可不敢说能做，要问有没有做过",
+   "factIds": [
+    "f2eeaa24a2c"
+   ],
+   "draftId": "df5ddb9c75c",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t98f34e8021",
+   "projectId": "reservoir",
+   "key": "进水口那团东西|询问|吕师傅",
+   "title": "问吕师傅进水口那团东西是什么",
+   "to": "吕师傅",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "是网还是袋子还没弄清，水深也没问到",
+   "factIds": [
+    "fe8e4b2b8fc"
+   ],
+   "draftId": "db238b1d21f",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t4d598e665e",
+   "projectId": "reservoir",
+   "key": "夹瓶子的爪子|询问|研发",
+   "title": "问研发夹瓶子的爪子能不能用",
+   "to": "研发",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "还没定，要找研发问",
+   "factIds": [
+    "f4c0549ada1"
+   ],
+   "draftId": "db3a064ca2d",
+   "removed": false,
+   "editedByUser": false
+  }
+ ],
+ "drafts": [
+  {
+   "id": "d80136d0ca1",
+   "projectId": "reservoir",
+   "to": "邱主任",
+   "via": null,
+   "kind": "消息",
+   "title": "资料清单",
+   "body": "邱主任，资料清单发你了。\n1. 需要哪一年的资料：上次检查的资料（含接缝处照片），只能在资料室看，不能外发整套。\n2. 谁到场：吕师傅。\n3. 缺的图：旧照片（看有没有位置标注）、拦污栅下那团东西的照片。\n4. 接缝那套照片整套不能往外发，等你们来资料室时开门看。",
+   "sheet": null,
+   "factIds": [
+    "fb4c624b729",
+    "f343d9a9699",
+    "f4ee3da23fe",
+    "f5ddccebc22",
+    "ffd2201f34d",
+    "f41dade82d3",
+    "ff3a38699a3",
+    "f5a56262dae",
+    "ff6e74f54d7",
+    "f9e9c8a4d32",
+    "f4dd10e7dbb"
+   ],
+   "leftOut": [
+    {
+     "what": "砚湖大坝检查预估金额",
+     "why": "没说过能告诉他"
+    }
+   ],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  },
+  {
+   "id": "da0f7ac579a",
+   "projectId": "reservoir",
+   "to": "邱主任",
+   "via": null,
+   "kind": "一页资料",
+   "title": "检查资料清单",
+   "body": "一、需要提供的资料\n1. 坝迎水面接缝处照片：原有那套片里几个接缝处，整套不能外发，请到资料室开门查看，看现在有没有变化。\n2. 拦污栅下漂浮物：拦污栅下面那团像被子一样的东西，可能是网也可能是袋子，吕师傅那片在平板里发不出去，请由吕师傅现场或另行安排查看。\n3. 资料年份：请提供 2026 年的资料。\n\n二、谁到场\n检查时请邱主任、吕师傅到场。\n\n三、缺什么\n现有资料缺：拦污栅下漂浮物这次的照片。\n\n四、要哪几张图\n1. 坝迎水面接缝处：到资料室查看原有那套片，每个接缝点上次、这次各看一张。\n2. 拦污栅下漂浮物：由吕师傅现场或另行安排查看，上次、这次各一张。",
+   "sheet": null,
+   "factIds": [
+    "f5ddccebc22",
+    "ffd2201f34d",
+    "f41dade82d3",
+    "f5a56262dae",
+    "f34896edf4c",
+    "ff6e74f54d7",
+    "f4dd10e7dbb",
+    "f65f706ab97"
+   ],
+   "leftOut": [
+    {
+     "what": "砚湖大坝检查预估金额",
+     "why": "没说过能告诉他"
+    }
+   ],
+   "status": "要林可看",
+   "problems": [
+    "“请提供 2026 年的资料。”：事实里没有说需要哪一年的资料，2026 年这个年份没有依据，应删掉或改成事实中已定的年份。",
+    "“检查时请邱主任、吕师傅到场。”：事实只说要定谁到场，没有说定邱主任、吕师傅到场，写成请他们到场是多答应，应改为待定或按事实写。",
+    "“现有资料缺：拦污栅下漂浮物这次的照片。”：事实只说清单里缺什么要写清楚，没有说现有资料缺这次的照片，这个结论没有依据，应删掉或改成事实中已定的缺项。",
+    "“拦污栅下漂浮物：由吕师傅现场或另行安排查看，上次、这次各一张。”：事实只说吕师傅要每个点上次、这次各一张，没有说由吕师傅现场或另行安排查看，后半句没有依据，应删掉。"
+   ],
+   "editedByUser": false,
+   "sendWith": "d80136d0ca1"
+  },
+  {
+   "id": "d8696fd8d50",
+   "projectId": "reservoir",
+   "to": "贺旭",
+   "via": null,
+   "kind": "消息",
+   "title": "机械爪视频",
+   "body": "贺工，机械爪抓东西的视频发你了。",
+   "sheet": null,
+   "factIds": [
+    "f4e82290fc2"
+   ],
+   "leftOut": [
+    {
+     "what": "砚湖大坝检查预估金额",
+     "why": "没说过能告诉他"
+    }
+   ],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  },
+  {
+   "id": "df13d83c239",
+   "projectId": "reservoir",
+   "to": "贺旭",
+   "via": null,
+   "kind": "消息",
+   "title": "望桐7号墩表",
+   "body": "贺工，望桐7号墩那张表打印出来最右边一列没了，我调好了，发你一份PDF。",
+   "sheet": null,
+   "factIds": [
+    "fd3974900b0"
+   ],
+   "leftOut": [
+    {
+     "what": "砚湖大坝检查预估金额",
+     "why": "没说过能告诉他"
+    }
+   ],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  },
+  {
+   "id": "da0b27af2ca",
+   "projectId": "reservoir",
+   "to": "管价的同事",
+   "via": null,
+   "kind": "消息",
+   "title": "大概的数",
+   "body": "你好，贺工要我在周五（12/25）中午前先给个大概的数，他下午要出去。检查、清理这两项请各报一个价，底下再写合计；能做就做，不能做就叫人过来。清东西那项实在估不了就先空着。",
+   "sheet": null,
+   "factIds": [
+    "fe9c13299a9",
+    "f40e08a78e2",
+    "f7259a8c0e0"
+   ],
+   "leftOut": [],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  },
+  {
+   "id": "d1892d9e4fc",
+   "projectId": "reservoir",
+   "to": "吕师傅",
+   "via": null,
+   "kind": "消息",
+   "title": "旧照片",
+   "body": "老吕，麻烦你两件事：1、旧照片有没有标位置？有的话发我看看。2、前天晚上发在群里的那团东西的照片，单独发我一下，别发大群。",
+   "sheet": null,
+   "factIds": [
+    "f9e9c8a4d32",
+    "f10f9b44eda",
+    "ff3a38699a3"
+   ],
+   "leftOut": [],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  },
+  {
+   "id": "d4bb7bbc4d3",
+   "projectId": "reservoir",
+   "to": "贺旭",
+   "via": null,
+   "kind": "消息",
+   "title": "7号表确认",
+   "body": "贺工，7号表是不是桥上那张？想跟您确认一下。",
+   "sheet": null,
+   "factIds": [
+    "f6f64f092c1"
+   ],
+   "leftOut": [],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  },
+  {
+   "id": "df5ddb9c75c",
+   "projectId": "reservoir",
+   "to": "做工具的同事",
+   "via": null,
+   "kind": "消息",
+   "title": "清理漂浮物",
+   "body": "你好，想问你一件事：我们这边有个清理漂浮物的需求，想看看咱们有没有做过这类东西。你那边有做过吗？",
+   "sheet": null,
+   "factIds": [
+    "f2eeaa24a2c"
+   ],
+   "leftOut": [],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  },
+  {
+   "id": "db238b1d21f",
+   "projectId": "reservoir",
+   "to": "吕师傅",
+   "via": null,
+   "kind": "消息",
+   "title": "进水口那团东西",
+   "body": "老吕，进水口那团东西，是网还是袋子，现在弄清了吗？水深大概多少？",
+   "sheet": null,
+   "factIds": [
+    "fe8e4b2b8fc",
+    "f34896edf4c"
+   ],
+   "leftOut": [],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  },
+  {
+   "id": "db3a064ca2d",
+   "projectId": "reservoir",
+   "to": "研发",
+   "via": null,
+   "kind": "消息",
+   "title": "夹瓶子的爪子",
+   "body": "你好，想请教一下：夹瓶子的那个爪子，现在能不能用？",
+   "sheet": null,
+   "factIds": [
+    "f4c0549ada1"
+   ],
+   "leftOut": [],
+   "status": "可以用",
+   "problems": [],
+   "editedByUser": false
+  }
+ ],
+ "people": [
+  {
+   "id": "pd0765127fb",
+   "name": "邱主任",
+   "aliases": [],
+   "org": "砚湖水库运行中心",
+   "role": "主任",
+   "projectIds": [
+    "reservoir"
+   ],
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "业主单位　砚湖水库运行中心　邱主任、吕师傅（运行班）"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "00:03:32 发言人B　喂？喂。可以听见了。开着外放啊，邱主任也在。"
+    },
+    {
+     "materialId": "c-note",
+     "text": "明天下午发邱主任，要哪几张图，谁到场。"
+    },
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "12 月 22 日｜邱主任（砚湖水库运行中心）"
+    }
+   ],
+   "sure": true
+  },
+  {
+   "id": "p8ccafcd075",
+   "name": "吕师傅",
+   "aliases": [
+    "老吕"
+   ],
+   "org": "砚湖水库运行中心",
+   "role": "运行班",
+   "projectIds": [
+    "reservoir"
+   ],
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "业主单位　砚湖水库运行中心　邱主任、吕师傅（运行班）"
+    },
+    {
+     "materialId": "c-note",
+     "text": "老吕要跟上次的照片对着看"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "吕师傅，坐。"
+    },
+    {
+     "materialId": "c-chat-qiuzhuren",
+     "text": "上次拍接缝那几张，方便让吕师傅先发我看看吗？"
+    }
+   ],
+   "sure": true
+  },
+  {
+   "id": "p6f4d6092e3",
+   "name": "贺旭",
+   "aliases": [
+    "贺工",
+    "贺总"
+   ],
+   "org": "沅砺工程服务有限公司",
+   "role": "工程部",
+   "projectIds": [
+    "reservoir"
+   ],
+   "quotes": [
+    {
+     "materialId": "c-card",
+     "text": "代理单位　沅砺工程服务有限公司　贺旭（工程部）"
+    },
+    {
+     "materialId": "c-card",
+     "text": "12/09　贺工说水库要看一下坝面，进水口那边还缠了些"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "贺总我邱啊。"
+    },
+    {
+     "materialId": "c-recording",
+     "text": "前面我来路上贺工说咱们今天主要想看那个捞，捞水草？"
+    },
+    {
+     "materialId": "c-note",
+     "text": "贺工说的7号表，是桥上那张？"
+    },
+    {
+     "materialId": "c-chat-hexu",
+     "text": "12 月 22 日｜贺旭（沅砺工程）"
+    }
+   ],
+   "sure": true
+  },
+  {
+   "id": "pd754554392",
+   "name": "小赵",
+   "aliases": [],
+   "org": null,
+   "role": null,
+   "projectIds": [
+    "reservoir"
+   ],
+   "quotes": [
+    {
+     "materialId": "c-recording",
+     "text": "小赵你那个钥匙先给我。"
+    }
+   ],
+   "sure": true
+  },
+  {
+   "id": "pa663b163e0",
+   "name": "许工",
+   "aliases": [],
+   "org": null,
+   "role": null,
+   "projectIds": [
+    "reservoir"
+   ],
+   "quotes": [
+    {
+     "materialId": "c-chat-hexu",
+     "text": "许工说打出来最右边一列没了"
+    }
+   ],
+   "sure": true
+  }
+ ],
+ "changes": [],
+ "failed": []
+}
