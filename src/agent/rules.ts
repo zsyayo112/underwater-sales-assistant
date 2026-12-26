@@ -1,7 +1,7 @@
 // 用代码检查写好的稿子。模型可能会忘、会漏，这些硬规则不靠它自觉。
 import type { Draft, Fact } from "../shared/types";
 import { dayOf, datesIn, weekday } from "./dates";
-import { type Amount, amounts, amountsIn, flat, isKnown, spokenHints, talksPrice } from "./money";
+import { type Amount, amounts, amountsIn, flat, isKnown, spokenHints, talksPrice } from "../shared/money";
 import { bare, coverage, isPlain, pairs, sentences, unique } from "./text";
 
 /** 材料里给的一张表 */

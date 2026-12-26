@@ -3,7 +3,7 @@
 import type { z } from "zod";
 import { type Fact, Topic } from "../../shared/types";
 import { compareTime, showTime } from "../dates";
-import { amounts, amountsIn, isKnown } from "../money";
+import { amounts, amountsIn, isKnown } from "../../shared/money";
 import { OWNER, type Roster } from "../names";
 import { ANSWERED, type Ask, CONFIRM, CROSS_CHECK, type Follow, MERGE, PROMPT_VERSION, STILL, STILL_ASKS } from "../prompts";
 import { allOf, askJson, both, type Run } from "../run";

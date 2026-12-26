@@ -17,7 +17,7 @@
 //   fakeGate({ replies: { 写稿: () => ({ tool: "find_facts", args: { query: "价格" } }) } })   一直要用工具
 import type { ModelGate, ModelUse } from "../shared/contracts";
 import { openGate, PRIMARY, type RequestInfo } from "./model";
-import { talksPrice } from "./money";
+import { talksPrice } from "../shared/money";
 import { bare, similarity, unique } from "./text";
 
 export type Fault = "超时" | "400" | "401" | "402" | "429" | "500" | "503" | "断网" | "空回答" | "坏 JSON" | "格式不对" | "截断";

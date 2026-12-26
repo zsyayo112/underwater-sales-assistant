@@ -3,7 +3,7 @@ import type { z } from "zod";
 import type { Answer, AnswerInput, ImageToText, Summarize } from "../shared/contracts";
 import type { Fact, Quote } from "../shared/types";
 import { datesIn, showTime, weekday } from "./dates";
-import { amounts, amountsIn, isKnown } from "./money";
+import { amounts, amountsIn, isKnown } from "../shared/money";
 import { OWNER } from "./names";
 import { ANSWER, SUMMARIZE, TRANSCRIBE } from "./prompts";
 import { askJson, askWithTools, type Desk, foundSoFar } from "./run";

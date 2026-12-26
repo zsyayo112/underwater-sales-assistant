@@ -3,7 +3,7 @@ import type { z } from "zod";
 import type { Draft, Fact, Material, Todo } from "../../shared/types";
 import { calendar, compareTime, datesIn, dayOf, isTime, showTime, tidyTime, weekday } from "../dates";
 import { openLookup } from "../lookup";
-import { type Amount, amounts, amountsIn, isKnown, talksPrice } from "../money";
+import { type Amount, amounts, amountsIn, isKnown, talksPrice } from "../../shared/money";
 import { OWNER, type Roster } from "../names";
 import { type Follow, TODOS } from "../prompts";
 import type { Table } from "../rules";

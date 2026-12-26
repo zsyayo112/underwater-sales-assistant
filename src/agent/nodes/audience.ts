@@ -1,6 +1,6 @@
 // 能告诉谁。在场的人、说话的人由代码从材料格式上看；点名要给谁由模型提，代码再到原话里核对。
 import type { Fact, Material, Person, Todo, Topic } from "../../shared/types";
-import { amounts, amountsIn, isKnown, spokenHints, talksPrice } from "../money";
+import { amounts, amountsIn, isKnown, spokenHints, talksPrice } from "../../shared/money";
 import { OWNER, type Roster } from "../names";
 import { unique } from "../text";
 

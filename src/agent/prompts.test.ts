@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { makeBulk } from "../../data/simulated/make-bulk";
-import { amountsIn } from "./money";
+import { amountsIn } from "../shared/money";
 import { OWNER } from "./names";
 import * as prompts from "./prompts";
 import { unique } from "./text";

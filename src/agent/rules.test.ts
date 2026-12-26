@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import type { Fact } from "../shared/types";
 import { calendar, dayOf, datesIn, lineTimes, nearestYear, showTime, stamp, tidyTime, weekday } from "./dates";
-import { amounts, talksPrice } from "./money";
+import { amounts, talksPrice } from "../shared/money";
 import { OWNER, Roster, typedCalls } from "./names";
 import { checkPaper, type CheckInput, fitTable, openCheck, type Paper, removeLeaks } from "./rules";
 import { findQuote, linesOf } from "./text";

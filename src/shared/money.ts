@@ -118,12 +118,12 @@ function shortNumber(n: string): number {
   return DIGITS[m[1]!]! * UNITS[m[2]!]! + (m[3] ? (DIGITS[m[3]] ?? 0) * (UNITS[m[2]!]! / 10) : 0);
 }
 
-/** 68,000 和 6.8 都只看 "68"：口头常常只说这两个数 */
+/** 35,000 和 3.5 都只看 "35"：口头常常只说这两个数 */
 const headDigits = (yuan: number) => String(yuan).replace(/\.?0+$/, "").replace(".", "");
 
 const BARE_SPOKEN = new RegExp(`((?<![\\d.a-z〇零一二两三四五六七八九十百千第/:-])(?:\\d{2,3}|\\d\\.\\d{1,2})|(?<![〇零一二两三四五六七八九十百千第点])(?:[一二三四五六七八九]{2,3}|[一二三四五六七八九]点[一二三四五六七八九]{1,2}))(?![\\d.〇零一二两三四五六七八九十百千万a-z%/:-])${COUNTED}(?![月日])`, "g");
 
-/** 光说"六八那个""按 6.8 报"，不带单位，也是在说这个价 */
+/** 光说"三五那个""按 3.5 报"，不带单位，也是在说这个价 */
 export function spokenHints(text: string, secrets: (number | null)[]): string[] {
   const heads = new Set(secrets.filter(y => y !== null).map(headDigits).filter(h => h.length >= 2));
   if (!heads.size) return [];

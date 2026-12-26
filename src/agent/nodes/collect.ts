@@ -1,7 +1,7 @@
 // 归拢：把每一段读到的东西核对一遍，变成一条条候选记录。模型说的话不能直接信，原话、名字、能告诉谁都要查。
 import type { Fact, Material, Person, Quote } from "../../shared/types";
 import { compareTime, lineTimes } from "../dates";
-import { amountsIn, spokenHints } from "../money";
+import { amountsIn, spokenHints } from "../../shared/money";
 import { type Mention, OWNER, peopleCards, Roster, typedCalls } from "../names";
 import type { Follow } from "../prompts";
 import { allOf, both, type Run } from "../run";

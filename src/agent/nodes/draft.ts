@@ -2,7 +2,7 @@
 import type { Draft, Fact, Material, Person, Todo } from "../../shared/types";
 import { calendar, dayOf, showTime } from "../dates";
 import { canSee, openLookup } from "../lookup";
-import { amounts, amountsIn, isKnown, talksPrice } from "../money";
+import { amounts, amountsIn, isKnown, talksPrice } from "../../shared/money";
 import { OWNER, type Roster } from "../names";
 import { WRITE } from "../prompts";
 import { type CheckList, checkPaper, describe, fitTable, openCheck, type Paper, type Problem, removeLeaks } from "../rules";

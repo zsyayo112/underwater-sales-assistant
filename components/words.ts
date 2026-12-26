@@ -1,5 +1,5 @@
 // 把数据变成给林可看的话。这里不写任何具体的人名和金额，换个项目也能用。
-import { amounts } from "@/src/agent/money";
+import { amounts } from "@/src/shared/money";
 import type { PageState } from "@/src/shared/api";
 import type { Draft, Fact, Material, MaterialKind, Person, RunStep, RunView, Todo } from "@/src/shared/types";
 import { PRODUCT_ID } from "./shared-names";
