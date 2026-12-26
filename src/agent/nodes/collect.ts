@@ -2,7 +2,7 @@
 import type { Fact, Material, Person, Quote } from "../../shared/types";
 import { compareTime, lineTimes } from "../dates";
 import { amountsIn, spokenHints } from "../../shared/money";
-import { isCall, isPersonal, type Mention, OWNER, peopleCards, Roster, typedCalls } from "../names";
+import { isCall, isPersonal, type Mention, OWNER, peopleCards, realRole, Roster, typedCalls } from "../names";
 import type { Follow } from "../prompts";
 import { allOf, both, type Run } from "../run";
 import { findQuote, fingerprint, groupBy, isPlain, linesOf, pairs, similarity, unique } from "../text";
@@ -322,7 +322,7 @@ function mentionsIn(notes: PieceNotes[]): Mention[] {
     const { id, text } = piece.material;
     const quoted = findQuote(text, p.quote);
     const line = quoted?.includes(call) ? quoted : piece.lines.find(l => l.text.includes(call))?.text.trim();
-    return line ? [{ call, org: p.org, role: p.role, quote: { materialId: id, text: line } }] : [];
+    return line ? [{ call, org: p.org, role: realRole(p.role, text, [call, p.name.trim()]), quote: { materialId: id, text: line } }] : [];
   }));
 }
 

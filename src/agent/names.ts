@@ -1,6 +1,6 @@
 // 同一个人有很多叫法：全名、姓加职务、小某、老某。这里把它们对到同一个名字上。
 import { ChatTurn, type Person, type Quote } from "../shared/types";
-import { fingerprint, groupBy, unique } from "./text";
+import { bare, fingerprint, groupBy, unique } from "./text";
 
 /** 使用者的名字，接口里已经写定，这里不再另写一遍 */
 export const OWNER: string = ChatTurn.shape.role.options[0]!;
@@ -160,6 +160,15 @@ function oldCards(mentioned: [string, Mention[]][], projectId: string, cards: Pe
 }
 
 /**
+ * 模型写的"身份"要在这份材料里找得到，而且不是他的名字、叫法。
+ * 它写过"等她回话"（把一句话当成了身份），也把名字又抄过一遍。找不到的就空着。
+ */
+export function realRole(role: string | null, text: string, calls: string[]): string | null {
+  const said = role?.trim();
+  return said && !calls.includes(said) && bare(text).includes(bare(said)) ? said : null;
+}
+
+/**
  * 把这个项目里提到的人整理成卡片。同一个人可能还在别的项目里，那边的原话和叫法要留着：
  * fromElsewhere 用来认出"来自别的项目、现在还在"的原话。
  */
@@ -174,12 +183,15 @@ export function peopleCards(projectId: string, mentions: Mention[], roster: Rost
     // 别的项目里也有人叫这个，分不清是不是同一位
     const namesake = before.some(p => p !== old && [p.name, ...p.aliases].includes(name));
     const oldCalls = card ? [card.name, ...card.aliases].filter(a => inQuotes(card, a) || typed.get(a) === name) : [];
+    // 身份不能是他自己的名字或叫法：模型把只叫了姓的人的身份写成过他的全名
+    const calls = new Set([name, ...same.map(m => clean(m.call)), ...oldCalls]);
+    const roles = [card?.role, ...same.map(m => m.role)].filter(r => r && !calls.has(r.trim()));
     return {
       id: card?.id ?? `p${(isFullName(name) ? fingerprint(name) : fingerprint(name, projectId)).slice(0, 10)}`,
       name,
       aliases: unique([...same.map(m => clean(m.call)), ...oldCalls]).filter(a => a && a !== name),
       org: card?.org ?? same.find(m => m.org)?.org ?? null,
-      role: card?.role ?? same.find(m => m.role)?.role ?? null,
+      role: roles[0] ?? null,
       projectIds: unique([...(card?.projectIds ?? []), projectId]),
       quotes: [...pickQuotes(same), ...(card?.quotes ?? [])],
       sure: old?.sure === true || (roster.isSure(name) && !namesake),

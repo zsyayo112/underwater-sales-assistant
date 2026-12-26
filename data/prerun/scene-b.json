@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T12:58:07+08:00",
+ "at": "2026-12-26T16:17:47+08:00",
  "headline": "周一五点前把样例目录发给贺工。机器价等贺工回配件和标准。",
  "assigned": [],
  "facts": [
@@ -1246,7 +1246,7 @@
     "小许"
    ],
    "org": null,
-   "role": "许嘉禾",
+   "role": null,
    "projectIds": [
     "bridge"
    ],
@@ -1275,7 +1275,7 @@
    "name": "邱主任",
    "aliases": [],
    "org": null,
-   "role": "等林可回话",
+   "role": null,
    "projectIds": [
     "bridge"
    ],
