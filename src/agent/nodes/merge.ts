@@ -8,6 +8,7 @@ import { OWNER, type Roster } from "../names";
 import { ANSWERED, type Ask, CONFIRM, CROSS_CHECK, type Follow, MERGE, PROMPT_VERSION, STILL, STILL_ASKS } from "../prompts";
 import { allOf, askJson, both, type Run } from "../run";
 import { batches, fingerprint, groupBy, orElse, pairs, similarTo } from "../text";
+import { PRICER } from "./audience";
 import { sameAsBefore } from "./changes";
 import type { Candidate, Replies } from "./collect";
 
@@ -384,7 +385,7 @@ function pastVerdicts(run: Run): PastVerdict[] {
  * 只是多了几份材料时，上次判断过"谁取代谁"、两条又都还在的，照旧。
  * 不然每次重新分组，旧说法会自己活过来，页面上写着"恢复"，其实什么都没变。
  */
-async function keepVerdicts(run: Run, all: Map<string, Fact>, follow: Merged["follow"]) {
+async function keepVerdicts(run: Run, all: Map<string, Fact>, follow: Merged["follow"], roster: Roster) {
   const facts = [...all.values()];
   // 照旧用了哪些判断，要存下来：去掉一份再恢复，材料和原来一模一样，就还用原来那些，结果才会一字不差
   const past = await run.once(`沿用的判断:${fingerprint(PROMPT_VERSION, run.input.projectId, facts)}`, async () => pastVerdicts(run));
@@ -393,7 +394,7 @@ async function keepVerdicts(run: Run, all: Map<string, Fact>, follow: Merged["fo
     const by = sameAsBefore(facts, old);
     if (now?.status !== "有效" || now.confirmedByUser || !by || leadsTo(all, by.id, now.id)) continue;
     // 价还没问到的，每次都要重新看：这次加的材料里可能就有答案
-    if (isPriceQuestion(now, follow) && stillNoPrice(facts, by, follow)) continue;
+    if (isPriceQuestion(now, follow) && stillNoPrice(facts, now, by, follow, roster)) continue;
     // 取代它的那条，她后来说了不算，那就要重新判断
     if (!(by.confirmedByUser && by.status === "已过时")) all.set(now.id, outdated(now, by, reason));
   }
@@ -403,21 +404,46 @@ async function keepVerdicts(run: Run, all: Map<string, Fact>, follow: Merged["fo
 const isPriceQuestion = (f: Fact, follow: Merged["follow"]) =>
   f.topic === "价格" && (follow[f.id] === "没问清" || (follow[f.id] === "答应了要做" && f.who === OWNER && f.audience.length > 0 && f.statement.includes("问")));
 
-/** 取代了一个问价的问题，可它自己也没给出新的数：做几处变了，或者只说了"重新算一个"。价还是得问 */
-function stillNoPrice(facts: Fact[], by: Fact, follow: Merged["follow"]): boolean {
+/** 问价的问题里点名要问的人。没点过名，就写"管价的同事" */
+export const whomToAsk = (ask: Fact | undefined): string =>
+  ask?.audience.find(name => ask.statement.includes(`问${name}`)) ?? ask?.audience.find(name => name !== ask.who) ?? PRICER;
+
+/** 取代了一个问价的问题，可它自己也没给出新的数：做几处变了，或者只说了"价按两处重新算"。价还是得问 */
+function stillNoPrice(facts: Fact[], ask: Fact, by: Fact, follow: Merged["follow"], roster: Roster): boolean {
+  if (by.topic !== "价格") return by.topic === "范围";
   const before = amountsIn(facts.filter(f => f.topic === "价格" && compareTime(f.time, by.time) < 0).map(wordsOf));
-  return by.topic === "范围" || (by.topic === "价格" && Boolean(follow[by.id]) && amounts(wordsOf(by)).every(a => isKnown(a, before)));
+  return amounts(wordsOf(by)).every(a => isKnown(a, before)) && (Boolean(follow[by.id]) || !(DONE.test(by.statement) || isReply(ask, by, roster)));
 }
+
+/** 价算好了、问到了，只是没写是多少 */
+const DONE = /(?<!没有?|未|不)(?:(?:算|问|报|谈|给)(?:过|好|完|到)|定(?:了|好|下))/;
+
+/** 要问的那个人回的话：他自己说的，或者别人转述的。"要重新问他"不算 */
+const isReply = (ask: Fact, f: Fact, roster: Roster) =>
+  f.who === whomToAsk(ask) || (roster.mentionedIn(wordsOf(f)).includes(whomToAsk(ask)) && !/问(?![了过到])/.test(f.statement));
 
 /** 情况变了以后，原来要问的那个人已经给过价了 */
 const hasAnswer = (facts: Fact[], ask: Fact, by: Fact, roster: Roster) => facts.some(f =>
-  f.status === "有效" && f.topic === "价格" && amounts(wordsOf(f)).length > 0 && compareTime(f.time, by.time) > 0
-  && ask.audience.some(name => f.who === name || roster.mentionedIn(wordsOf(f)).includes(name)));
+  f.status === "有效" && f.topic === "价格" && amounts(wordsOf(f)).length > 0 && compareTime(f.time, by.time) > 0 && isReply(ask, f, roster));
+
+/** 旧价为什么不能用，要照现在的情况说。当初写的是"现在只做一处"，后来又变成两处，还那样写就和别处对不上了 */
+function explainOldPrices(facts: Fact[], requote: Record<string, string>): Fact[] {
+  const byId = new Map(facts.map(f => [f.id, f]));
+  const next = (f: Fact) => byId.get(f.replacedBy ?? "");
+  return facts.map(f => {
+    let now = next(f);
+    if (f.topic !== "价格" || f.status !== "已过时" || now?.status !== "已过时" || !amounts(f.statement).length) return f;
+    for (let steps = 0; now?.status === "已过时" && steps < facts.length; steps++) now = next(now);
+    if (now?.status !== "有效") return f;
+    const whom = requote[now.id] && whomToAsk(byId.get(requote[now.id]!));
+    return { ...f, reason: `${now.statement.replace(/[。；，\s]+$/, "")}${whom && !now.statement.includes(`问${whom}`) ? `，要重新问${whom}` : ""}。` };
+  });
+}
 
 export async function crossCheck(run: Run, merged: Merged[], roster: Roster, replies: Replies = {}): Promise<Merged> {
   const all = new Map(merged.flatMap(m => m.facts).map(f => [f.id, f]));
   const follow: Record<string, Follow> = Object.assign({}, ...merged.map(m => m.follow));
-  await keepVerdicts(run, all, follow);
+  await keepVerdicts(run, all, follow, roster);
   const alive = [...all.values()].filter(f => f.status === "有效");
   // 问过了、他说回头答复的，等他那句答复就行，不用单独问；他那句已经并到别处去了，才接着问
   for (const f of alive) if (replies[f.id] && !all.has(replies[f.id]!)) follow[f.id] ??= "没问清";
@@ -469,10 +495,10 @@ export async function crossCheck(run: Run, merged: Merged[], roster: Roster, rep
   // 做几处变了，原来那样问价就不对了；可价还是得问，跟到说了新情况的那条上
   const requote = Object.fromEntries(facts.flatMap(f => {
     const by = f.status === "已过时" && isPriceQuestion(f, follow) ? facts.find(x => x.id === f.replacedBy) : undefined;
-    return by?.status === "有效" && stillNoPrice(facts, by, follow) && !hasAnswer(facts, f, by, roster) ? [[by.id, f.id]] : [];
+    return by?.status === "有效" && stillNoPrice(facts, f, by, follow, roster) && !hasAnswer(facts, f, by, roster) ? [[by.id, f.id]] : [];
   }));
   for (const id of Object.keys(requote)) follow[id] ??= "没问清";
-  return { facts, follow: Object.fromEntries(Object.entries(follow).filter(([id]) => isOpen(id) && !(id in asked))), asked, requote };
+  return { facts: explainOldPrices(facts, requote), follow: Object.fromEntries(Object.entries(follow).filter(([id]) => isOpen(id) && !(id in asked))), asked, requote };
 }
 
 /** 收尾：取代它的那条被并掉了就改指新的；同一个叫法不能有两条"有效"；按类别和时间排好 */

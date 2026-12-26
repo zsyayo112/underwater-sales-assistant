@@ -120,6 +120,13 @@ export function datesIn(text: string, near: string): DateMention[] {
   return found;
 }
 
+/** 日期后面跟着的周几写错了的那几处 */
+export const wrongWeekdays = (text: string, today: string) => datesIn(text, today).filter(d => d.saidWeekday && d.saidWeekday !== weekday(d.day));
+
+/** 把写错的周几改成对的 */
+export const fixWeekdays = (text: string, today: string): string =>
+  wrongWeekdays(text, today).reduce((t, d) => t.replace(d.raw, d.raw.replace(/(?:周|星期|礼拜)[一二三四五六日天]/, weekday(d.day))), text);
+
 // ---------- 每一行是什么时候说的 ----------
 
 const LINE_DATE = /^(?:(\d{4})\s*[-/年]\s*)?(\d{1,2})\s*[/月-]\s*(\d{1,2})(?:\s*日)?(?=$|[\s　｜|,，])/;

@@ -1,7 +1,7 @@
 // 列待办：接下来要做什么、给谁、什么时候。由一个能查资料的 agent 来列，代码再核对，最后接上使用者自己的改动。
 import type { z } from "zod";
 import type { Draft, Fact, Material, Todo } from "../../shared/types";
-import { calendar, compareTime, datesIn, dayOf, isTime, showTime, tidyTime, weekday } from "../dates";
+import { calendar, compareTime, dayOf, fixWeekdays, isTime, showTime, tidyTime, weekday, wrongWeekdays } from "../dates";
 import { openLookup } from "../lookup";
 import { type Amount, amounts, amountsIn, isKnown, talksPrice } from "../../shared/money";
 import { OWNER, type Roster } from "../names";
@@ -12,7 +12,7 @@ import { fingerprint, sentences, similarity, unique } from "../text";
 import { openToolbox, type Toolbox, type ToolName } from "../tools";
 import { PRICER, teamAt } from "./audience";
 import { findAgain } from "./changes";
-import type { Merged } from "./merge";
+import { type Merged, whomToAsk } from "./merge";
 import { isLabel } from "./speakers";
 import { nameOf, newNameOf, readTable } from "./tables";
 
@@ -73,7 +73,7 @@ function describeAll({ now, rules, unsure, old }: ReturnType<typeof pickFacts>, 
     follow[f.id] && `要跟进：${follow[f.id]}${follow[f.id] === "要回答" && f.who ? `，是${f.who}在问我们` : ""}`,
     // 不说的话，它常常就去"发"一个还没有的价
     follow[f.id] === "答应了要做" && talksPrice(f.statement) && !amounts(wordsOf(f)).length && "这条没写是多少钱",
-    requote[f.id] && `还没照这个问过价，原来问的是 ${numberOf(requote[f.id]!)}，要重新去问${whomToAsk(facts, requote[f.id]!)}`,
+    requote[f.id] && `还没照这个问过价，原来问的是 ${numberOf(requote[f.id]!)}，要重新去问${whomToAsk(facts.find(x => x.id === requote[f.id]))}`,
     asked[f.id] && `已经问过了，正在等 ${numberOf(asked[f.id]!)} 的答复，不要再问`,
     // 不说的话，记录里一句"某某那边你别直接发"，它反而会列成报给某某
     f.status === "有效" && f.topic === "价格" && amounts(f.statement).length && f.audience.length && `这个数只能告诉${f.audience.join("、")}`,
@@ -150,7 +150,7 @@ async function listTodos(run: Run, question: string, box: Toolbox, basis: Basis)
   const again = notAskedAgain(matters, merged, box, basis.roster);
   const missed = uncovered(matters, merged, box).filter(f => !again.some(a => a.fact === f));
   const added = [...missed.map(f => fallbackTodo(f, merged.follow[f.id]!, box)), ...again.map(a => askAgain(a, box))];
-  const all = [...onlyOnce(todosIn(matters)), ...added.map((t, i) => ({ ...t, matter: matters.length + i }))];
+  const all = [...onlyOnce(todosIn(matters), box, basis.roster), ...added.map((t, i) => ({ ...t, matter: matters.length + i }))];
   const known = knownAmounts(merged, box);
   const fix = (text: string) => fixText(text, known, today);
   return {
@@ -225,13 +225,19 @@ function tidyMatter({ what, todos }: Matter): Matter["todos"] {
     .map(t => (t === send ? { ...t, state: "要做" as const, write: [...t.write, ...prepare.flatMap(p => p.write)], facts: unique([...t.facts, ...prepare.flatMap(p => p.facts)]) } : asSend(t, what)));
 }
 
-/** 两件事里写了几乎一样的一条，只留前面那条，依据并过去 */
-function onlyOnce(raws: RawTodo[]): RawTodo[] {
+/** 两件事里写了几乎一样的一条，只留前面那条，依据并过去。都在等他回话、一条的依据另一条里全有的，也是一回事，留依据多的 */
+function onlyOnce(raws: RawTodo[], box: Toolbox, roster: Roster): RawTodo[] {
+  const who = (t: RawTodo) => person(t.to, roster) ?? person(t.waitingFor, roster) ?? t.to;
+  const basis = (t: RawTodo) => new Set(box.factsOf(t.facts).map(f => f.id));
+  const partOf = (a: RawTodo, b: RawTodo) => a.action === "等回复" && basis(a).size > 0 && basis(a).size < basis(b).size && basis(a).isSubsetOf(basis(b));
   const kept: RawTodo[] = [];
   for (const raw of raws) {
-    const i = kept.findIndex(k => k.action === raw.action && k.to === raw.to && similarity(k.title, raw.title) >= 0.8);
+    const i = kept.findIndex(k => k.action === raw.action && who(k) === who(raw) && (similarity(k.title, raw.title) >= 0.8 || partOf(raw, k) || partOf(k, raw)));
     if (i < 0) kept.push(raw);
-    else kept[i] = { ...kept[i]!, facts: unique([...kept[i]!.facts, ...raw.facts]) };
+    else {
+      const [keep, drop] = partOf(kept[i]!, raw) ? [raw, kept[i]!] : [kept[i]!, raw];
+      kept[i] = { ...keep, facts: unique([...keep.facts, ...drop.facts]), also: unique([...(keep.also ?? []), ...(drop.also ?? []), drop.matter]) };
+    }
   }
   return kept;
 }
@@ -264,12 +270,6 @@ function misplaced(matters: Matter[], { follow }: Merged, box: Toolbox): { what:
 
 const wordsOf = (f: Fact) => `${f.statement}\n${f.quotes.map(q => q.text).join("\n")}`;
 
-/** 原来那个问价的问题里点名要问的人。没点过名，就写"管价的同事" */
-function whomToAsk(facts: Fact[], ask: string): string {
-  const old = facts.find(f => f.id === ask);
-  return old?.audience.find(name => name !== old.who) ?? PRICER;
-}
-
 interface AskAgain {
   fact: Fact;
   whom: string;
@@ -282,9 +282,10 @@ function notAskedAgain(matters: Matter[], { facts, requote = {} }: Merged, box: 
   const isAbout = (m: Matter, id: string, cited: string[]) => box.factsOf([...m.from, ...cited]).some(f => f.id === id);
   return Object.entries(requote).flatMap(([id, ask]) => {
     const fact = facts.find(f => f.id === id)!;
-    const whom = whomToAsk(facts, ask);
+    const before = facts.find(f => f.id === ask)!;
+    const whom = whomToAsk(before);
     const asks = (m: Matter) => m.todos.some(t => t.action === "询问" && (person(t.to, roster) ?? askedIn(t, roster) ?? PRICER) === whom && isAbout(m, id, t.facts));
-    return matters.some(m => (isDropped(m) ? isAbout(m, id, []) : asks(m))) ? [] : [{ fact, whom, before: facts.find(f => f.id === ask)! }];
+    return matters.some(m => (isDropped(m) ? isAbout(m, id, []) : asks(m))) ? [] : [{ fact, whom, before }];
   });
 }
 
@@ -292,12 +293,11 @@ function notAskedAgain(matters: Matter[], { facts, requote = {} }: Merged, box: 
 const knownAmounts = (merged: Merged, box: Toolbox) => amountsIn([...merged.facts.map(wordsOf), ...box.found]);
 
 const inventedPrice = (text: string, known: Amount[]) => amounts(text).find(a => !isKnown(a, known));
-const wrongWeekdays = (text: string, today: string) => datesIn(text, today).filter(d => d.saidWeekday && d.saidWeekday !== weekday(d.day));
 
 /** 提醒过还写错的：编出来的价整句去掉，周几改成对的 */
 function fixText(text: string, known: Amount[], today: string): string {
   const honest = sentences(text).filter(s => !inventedPrice(s, known)).join("").trim();
-  return wrongWeekdays(honest, today).reduce((t, d) => t.replace(d.raw, d.raw.replace(/(?:周|星期|礼拜)[一二三四五六日天]/, weekday(d.day))), honest);
+  return fixWeekdays(honest, today);
 }
 
 /** 要现在就把价发出去，可依据的记录里没有写是多少钱 */

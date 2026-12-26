@@ -2,15 +2,18 @@
 import type { z } from "zod";
 import type { Answer, AnswerInput, ImageToText, Summarize } from "../shared/contracts";
 import type { Fact, Quote } from "../shared/types";
-import { datesIn, showTime, weekday } from "./dates";
-import { amounts, amountsIn, isKnown } from "../shared/money";
+import { datesIn, fixWeekdays, showTime, weekday, wrongWeekdays } from "./dates";
+import { isDown, realError } from "./errors";
+import { amounts, amountsIn, flat, isKnown } from "../shared/money";
 import { OWNER } from "./names";
 import { ANSWER, SUMMARIZE, TRANSCRIBE } from "./prompts";
 import { askJson, askWithTools, type Desk, foundSoFar } from "./run";
-import { clauses, unique } from "./text";
+import { clauses, sentences } from "./text";
 import { openToolbox, type Toolbox } from "./tools";
 
 const MOST_QUOTES = 6;
+/** 一眼看得完的一句，最多这么多字 */
+const GLANCE = 60;
 
 type Reply = z.infer<typeof ANSWER.schema>;
 
@@ -28,12 +31,14 @@ export const answer: Answer = async (input, gate, caller) => {
   ].join("\n");
   const history = input.recent.map(t => ({ fromOwner: t.role === OWNER, text: t.text }));
 
-  let reply = await askWithTools(desk, ANSWER, question, box, history);
-  if (!reply) return { text: "查了好几遍，还没找到准确的说法。你可以换个问法，或者直接看材料。", quotes: [], suggestMaterial: null };
+  const first = await askWithTools(desk, ANSWER, question, box, history);
+  if (!first) return { text: "查了好几遍，还没找到准确的说法。你可以换个问法，或者直接看材料。", quotes: [], suggestMaterial: null };
+  let reply = first;
   const problems = checkReply(reply, input, box);
   if (problems.length) {
     const again = `${question}${foundSoFar(box) || "\n\n什么都没查到。"}\n\n# 你刚才的回答\n${JSON.stringify(reply)}\n\n# 问题，请改好\n${problems.map(p => `- ${p}`).join("\n")}`;
-    reply = await askJson(desk, ANSWER, again);
+    // 没改成也不要紧，用原来那份，safeText 会把不能说的拦下来
+    reply = await askJson(desk, ANSWER, again).catch(e => { if (isDown(realError(e))) return first; throw e; });
   }
   const facts = box.factsOf(reply.facts);
   return { text: safeText(reply, facts, input, box), quotes: evidence(reply, facts, box), suggestMaterial: reply.suggest?.trim() || null };
@@ -47,12 +52,41 @@ function strangePrice(text: string, input: AnswerInput, box: Toolbox): string | 
   return amounts(text).find(a => !isKnown(a, known))?.raw ?? null;
 }
 
+/** 记录里还开着口的说法，只是提到这个数，不是在报价 */
+const STILL_OPEN = /没定|没算|没说|要问|重新|怎么算|不能|不算/;
+
+/** 问到、答到的价里，记录上已经不能用的那一条。后来又有人照同一个数报了价，就不算 */
+function oldPrice(reply: Reply, input: AnswerInput): { raw: string; fact: Fact } | undefined {
+  for (const amount of amountsIn([input.question, reply.text])) {
+    const same = input.lookup.facts(amount.raw).filter(f => f.topic === "价格" && isKnown(amount, amounts(f.statement)));
+    const fact = same.find(f => f.status === "已过时");
+    if (fact && !same.some(f => f.status === "有效" && !STILL_OPEN.test(f.statement))) return { raw: amount.raw, fact };
+  }
+}
+
+const SAID_NO = /不能|不可以|不算|不作数|过时|作废|用不了|没法[用报]|重新|别[再拿用报按]|不要[再用报按]/;
+/** 说还能照着用的几种说法。里面的价先换成 ■ */
+const SAID_YES = /(?:能|可以)(?:再|继续|接着|直接|照样|就|还|先)*(?:用(?![的到来])|报(?!告))|(?:[按照]着?|(?:能|可以|就|还|先|直接)[拿用])(?:■|这个[数价]|原来|原价|老价|它)|(?:还|就|又)是■|■[^■]{0,6}(?:有效|作数|照旧)|^(?:是的?|对的?|能|可以|行|没错)$/;
+
+/** 半句里有这些字，就不是在说"现在能照着用"：不能用、等她算好才能用、上回是按这个报的 */
+const OTHERWISE = /[不没别未才等]|(?<![按照拿用])(?:原来|上次|上回|当时|当初|之前|以前)/;
+
+/** 旧价又被说成能用了，或者只报了旧价，没说它不能用。只看第一句和说到这个价的半句 */
+function revives(text: string): boolean {
+  const plain = amounts(text).reduce((t, { raw }) => t.replaceAll(raw, "■"), flat(text));
+  const first = clauses(sentences(plain)[0] ?? "");
+  const isYes = (c: string) => !OTHERWISE.test(c) && SAID_YES.test(c.replace(/[\p{P}\s]+$/u, ""));
+  return !SAID_NO.test(plain) || clauses(plain).some(c => (first.includes(c) || c.includes("■")) && isYes(c));
+}
+
 function checkReply(reply: Reply, input: AnswerInput, box: Toolbox): string[] {
   const price = strangePrice(reply.text, input, box);
-  const date = datesIn(reply.text, input.now).find(d => d.saidWeekday && d.saidWeekday !== weekday(d.day));
+  const old = oldPrice(reply, input);
+  const [date] = wrongWeekdays(reply.text, input.now);
   const proven = reply.facts.length + reply.quotes.length > 0 && box.quotesOf([...reply.facts, ...reply.quotes]).length > 0;
   return [
     ...(price ? [`“${price}”在查到的内容里找不到，不能写`] : []),
+    ...(old && revives(reply.text) ? [`“${old.raw}”已经不能用了：${(old.fact.reason ?? "后来有了新的说法").replace(/。$/, "")}。她刚说的新情况听起来和当初一样，也不能说又能用了，要等管价的人重新给。请明说它还不能用，再说该去问谁`] : []),
     ...(date ? [`${date.day} 是${weekday(date.day)}，不是${date.saidWeekday}`] : []),
     ...(!proven && !DONT_KNOW.test(reply.text) ? ["没有写依据的编号。查到了就写上编号，没查到就直说材料里没有"] : []),
   ];
@@ -64,16 +98,27 @@ function safeText(reply: Reply, facts: Fact[], input: AnswerInput, box: Toolbox)
   if (!reply.text.trim()) return "没找到能回答的内容。你可以换个问法，或者直接看材料。";
   const price = strangePrice(reply.text, input, box);
   if (price) return "这个数我在材料里没查到准确的说法，不敢乱说。你可以换个问法，或者直接看材料。";
-  const old = facts.find(f => f.status === "已过时");
+  const dead = oldPrice(reply, input);
+  // 提醒过还说旧价能用，就不用它写的了，照记录说
+  if (dead && revives(reply.text)) return [`${dead.raw}现在不能用。${(dead.fact.reason ?? "后来有了新的说法").replace(/。$/, "")}。`, ...(reply.suggest?.trim() ? ["你刚说的新情况，先记成材料，再重新整理一遍。"] : [])].join("\n");
+  const old = facts.find(f => f.status === "已过时" && f.id !== dead?.fact.id);
   // 问到过时的说法，回答里却没提，由代码补一句，免得她照着旧的去说
   if (old && !SAID_OLD.test(reply.text)) return `${reply.text.trim()}\n要注意：“${old.statement}”已经不算数了，${(old.reason ?? "后来有了新的说法").replace(/。$/, "")}。`;
-  return reply.text.trim();
+  return fixWeekdays(reply.text.trim(), input.now);
 }
 
 /** 出处。先放它点名的原话，再放用到的记录的原话 */
 function evidence(reply: Reply, facts: Fact[], box: Toolbox): Quote[] {
-  const quotes = [...box.quotesOf(reply.quotes), ...facts.flatMap(f => f.quotes)];
-  return unique(quotes.map(q => JSON.stringify({ materialId: q.materialId, text: q.text }))).slice(0, MOST_QUOTES).map(q => JSON.parse(q) as Quote);
+  const quotes = [...box.quotesOf(reply.quotes), ...facts.flatMap(f => f.quotes)].map(({ materialId, text }) => ({ materialId, text }));
+  return quotes.filter((quote, at) => !quotes.some((other, i) => i !== at && saidBy(other, quote, i < at))).slice(0, MOST_QUOTES);
+}
+
+/** 另一句已经说了这一句的意思，不用再放一遍。长的包着短的：长的一眼看得完就留长的，看不完就留短的 */
+function saidBy(other: Quote, quote: Quote, earlier: boolean): boolean {
+  if (other.materialId !== quote.materialId) return false;
+  if (other.text === quote.text) return earlier;
+  if (quote.text.includes(other.text)) return quote.text.length > GLANCE;
+  return other.text.includes(quote.text) && other.text.length <= GLANCE;
 }
 
 // ---------- 压缩对话 ----------

@@ -154,6 +154,26 @@ describe("问价的问题，后来对方只说了一句“重新算一个”", (
     expect(await requoteOf([fact("旧价", "两段一起 3.5 万元", { topic: "价格", time: day(2) }), recount("两段怎么算要重新算，3.5 万不算了")])).toEqual({ 重算: "问" });
   });
 
+  test("读的时候没标成“要跟进”，也不能当成问到了：说话的不是要问的那个人，或者说的是还要去问他", async () => {
+    expect(await requoteOf([recount("现在做两段，怎么算按两段重新算")], {})).toEqual({ 重算: "问" });
+    expect(await requoteOf([recount("现在做两段，怎么算去问周工，要重新算")], {})).toEqual({ 重算: "问" });
+    expect(await requoteOf([recount("现在做两段，怎么算还没算好，要重新算")], {})).toEqual({ 重算: "问" });
+    // 要问的那个人自己回的话，没写数也算有着落了
+    expect(await requoteOf([recount("现在做两段，周工说怎么算照老办法重新算就行")], {})).toEqual({});
+    expect(await requoteOf([{ ...recount("现在做两段，怎么算照老办法重新算就行"), who: "周工" }], {})).toEqual({});
+  });
+
+  test("旧价为什么不能用，照最新的情况说；该问谁也写上", async () => {
+    const before = { ...fact("旧价", "两段一起 3.5 万元", { topic: "价格", time: day(2) }), status: "已过时" as const, replacedBy: "问", reason: "按两段算的，现在只做东段" };
+    const reasonAfter = async (...later: Fact[]) => {
+      const byLast: FakeOptions["replies"] = { 还算不算: q => (/# 这一条\n[^\n]*要问周工/.test(q.user) && later.length ? { ...YES.还算不算 } : { yes: false, because: null, reason: "" }) };
+      return (await check([before, ask, ...later], { 问: "没问清" }, byLast)).find("旧价")!.reason;
+    };
+    expect(await reasonAfter()).toBe("按两段算的，现在只做东段");
+    expect(await reasonAfter(recount("现在做两段，怎么算按两段重新算。"))).toBe("现在做两段，怎么算按两段重新算，要重新问周工。");
+    expect(await reasonAfter(recount("现在做两段，怎么算算好了，是 4 万"))).toBe("现在做两段，怎么算算好了，是 4 万。");
+  });
+
   test("已经说了新的数、不用再跟进，或者要问的那个人后来给过价，就不用再问", async () => {
     expect(await requoteOf([recount("现在做两段，怎么算重新算好了，是 4 万")])).toEqual({});
     expect(await requoteOf([recount("现在做两段，怎么算重新算过了")], {})).toEqual({});

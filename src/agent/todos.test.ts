@@ -352,6 +352,13 @@ describe("小毛病由代码直接改", () => {
     expect(todo(result, "机器报价|等回复|贺旭").factIds).toEqual(expect.arrayContaining(todo(result, "点照片跳到视频|询问|研发").factIds));
   });
 
+  test("都在等他回话，一条的依据另一条里全有：是一回事，只留依据多的那条，跟着它等的照样等", async () => {
+    const wait = (title: string, facts: string[]): Todo => ({ action: "等回复", to: "贺旭", title, state: "在等", waitingFor: "贺旭", why: "", facts });
+    const { result } = await planWith("机器报价", m => ({ todos: [wait("等贺旭回话", m.from.slice(0, 1)), wait("等他答复配件和标准", m.from.slice(0, 2)), { ...m.todos[1]! }] }));
+    expect(result.todos.filter(t => t.key.includes("等回复")).map(t => t.title)).toEqual(["等他答复配件和标准"]);
+    expect(todo(result, QUOTE).after).toEqual(["机器报价|等回复|贺旭"]);
+  });
+
   test("要跟人说的事，忘了写消息就补一条", async () => {
     const { result } = await planWith("拍桥的价格", m => ({ todos: [{ ...m.todos[0]!, write: [] }] }));
     expect(result.drafts.filter(d => d.to === "闫姐")).toMatchObject([{ kind: "消息", status: "可以用" }]);

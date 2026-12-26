@@ -48,16 +48,58 @@ describe("回答", () => {
       : [look("find_facts", "东段的价"), look("find_quotes", "西段"), look("find_product", "声呐")]));
     expect(gate.count).toBe(2);
     expect(r.text).toBe("东段 2.1 万元，声呐要另外选配。");
-    expect(r.quotes.map(q => q.materialId)).toEqual(["m", PRODUCT_ID, "m"]);
+    expect(r.quotes.map(q => q.materialId)).toEqual(["m", PRODUCT_ID]);
     const source: Record<string, string> = { m: chat.text, [PRODUCT_ID]: PRODUCT };
     expect(r.quotes.filter(q => !source[q.materialId]!.includes(q.text))).toEqual([]);
   });
 
-  test("问到过时的说法，回答里却没说它过时：代码补一句，写明为什么", async () => {
-    const old = (text: string) => says("3.5 万元", q => ({ text, facts: [labelOf(q, "3\\.5 万元")] }));
-    expect((await ask("东段还是三万五吗", old("东段报 3.5 万元。"))).r.text).toBe("东段报 3.5 万元。\n要注意：“上回报的 3.5 万元”已经不算数了，按两段算的，现在只做一段。");
-    expect((await ask("东段还是三万五吗", old("不是，3.5 万元不算了。"))).r.text).toBe("不是，3.5 万元不算了。");
-    expect((await ask("东段还是三万五吗", old("3.5 万元不能直接报。"))).r.text).toBe("3.5 万元不能直接报。");
+  test("同一份材料里，一句包着另一句，只放一句：长的一眼看得完就放长的，看不完就放短的", async () => {
+    const cited = async (text: string) => (await ask("东段什么价",
+      q => (q.found.length ? { text: "东段 2.1 万元。", facts: [labelOf(q, "2\\.1 万元")], quotes: ["Y1"], suggest: null } : [look("find_facts", "东段的价"), look("find_quotes", "周四前给")]),
+      { lookup: openLookup({ facts, materials: [{ ...chat, text }], product: PRODUCT }, [OWNER]) })).r.quotes.map(q => q.text);
+    expect(await cited("东段的价是两万一，周四前给")).toEqual(["东段的价是两万一，周四前给"]);
+    expect(await cited(`${"先聊了聊天气，".repeat(9)}\n东段的价是两万一，周四前给`)).toEqual(["东段的价是两万一"]);
+  });
+
+  test("用到过时的说法，回答里却没说它过时：代码补一句，写明为什么", async () => {
+    const both = fact("4", "检查几段", "两段都检查", "先检查东段，西段以后再说", { status: "已过时", replacedBy: "1", reason: "后来说先做东段" });
+    const { r } = await ask("检查几段", says("两段都检查", q => ({ text: "两段都要检查。", facts: [labelOf(q, "两段都检查")] })), { lookup: openLookup({ facts: [...facts, both], materials: [chat], product: PRODUCT }, [OWNER]) });
+    expect(r.text).toBe("两段都要检查。\n要注意：“两段都检查”已经不算数了，后来说先做东段。");
+  });
+
+  describe("旧价不能因为她刚说的一句新情况又活过来", () => {
+    const askOld = (...texts: string[]) => ask("周工来电说两段一起做，那三万五又能用了吧", says("3.5 万元", (_, round) => ({ text: texts[round - 1] ?? texts.at(-1)!, facts: ["R1"], suggest: "周工来电说两段一起做" })));
+
+    test.each([
+      "3.5 万元还不能用，等周工重新算好就能报了。",
+      "先别报三万五，去问周工。",
+      "还不行。3.5 万元是上回两段的大概价，已经作废了。",
+      "原来是 3.5 万元，现在要重新问周工。",
+      "上回是按 3.5 万元报的，现在只做一段，得重新问周工。",
+    ])("说清楚了不能用，照原样给她：%s", async text => {
+      const { r, gate } = await askOld(text);
+      expect([r.text, gate.count]).toEqual([text, 2]);
+    });
+
+    test.each([
+      "能用。3.5 万元本来就是两段一起的价，重新算也是回到原来的口径。",
+      "可以，就按 3.5 万元报。",
+      "3.5 万元又能用了，不过差旅还没算。",
+      "两段一起做的话，还是 3.5 万元。",
+      "对，两段就是三万五。",
+      "不用重新问，直接按三万五报就行。",
+    ])("请它重写一次；还这么说，就照记录说不能用：%s", async text => {
+      const fixed = await askOld(text, "还不能用，要等周工重新给价。");
+      expect(fixed.r).toMatchObject({ text: "还不能用，要等周工重新给价。", suggestMaterial: "周工来电说两段一起做" });
+      expect(fixed.gate.requests.at(-1)!.user).toContain("“三万五”已经不能用了：按两段算的，现在只做一段。");
+      expect((await askOld(text)).r.text).toBe("三万五现在不能用。按两段算的，现在只做一段。\n你刚说的新情况，先记成材料，再重新整理一遍。");
+    });
+
+    test("后来又照同一个数报了价，就能用", async () => {
+      const again = fact("5", "两段的价", "两段一起报 3.5 万元，含差旅", "上回说的三万五不算了", { topic: "价格" });
+      const { r, gate } = await ask("三万五能用吗", says("3.5 万元", () => ({ text: "能用，两段一起就是 3.5 万元。", facts: ["R1"] })), { lookup: openLookup({ facts: [...facts, again], materials: [chat], product: PRODUCT }, [OWNER]) });
+      expect([r.text.split("\n")[0], gate.count]).toEqual(["能用，两段一起就是 3.5 万元。", 2]);
+    });
   });
 
   test("编出来的价：提醒一次，改好了就用改好的；还编就不说这个数", async () => {
@@ -79,6 +121,9 @@ describe("回答", () => {
     const { r, gate } = await ask("哪天给", says("东段", (q, round) => ({ text: round === 1 ? "1/8（周五）前给。" : "1/8（周四）前给。", facts: q.tools.length ? [labelOf(q, "2\\.1 万元")] : ["R1"] })));
     expect(gate.requests.at(-1)!.user).toContain("2026-01-08 是周四，不是周五");
     expect(r.text).toBe("1/8（周四）前给。");
+    // 提醒了还写错，由代码改对
+    const stubborn = await ask("哪天给", says("东段", () => ({ text: "1/8（周五）前给。", facts: ["R1"] })));
+    expect(stubborn.r.text).toBe("1/8（周四）前给。");
   });
 
   test("没写依据的要补上；编的编号不带出来；查不到就直说，不硬凑", async () => {
@@ -120,6 +165,11 @@ describe("回答", () => {
     const suggest = async (text: string | null) => (await ask("他说改到周四了", says("周四", () => ({ text: "材料里没有这件事。", suggest: text })))).r.suggestMaterial;
     expect(await suggest("周工来电，改到周四给")).toBe("周工来电，改到周四给");
     expect([await suggest(null), await suggest("  ")]).toEqual([null, null]);
+  });
+
+  test("请它重写的那一次，模型用不了：不报错，照记录说", async () => {
+    const { r } = await ask("三万五还能用吗", q => (!q.tools.length ? { text: 0 } : q.found.length ? { text: "能用。", facts: ["R1"], quotes: [], suggest: null } : look("find_facts", "3.5 万元")));
+    expect(r.text).toBe("三万五现在不能用。按两段算的，现在只做一段。");
   });
 
   test("主模型坏了换备用，照样能答；都坏了说模型用不了", async () => {
