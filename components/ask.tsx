@@ -68,7 +68,7 @@ function Suggest({ text }: { text: string }) {
   if (kept) return <p className="mt-2 text-sm text-soft">已经记成材料</p>;
   async function keep() {
     const input = { projectId: state.projectId, kind: "note" as const, title: "聊天里说的新情况", time: toIso(Date.parse(state.now)), by: "林可", text };
-    if (await act(backend => backend.addMaterial(input))) setToast({ text: "记成材料了", button: { label: "重新整理", press: start } });
+    if (await act(backend => backend.addMaterial(input))) setToast({ text: "记成材料了", button: { label: "重新整理", press: start, onPage: true } });
   }
   return (
     <div className="mt-2 rounded-xl bg-main-soft px-4 py-3">

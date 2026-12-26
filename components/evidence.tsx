@@ -65,7 +65,7 @@ function FactEditor({ fact, onDone }: { fact: Fact; onDone(): void }) {
     const status = form.get("status") as Fact["status"];
     if (!statement) return;
     if (!(await act(backend => backend.editFact(fact.id, { statement, status })))) return;
-    setToast({ text: "改好了", button: { label: "重新整理", press: start } });
+    setToast({ text: "改好了", button: { label: "重新整理", press: start, onPage: true } });
     onDone();
   }
   return (

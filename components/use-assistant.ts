@@ -11,7 +11,12 @@ import { groupOf, isWorking, onlyForward } from "./words";
 
 export interface Toast {
   text: string;
-  button?: { label: string; press(): unknown };
+  button?: {
+    label: string;
+    press(): unknown;
+    /** 点了以后要看的在页面上。手机上面板盖着页面，得先让开 */
+    onPage?: boolean;
+  };
 }
 
 const openBackend = async (demo: boolean, scenario: string | null): Promise<Backend> =>
@@ -55,11 +60,11 @@ function doneToast(old: PageState | null, now: PageState): Toast {
     const count = now.todos.filter(todo => groupOf(todo) === "要做").length;
     return { text: count ? `有 ${count} 件事要做` : "没有要做的事" };
   }
-  if (now.changes.length) return { text: `变了 ${now.changes.length} 处`, button: { label: "去看", press: () => jumpTo("changes") } };
+  if (now.changes.length) return { text: `变了 ${now.changes.length} 处`, button: { label: "去看", press: () => jumpTo("changes"), onPage: true } };
   // 拿不准的说法不算"变了"，但要说一声，不然像是新材料白加了
   const known = new Set(old.facts.map(fact => fact.id));
   const unsure = now.facts.filter(fact => fact.status === "待确认" && !known.has(fact.id)).length;
-  if (unsure) return { text: `有 ${unsure} 件要确认`, button: { label: "去看", press: () => jumpTo("facts") } };
+  if (unsure) return { text: `有 ${unsure} 件要确认`, button: { label: "去看", press: () => jumpTo("facts"), onPage: true } };
   return { text: "整理好了，没有变化" };
 }
 

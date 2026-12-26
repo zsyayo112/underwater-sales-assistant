@@ -66,7 +66,7 @@ export function Workbench({ demo, scenario, project }: { demo: boolean; scenario
         <div className="left-x min-w-0 pb-16"><Facts /><Materials /><AskSection /><Footer /></div>
       </main>
       <Dock />
-      <ToastBar />
+      {(wide || !view) && <ToastBar />}
       <PrintPage draft={drafts.find(draft => draft.id === draftId && draft.sheet) ?? drafts.find(draft => draft.sheet)} />
     </AppContext>
   );

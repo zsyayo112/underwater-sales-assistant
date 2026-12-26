@@ -9,6 +9,7 @@ import { FactEvidence, SourceEvidence, TodoEvidence } from "./evidence";
 import { MaterialForm } from "./material-form";
 import { Memory, PersonEvidence } from "./memory";
 import { Process } from "./process";
+import { ToastBar } from "./toast";
 import { Button, Phrases, useWide } from "./ui";
 import { sourceTitle } from "./words";
 
@@ -58,6 +59,8 @@ export function Panel({ view, onBack }: { view: PanelView; onBack: (() => void) 
         </div>
       </header>
       <Content view={view} />
+      {/* 手机上面板是独占的，放在它外面的提示条看得见、点不动，所以要放进来 */}
+      {!wide && <ToastBar />}
     </dialog>
   );
 }
