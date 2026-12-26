@@ -103,7 +103,7 @@ const fact = (id: string, statement: string, more: Partial<Fact> = {}): Fact => 
   quotes: [{ materialId: "m", text: statement }], audience: ["孔工"], replacedBy: null, reason: null, confirmedByUser: false, ...more,
 });
 
-describe("要去问人，就得让他知道问的是什么；只对自己公司的人放开", () => {
+describe("要去问人、回人，就得让他知道说的是什么；主要对自己公司的人放开", () => {
   const herNote = fact("问价", "只做东段怎么算，要问柳姐", { topic: "价格", who: OWNER, audience: ["柳姐"], status: "已过时" });
   const facts = [
     herNote,
@@ -118,18 +118,19 @@ describe("要去问人，就得让他知道问的是什么；只对自己公司�
     fact("别的事", "周工周三去现场", { topic: "时间" }),
     fact("功能", "主机能不能连手机，还不知道", { topic: "交付物", who: OWNER, audience: [] }),
     fact("他问的", "周明远问主机能不能连手机", { topic: "交付物" }),
+    fact("开票", "周明远问发票开设备还是服务，还没答", { topic: "价格" }),
   ];
-  const asking = (to: string, factIds = facts.map(f => f.id)) => ({ to, removed: false, factIds }) as Todo;
+  const asking = (to: string, factIds = facts.map(f => f.id), action = "询问") => ({ key: `事|${action}|${to}`, to, removed: false, factIds }) as Todo;
   const card = (org: string | null) => [{ name: "柳姐", org }] as Person[];
   /** 名单里多了他的是哪几条 */
   const told = (to: string, more: Partial<Parameters<typeof tellAsked>[2]> = {}, list = facts) =>
     tellAsked(list, [asking(to)], { materials: [], people: card(null), product: "蓝湾公司", roster, ...more }).filter((f, i) => f.audience.length > list[i]!.audience.length).map(f => f.id);
 
   test("管价的同事：知道现在做哪几处，价怎么算、怎么给；带数的、别的规矩、内部的、瞒着她的、不相干的都不行", () => {
-    expect(told("柳姐")).toEqual(["新要求", "重新算", "怎么给"]);
+    expect(told("柳姐")).toEqual(["新要求", "重新算", "怎么给", "开票"]);
     // 做哪几处，待办里没写依据也要让她知道；价怎么算，写明了是依据的才行
     expect(tellAsked(facts, [asking("柳姐", ["问价"])], { materials: [], people: [], product: "", roster }).filter((f, i) => f.audience.length > facts[i]!.audience.length).map(f => f.id)).toEqual(["新要求"]);
-    expect(told("柳姐", { people: card("蓝湾公司") })).toEqual(["新要求", "重新算", "怎么给"]);
+    expect(told("柳姐", { people: card("蓝湾公司") })).toEqual(["新要求", "重新算", "怎么给", "开票"]);
   });
 
   test("外单位的、没记过要问他价的，一条都不加", () => {
@@ -138,9 +139,44 @@ describe("要去问人，就得让他知道问的是什么；只对自己公司�
     expect(told("柳姐", {}, facts.filter(f => f !== herNote))).toEqual([]);
   });
 
-  test("公司的部门：只知道使用者自己记下来的问题；客户那边也有这个部门的，不算", () => {
-    expect(told("研发部")).toEqual(["功能"]);
+  test("公司的部门和同事：知道待办依据的那几条，客户问的也行；带价的、规矩、要瞒人的不行", () => {
+    const work = ["新要求", "别的事", "功能", "他问的", "开票"];
+    expect(told("研发部")).toEqual(work);
+    const wu = (org: string, quote: string) => [{ name: "吴波", org, quotes: [{ materialId: "m", text: quote }] }] as Person[];
+    expect(told("吴波", { people: wu("蓝湾工程团队", "吴波（蓝湾工程团队）") })).toEqual(work);
+    // 单位是模型猜的，原话里没有；或者就是外单位的
+    expect(told("吴波", { people: wu("蓝湾工程团队", "吴波来电话") })).toEqual([]);
+    expect(told("吴波", { people: wu("某某工程团队", "吴波（某某工程团队）") })).toEqual([]);
+    expect(tellAsked(facts, [asking("研发部", ["功能"])], { materials: [], people: [], product: "", roster }).filter((f, i) => f.audience.length > facts[i]!.audience.length).map(f => f.id)).toEqual(["功能"]);
+  });
+
+  test("材料里没提过价该问谁，待办里写的“管价的同事”也算管价的；要瞒着某姐的事不给他，说不定就是她", () => {
+    expect(told("管价的同事", {}, facts.filter(f => f !== herNote))).toEqual(["新要求", "重新算", "怎么给", "开票"]);
+  });
+
+  test("外单位的人：使用者自己记下来、现在正要去问他的那个问题，可以让他知道；别的还是不行", () => {
+    const hers = (id: string, statement: string, more: Partial<Fact> = {}) => fact(id, statement, { who: OWNER, audience: [], ...more });
+    const notes = [hers("想问他", "他们几号放水还不知道"), hers("记给自己的", "周工好像不太想做"), hers("问价的", "他们预算有多少还不知道"), hers("别人问的", "孔工几号来还不知道", { who: "周明远" })];
+    const follow = { 想问他: "没问清", 问价的: "没问清", 别人问的: "没问清" } as const;
+    const knows = (action: string, more = {}) => tellAsked(notes, [asking("孔工", notes.map(n => n.id), action)], { materials: [], people: [], product: "蓝湾公司", roster }, more).filter(f => f.audience.includes("孔工")).map(f => f.id);
+    expect(knows("询问", follow)).toEqual(["想问他"]);
+    expect([knows("发送", follow), knows("询问")]).toEqual([[], []]);
+  });
+
+  test("同事来问客户那边的事：客户要什么也让他知道，不然答不了他；没来问的不多给", () => {
+    const wants = [fact("他问的用途", "吴波问客户拿去做什么，还没答他", { who: "吴波", audience: ["吴波"] }), fact("要什么", "拿去跟水位对着看", { topic: "客户要什么" }), fact("预算", "预算只有三万", { topic: "客户要什么" }), fact("别的", "周三去现场", { topic: "时间" })];
+    const wu = [{ name: "吴波", org: "蓝湾工程团队", quotes: [{ materialId: "m", text: "吴波（蓝湾工程团队）" }] }] as Person[];
+    const knows = (action: string, more = {}) => tellAsked(wants, [asking("吴波", ["他问的用途"], action)], { materials: [], people: wu, product: "蓝湾公司", roster: new Roster(["吴波", "孔工"]) }, more).filter(f => f.audience.includes("吴波")).map(f => f.id);
+    expect(knows("发送", { 他问的用途: "要回答" })).toEqual(["他问的用途", "要什么"]);
+    expect(knows("发送")).toEqual(["他问的用途"]);
+  });
+
+  test("客户那边也有这个部门的，不算自己人；使用者自己说的“我们研发”算", () => {
     expect(told("研发部", { materials: [material("chat", "我们研发部也想看看")] })).toEqual([]);
+    expect(told("研发部", { materials: [material("chat", `09:15　${OWNER}\n好的，我问下我们研发部`)] })).toContain("功能");
+    expect(told("研发部", { materials: [material("chat", `09:15　周明远\n你们研发部说能做`)] })).toContain("功能");
+    expect(told("研发部", { people: [{ name: "周明远", org: "某某水务局", role: "研发部" }] as Person[] })).toEqual([]);
+    expect(told("工程部", { materials: [material("chat", `09:15　周明远\n工程部要看一下`)] })).toEqual([]);
   });
 });
 

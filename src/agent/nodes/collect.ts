@@ -2,7 +2,7 @@
 import type { Fact, Material, Person, Quote } from "../../shared/types";
 import { compareTime, lineTimes } from "../dates";
 import { amountsIn, spokenHints } from "../../shared/money";
-import { type Mention, OWNER, peopleCards, Roster, typedCalls } from "../names";
+import { isPersonal, type Mention, OWNER, peopleCards, Roster, typedCalls } from "../names";
 import type { Follow } from "../prompts";
 import { allOf, both, type Run } from "../run";
 import { findQuote, fingerprint, groupBy, linesOf, similarity, unique } from "../text";
@@ -268,8 +268,8 @@ function toCandidates(projectId: string, items: Item[], roster: Roster): Candida
     const doubt = doubtAbout(item, who);
     return {
       line: item.lines[0]!,
-      // 说了"这个数可以报给某工"，就是等着她去报，模型没标也要跟进
-      follow: item.raw.follow ?? (permitted[i]!.length ? "答应了要做" : null),
+      // 说了"这个数可以报给某工"，就是等着她去报，模型没标也要跟进。她自己问别人的，不是别人在等她回
+      follow: item.raw.follow === "要回答" && who === OWNER ? "在等别人" : item.raw.follow ?? (permitted[i]!.length ? "答应了要做" : null),
       fact: {
         id: `f${fingerprint(projectId, base, nth).slice(0, 10)}`,
         projectId,
@@ -292,11 +292,11 @@ function toCandidates(projectId: string, items: Item[], roster: Roster): Candida
 
 // ---------- 人物卡片 ----------
 
-/** 每个叫法都要在原文里找得到，找不到的是模型编的。录音里的编号和"不明"不是人名 */
+/** 每个叫法都要在原文里找得到，找不到的是模型编的。录音里的编号、"不明"、部门和笼统的称呼都不是人名 */
 function mentionsIn(notes: PieceNotes[]): Mention[] {
   return notes.flatMap(({ piece, answer }) => answer.people.flatMap((p): Mention[] => {
     const call = realName(p.name.trim(), Object.keys(piece.speakers));
-    if (!call) return [];
+    if (!call || !isPersonal(call)) return [];
     const { id, text } = piece.material;
     const quoted = findQuote(text, p.quote);
     const line = quoted?.includes(call) ? quoted : piece.lines.find(l => l.text.includes(call))?.text.trim();

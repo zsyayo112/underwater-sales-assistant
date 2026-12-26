@@ -1,6 +1,6 @@
 // 认人：录音转写里只有"1号""说话人A"。先只看这份录音，判断每个编号是谁；还认不出的，再拿别的材料对一遍。
 import type { Material } from "../../shared/types";
-import { OWNER } from "../names";
+import { mayBeCalled, OWNER, Roster } from "../names";
 import { MATCH, SPEAKERS } from "../prompts";
 import { askJson, type Run } from "../run";
 import { findQuote, groupBy, isPlain, linesOf, pairs as twoByTwo, unique } from "../text";
@@ -40,6 +40,9 @@ function turnsOf(material: Material): { label: string | null; text: string }[] {
   return turns;
 }
 
+/** 说的是不是销售本人，"某工""小某"也认 */
+const isOwner = (call: string) => new Roster([call]).nameOf(call) === OWNER;
+
 /** 自己不会喊自己：他的话里叫过这个名字，又不是在报名字，那就不是他 */
 const callsOther = (said: string, name: string) => said.replaceAll(new RegExp(`我(?:是|叫|姓|就是)?[ ，]?${name}`, "g"), "").includes(name);
 
@@ -54,16 +57,19 @@ export async function nameSpeakers(run: Run, material: Material): Promise<Speake
   const { speakers } = await askJson(run, SPEAKERS, `销售本人：${OWNER}\n录音标题：${material.title}\n录音里的编号：${labels.join("、")}\n\n${material.text}`);
   const turns = turnsOf(material);
   const saidBy = (label: string) => turns.filter(t => t.label === label).map(t => t.text).join("\n");
+  /** 看得见"有人叫他，他接着说话" */
+  const answers = (label: string, call: { test(text: string): boolean }) => turns.some((t, i) => t.label !== label && call.test(t.text) && turns[i + 1]?.label === label);
   const named = Object.fromEntries(labels.map((label): [string, string | null] => {
     const guess = speakers.find(s => s.label.trim() === label);
-    const proven = guess?.name && material.text.includes(guess.name) && guess.quote && findQuote(material.text, guess.quote) && !callsOther(saidBy(label), guess.name);
-    return [label, proven && !isUnknown(label) ? guess.name : null];
+    if (!guess?.name || isUnknown(label) || !guess.quote || !findQuote(material.text, guess.quote) || !material.text.includes(guess.name)) return [label, null];
+    // "您好，某某"像是在喊别人，其实是销售进门报自己的名字：别人叫过她、她接着答了，就是她
+    const isHer = isOwner(guess.name) && answers(label, mayBeCalled(OWNER));
+    return [label, isHer || !callsOther(saidBy(label), guess.name) ? guess.name : null];
   }));
-  // 转写会把一个人拆成两个编号，也可能是认错了一个。两个编号同名时，要看得见"有人叫他，他接着说话"才算
-  const answers = (label: string, name: string) => turns.some((t, i) => t.label !== label && t.text.includes(name) && turns[i + 1]?.label === label);
+  // 转写会把一个人拆成两个编号，也可能是认错了一个。两个编号同名时，要看得见有人叫他，他接着说话才算
   return Object.fromEntries(Object.entries(named).map(([label, name]) => {
     const isShared = name && Object.values(named).filter(n => n === name).length > 1;
-    return [label, isShared && !answers(label, name) ? null : name];
+    return [label, isShared && !answers(label, { test: text => text.includes(name) }) ? null : name];
   }));
 }
 

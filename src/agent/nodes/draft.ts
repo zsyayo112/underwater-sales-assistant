@@ -9,9 +9,10 @@ import { type CheckList, checkPaper, describe, fitTable, openCheck, type Paper, 
 import { askWithTools, foundSoFar, latestTime, type Run } from "../run";
 import { similarTo, unique } from "../text";
 import { openToolbox, type Toolbox } from "../tools";
-import { isColleague, keptFrom, setsOurPrice } from "./audience";
+import { COMPANY, isColleague, keptFrom, setsOurPrice, shortName } from "./audience";
 import { findAgain } from "./changes";
 import type { Merged } from "./merge";
+import { nameOf } from "./tables";
 import { draftIdOf, type Plan, type WriteJob } from "./todos";
 
 /** 写稿之前已经整理好的东西 */
@@ -108,11 +109,8 @@ function pickRules(facts: Fact[], readers: string[], roster: Roster, inside: boo
 // ---------- 不能出现的公司名 ----------
 
 const NO_COMPANY = /(公司|单位|厂家|厂商|品牌|抬头)[^，。]{0,6}(名|标志|logo|抬头)|(不|别|先别)[^，。]{0,6}(公司|单位|厂家|厂商|品牌)/i;
-const COMPANY = /[一-龥]{2,12}?(?:有限公司|公司|集团|科技|股份)/g;
 /** 材料里到处是"我们公司""贵公司"，所以只认写全了的 */
 const FULL_COMPANY = /[一-龥]{2,16}?有限(?:责任)?公司/g;
-/** 名字里真正认得出是哪家的那几个字，例如"某某水下科技有限公司"里的"某某" */
-const shortName = (name: string) => name.replace(/(?<=.{2})(水下|智能|工程|科技|技术|服务|信息|设备|建设|销售|股份|集团|有限|责任|公司).*$/, "");
 
 function bannedNames(job: WriteJob, known: Known, product: string): string[] {
   const banned = job.kind === "一页资料" && known.facts.some(f => f.rule && f.status === "有效" && NO_COMPANY.test(`${f.statement}\n${f.quotes.map(q => q.text).join("\n")}`));
@@ -174,9 +172,6 @@ export interface Written {
   found: string[];
 }
 
-/** 表名会印在这一页最上面，所以不要文件后缀和后面括号里的话，例如"目录.xlsx（节选）"只留"目录" */
-const tableName = (title: string) => title.replace(/（[^（）]*）$/, "").replace(/\.[a-z]{3,4}$/i, "");
-
 /** 重写时要改的地方。说漏的那几句不能告诉它"漏了什么"，不然等于又告诉它一遍 */
 const feedback = (p: Problem) => (p.leak ? `“${p.sentence}”：这句不能写，删掉，也不要换个说法再写` : p.sentence ? `“${p.sentence}”：${p.why}` : p.why);
 
@@ -189,7 +184,7 @@ export async function writePaper(run: Run, brief: Brief, last?: { paper: Paper; 
   const user = [
     `销售本人：${OWNER}`,
     `收件人：${recipient}`,
-    `要写的是：${job.kind}${job.table ? `，照着《${tableName(job.table.title)}》做` : ""}`,
+    `要写的是：${job.kind}${job.table ? `，照着《${nameOf(job.table)}》做` : ""}`,
     `这次要办的事：${task}`,
     lines("照做，不要提", rules),
     lines("销售的习惯，也照做", habits),

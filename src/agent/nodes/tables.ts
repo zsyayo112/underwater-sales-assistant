@@ -11,6 +11,9 @@ function cellsOf(line: string): string[] {
   return byComma(line);
 }
 
+/** 表名会印在交出去的那一页最上面，所以不要文件后缀和后面括号里的话，例如"目录.xlsx（节选）"只留"目录" */
+export const nameOf = ({ title }: Table) => title.replace(/（[^（）]*）$/, "").replace(/\.[a-z]{3,4}$/i, "");
+
 const isRuler = (cells: string[]) => cells.every(c => /^:?-{2,}:?$/.test(c));
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

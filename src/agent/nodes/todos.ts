@@ -14,12 +14,12 @@ import { teamAt } from "./audience";
 import { findAgain } from "./changes";
 import type { Merged } from "./merge";
 import { isLabel } from "./speakers";
-import { newNameOf, readTable } from "./tables";
+import { nameOf, newNameOf, readTable } from "./tables";
 
 type Answer = z.infer<typeof TODOS.schema>;
 type Matter = Answer["matters"][number];
 /** 模型列的一条待办，加上它说的是哪件事 */
-type RawTodo = Matter["todos"][number] & { what: string; matter: number };
+type RawTodo = Matter["todos"][number] & { what: string; matter: number; /** 几件事合成一条的，还有哪几件 */ also?: number[] };
 
 /** 要写的一份内容 */
 export interface WriteJob {
@@ -68,7 +68,7 @@ function describeAll({ now, rules, unsure, old }: ReturnType<typeof pickFacts>, 
   const numberOf = (id: string) => box.show(facts.find(f => f.id === id)!).split(".")[0];
   /** 写在一条记录后面的几句提醒，都是它自己看记录常常看漏的 */
   const notesOn = (f: Fact) => [
-    follow[f.id] && `要跟进：${follow[f.id]}`,
+    follow[f.id] && `要跟进：${follow[f.id]}${follow[f.id] === "要回答" && f.who ? `，是${f.who}在问我们` : ""}`,
     // 不说的话，它常常就去"发"一个还没有的价
     follow[f.id] === "答应了要做" && talksPrice(f.statement) && !amounts(wordsOf(f)).length && "这条没写是多少钱",
     requote[f.id] && `还没照这个问过价，原来问的是 ${numberOf(requote[f.id]!)}`,
@@ -150,14 +150,43 @@ async function listTodos(run: Run, question: string, box: Toolbox, basis: Basis)
   const fix = (text: string) => fixText(text, known, today);
   return {
     headline: fix(headline) || (all.length ? `有 ${all.length} 件事要跟进。先后没排好，请你看一下。` : "现在没有要跟进的事。"),
-    raws: all.map(t => {
+    raws: askTogether(run, box, basis.roster, all.map(t => {
       const what = t.what.replaceAll("|", "").trim() || "这件事";
+      const asker = turnedAround(t, merged, box, basis.roster);
+      if (asker) return { ...t, action: "发送" as const, to: asker.who, state: "要做" as const, waitingFor: null, what, title: `回${asker.who}：${asker.subject}`, why: fix(t.why), write: [{ ...messageTo(asker.who!), about: `回答他问的：${asker.statement}` }] };
       // 没有价就不能发，要什么还没定也不用急着问价，等有了再说。不然会替她写出一条"价格发你了"
       const early = askedTooEarly(t, merged, box);
       const held = early ? { state: "在等" as const, waitingFor: early.who } : noPriceYet(t, box) ? { state: "在等" as const, waitingFor: t.waitingFor ?? t.to } : {};
       return { ...t, ...held, what, title: fix(t.title) || `${t.action}：${what}`, why: fix(t.why) };
-    }),
+    })),
   };
+}
+
+/**
+ * 要问同一个部门的几个小问题，合成一条消息一起问，不然她要给同一个人连发好几条。问价的各问各的。
+ * 她去掉过、改过的那条，还是原来那几个问题，新问题不并进去：不然去掉了旧的，新的也跟着看不见。
+ */
+function askTogether(run: Run, box: Toolbox, roster: Roster, raws: RawTodo[]): RawTodo[] {
+  const hers = run.input.previous.todos.filter(t => t.removed || t.editedByUser);
+  const groupOf = (t: RawTodo): string => {
+    const to = person(t.to, roster) ?? askedIn(t, roster);
+    if (t.action !== "询问" || t.state !== "要做" || t.after.length || talksPrice(`${t.what}${t.title}`) || !to || teamAt(to) !== to) return "";
+    const ids = box.factsOf(t.facts).map(f => f.id);
+    return `${to}|${hers.find(old => old.to === to && old.factIds.some(id => ids.includes(id)))?.key ?? ""}`;
+  };
+  const groups = Map.groupBy(raws, groupOf);
+  return raws.flatMap(t => {
+    const group = groups.get(groupOf(t))!;
+    if (!groupOf(t) || group.length < 2) return [t];
+    if (group[0] !== t) return [];
+    const to = groupOf(t).split("|")[0]!;
+    const questions = group.map((q, i) => `${i + 1}. ${q.write.find(w => w.about.trim())?.about.trim() || q.title}`);
+    return [{
+      ...t, to, what: `要问${to}的几个问题`, title: `问${to} ${group.length} 个问题`, why: unique(group.map(q => q.what)).join("、"),
+      due: group.map(q => q.due).filter(due => due !== null && isTime(due)).sort(compareTime)[0] ?? null, facts: unique(group.flatMap(q => q.facts)), also: group.map(q => q.matter),
+      write: [{ ...messageTo(to), about: `一条消息一起问，一行一件，说的是同一件的合成一行：${questions.join("；")}` }],
+    }];
+  });
 }
 
 /** 一条待办没写依据，就用这件事的依据 */
@@ -254,6 +283,34 @@ function askedTooEarly(t: RawTodo, { facts, follow, asked = {} }: Merged, box: T
   return waiting.find(f => f.who && !t.title.includes(f.who) && f.who !== t.to);
 }
 
+/** 是他在问我们，却列成了去问他、等他回。返回他问的那一条 */
+function turnedAround(t: RawTodo, { follow }: Merged, box: Toolbox, roster: Roster): Fact | undefined {
+  if (!["询问", "等回复"].includes(t.action)) return undefined;
+  const to = person(t.to, roster) ?? person(t.waitingFor, roster);
+  const open = box.factsOf(t.facts).filter(f => follow[f.id]);
+  return to && open.every(f => follow[f.id] === "要回答" && f.who === to) ? open[0] : undefined;
+}
+
+/** 要回他的话，依据里却只有他问的那一句：答案还没找。返回他问的那一条 */
+function unanswered(t: RawTodo, { follow }: Merged, box: Toolbox): Fact | undefined {
+  if (t.state !== "要做" || t.action !== "发送") return undefined;
+  const cited = box.factsOf(t.facts).filter(f => f.status === "有效");
+  return cited.every(f => follow[f.id] === "要回答") ? cited[0] : undefined;
+}
+
+/** 价是他跟我们要的，却去问他多少钱。要问他的是没弄清的要求，不是价 */
+function askedBuyer(t: RawTodo, { follow }: Merged, box: Toolbox, roster: Roster): string | null {
+  const to = person(t.to, roster);
+  if (t.state !== "要做" || t.action !== "询问" || !to || !talksPrice(t.title)) return null;
+  const open = box.factsOf(t.facts).filter(f => follow[f.id]);
+  const wants = (f: Fact) => f.topic === "价格" && follow[f.id] === "答应了要做" && f.who === to;
+  return open.some(wants) && open.every(f => follow[f.id] === "答应了要做") ? to : null;
+}
+
+/** 说好要写一份的，常常只写了一句"清单发你了"，清单本身没有写 */
+const PAPER = /清单|单子|提纲|目录|名单|说明(?!书)/;
+const promisedPaper = (t: RawTodo) => t.state === "要做" && t.action === "发送" && PAPER.test(t.title) && !t.write.some(w => w.kind === "一页资料");
+
 /** 要发给他，可依据的记录一条都不能告诉他，多半是认错了人 */
 function wrongPerson(t: RawTodo, box: Toolbox, roster: Roster): string[] {
   const to = person(t.to, roster);
@@ -291,6 +348,10 @@ function checkAnswer({ matters, headline }: Answer, { merged, tables, today, ros
       ...(t.state === "在等" && !t.waitingFor && !t.to ? [`“${t.what}”没有写在等谁`] : []),
       ...(stuck(t, i) ? [`“${t.what}”要现在就把价发出去，可是依据的记录里没有写是多少钱。看看是不是还在等谁回话，是就并成一件事，先“等回复”，这一条改成“在等”；不是，就先写一条去问自己公司里管价的人，不能问要报价的这个人`] : []),
       ...[askedTooEarly(t, merged, box)].filter(f => f !== undefined).map(f => `“${t.title}”问早了：依据里的“${f.subject}”还在等${f.who}答复，等的要是这个价用得上的，就并成一件事：先“等回复”，后面问价、报价的都写“在等”；要是另一样东西，就把它从这条的 facts 里拿掉`),
+      ...[turnedAround(t, merged, box, roster)].filter(f => f !== undefined).map(f => `“${t.title}”弄反了：“${f.subject}”是${f.who}在问我们，要回答他，不是去问他、等他。记录里有答案，就写“回${f.who}……”；没有，就先写一条去问自己公司里知道的人，再写一条回他，“在等”`),
+      ...[unanswered(t, merged, box)].filter(f => f !== undefined).map(f => `“${t.title}”还没有答案：依据里只有${f.who ?? "他"}问的那一句。到别的记录里找一找：问的要是客户那边的事，客户说过要什么、拿去干什么，就是答案。找到了，把那几条的编号也写进 facts，about 里把答案说清；没有，就先写一条去问知道的人，这一条改成“在等”。答案在产品资料里的，不用改`),
+      ...[askedBuyer(t, merged, box, roster)].filter(to => to !== null).map(to => `“${t.title}”问错人了：这个价是${to}跟我们要的，问他问不出来。改成去问自己公司里管价的人，再写一条报给${to}，“在等”。要是想问他要哪种、几样，标题里写清楚问的是什么`),
+      ...(promisedPaper(t) ? [`“${t.title}”要交一份写好的东西，可是 write 里只有消息。再加一份“一页资料”，about 写里面要列哪几样；那份东西要是别人已经做好的，不用我们写，就不用改`] : []),
       ...wrongPerson(t, box, roster),
       ...checkText(`“${t.what}”`, `${t.title}\n${t.dueText ?? ""}\n${t.why}`),
     ]),
@@ -305,8 +366,10 @@ function checkAnswer({ matters, headline }: Answer, { merged, tables, today, ros
 /** 提醒过一次还是漏了，就由代码补上。宁可粗糙一点，也不能误事 */
 function fallbackTodo(fact: Fact, follow: Follow, box: Toolbox): Omit<RawTodo, "matter"> {
   const waiting = follow === "在等别人";
+  const answering = follow === "要回答" && fact.who !== null;
+  const title = answering ? `回${fact.who}` : { 在等别人: "等回话", 没问清: "问清楚", 答应了要做: "答应的事", 要回答: "有人在问" }[follow];
   return {
-    what: fact.subject, action: waiting ? "等回复" : "确认", to: waiting ? fact.who : null, title: `${waiting ? "等回话" : follow === "没问清" ? "问清楚" : "答应的事"}：${fact.subject}`,
+    what: fact.subject, action: waiting ? "等回复" : answering ? "发送" : "确认", to: waiting || answering ? fact.who : null, title: `${title}：${fact.subject}`,
     due: null, dueText: null, state: waiting ? "在等" : "要做", waitingFor: waiting ? fact.who : null, after: [],
     why: "材料里说到了这件事，还没有下文。", facts: [box.show(fact).split(".")[0]!], write: [],
   };
@@ -360,13 +423,14 @@ function sameKeyOnce(todos: Todo[]): Todo[] {
 /** 要等的事先有结果。别的事，模型写的是名字，换成那件事的待办，找不到的不写；同一件事里，前面一条在等人回话，后面的就跟着等 */
 function linkAfter(raws: RawTodo[], todos: Todo[]): Todo[] {
   const keysOf = (fits: (raw: RawTodo, i: number) => boolean) => raws.flatMap((raw, i) => (fits(raw, i) ? [todos[i]!.key] : []));
+  const isIn = (matter: number, raw: RawTodo) => raw.matter === matter || Boolean(raw.also?.includes(matter));
   return todos.map((todo, i) => {
     const { matter, after } = raws[i]!;
-    const waits = keysOf((raw, j) => raw.matter === matter && j < i && (raw.action === "等回复" || (raw.action === "询问" && todo.state === "在等")));
+    const waits = keysOf((raw, j) => isIn(matter, raw) && j < i && (raw.action === "等回复" || (raw.action === "询问" && todo.state === "在等")));
     // 答应了时间的，不能停下来等别的事。停下来就不会替她写好，到时候就误事了
     const others = todo.state === "要做" && todo.due ? [] : after.flatMap(what => {
       const like = raws.filter(raw => raw.matter !== matter).map(raw => ({ matter: raw.matter, score: raw.what === what ? 1 : similarity(raw.what, what) })).sort((a, b) => b.score - a.score)[0];
-      return like && like.score >= 0.6 ? keysOf(raw => raw.matter === like.matter) : [];
+      return like && like.score >= 0.6 ? keysOf(raw => isIn(like.matter, raw)) : [];
     });
     return { ...todo, after: unique([...waits, ...others]) };
   });
@@ -487,7 +551,7 @@ const messageTo = (to: string): RawTodo["write"][number] => ({ to, via: null, ki
 function describePage(table: Table | null): string {
   if (!table) return "一页资料";
   const filled = table.rows.flat().filter(cell => cell.trim() && !talksPrice(cell)).slice(0, 6);
-  return `一页资料，照《${table.title}》的列做：${table.columns.join("、")}${filled.length ? `。原表里已经填了：${filled.join("、")}，消息里要说到这几样；别的格子还空着` : ""}`;
+  return `一页资料，照《${nameOf(table)}》的列做：${table.columns.join("、")}${filled.length ? `。原表里已经填了：${filled.join("、")}，消息里要说到这几样；别的格子还空着` : ""}`;
 }
 
 function toJobs(run: Run, todo: Todo, asked: RawTodo["write"], around: Around): WriteJob[] {

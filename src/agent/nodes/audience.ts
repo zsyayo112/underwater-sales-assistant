@@ -2,7 +2,9 @@
 import type { Fact, Material, Person, Todo, Topic } from "../../shared/types";
 import { amounts, amountsIn, isKnown, spokenHints, talksPrice } from "../../shared/money";
 import { OWNER, type Roster } from "../names";
-import { unique } from "../text";
+import type { Follow } from "../prompts";
+import { linesOf, unique } from "../text";
+import { listen } from "./who";
 
 /** 说到这些字眼的，一律只给使用者自己看 */
 const INTERNAL = /底价|成本价?|利润|毛利|保密|别外传|别往外说|不对外|内部(价|商量|消息|说|定)/;
@@ -10,6 +12,9 @@ const INTERNAL = /底价|成本价?|利润|毛利|保密|别外传|别往外说|
 const NOT = "(?:别|不要|不能|勿|甭|不让|不给|瞒着)";
 const GIVE = "(?:给|发|报|告诉|找|问|转|交|请|让|催|约|回复|通知|抄送|同步)";
 const ASK = "(?:来电|说|问|要|想|提|讲|让我|给我|跟我|找我)";
+
+/** "先别告诉某某"：不管瞒的是谁，都不往外多说 */
+const HUSHED = new RegExp(`${NOT}[^，。；！？\\n]{0,6}(?:告诉|说|讲)`);
 
 const halves = (text: string) => text.split(/[，,。；;！!？?\n]/).filter(s => s.trim());
 
@@ -64,39 +69,83 @@ interface Around {
 
 const wordsOf = (f: Fact) => `${f.statement}\n${f.quotes.map(q => q.text).join("\n")}`;
 
-const TEAM = /^(?:研发|技术|工程|产品|售后|生产|商务|财务)(?:部门|部|团队|组|同事)?/;
+/** 造东西的部门，一般只有自己公司才有。别的部门客户那边也常有 */
+const MAKERS = "研发|固件|开发|软件|硬件|算法|生产|测试";
+const TEAM = new RegExp(`^(?:${MAKERS}|技术|工程|产品|售后|商务|财务)(?:部门|部|团队|组|同事|那边)?`);
 
 /** 这几个字开头说的是哪个部门 */
 export const teamAt = (text: string) => TEAM.exec(text)?.[0] ?? null;
 
-/** 公司里的部门。材料里出现过的不算自己人，客户那边也有"工程部" */
-const isOwnTeam = (name: string, { materials }: Around) => teamAt(name) === name && !materials.some(m => `${m.title} ${m.by} ${m.text}`.includes(name));
+export const COMPANY = /[一-龥]{2,12}?(?:有限公司|公司|集团|科技|股份)/g;
+/** 名字里真正认得出是哪家的那几个字，例如"某某水下科技有限公司"里的"某某" */
+export const shortName = (name: string) => name.replace(/(?<=.{2})(水下|智能|工程|科技|技术|服务|信息|设备|建设|销售|股份|集团|有限|责任|公司).*$/, "");
+
+/** 是不是自己公司：说明里写着，或者开头就是自己公司的简称 */
+export function isOurs(org: string, product: string): boolean {
+  const own = shortName(product.match(COMPANY)?.[0] ?? "");
+  return Boolean(org) && (product.includes(org) || (own.length >= 2 && org.startsWith(own)));
+}
+
+/**
+ * 公司里的部门。客户那边也可能有：外单位的人就是这个部门的，或者有人说"我们研发部"的，都不敢认。使用者自己说的"我问下我们研发"不算。
+ * 不是造东西的部门，例如"工程部"，材料里出现过就不敢认。
+ */
+function isOwnTeam(name: string, { materials, people, product, roster }: Around): boolean {
+  if (teamAt(name) !== name) return false;
+  if (people.some(p => p.org && !isOurs(p.org, product) && `${p.org} ${p.role ?? ""}`.includes(name))) return false;
+  const isMaker = new RegExp(`^(?:${MAKERS})`).test(name);
+  const theirs = new RegExp(`(?:我们|咱们|咱|我)(?:那边|这边|单位|公司|的)?${escape(name)}`);
+  return materials.every(m => {
+    if (!`${m.title} ${m.by} ${m.text}`.includes(name)) return true;
+    if (!isMaker) return false;
+    const voices = listen(m, {}, roster);
+    const isHers = m.kind === "note" && (!m.by || roster.nameOf(m.by) === OWNER);
+    return isHers || linesOf(m.text).every((l, i) => !theirs.test(l.text) || voices[i]!.speaker === OWNER);
+  });
+}
+
+/** 材料里从来没说过价该问谁时，待办里就这么写 */
+export const PRICER = "管价的同事";
 
 /** 公司里管价的同事：使用者自己记过"怎么算，问某姐"，某姐又不是外单位的人 */
 export function setsOurPrice(name: string, facts: Fact[], { people, product, roster }: Around): boolean {
-  if (people.some(p => p.name === name && p.org && !product.includes(p.org))) return false;
+  if (name === PRICER) return true;
+  if (people.some(p => p.name === name && p.org && !isOurs(p.org, product))) return false;
   const askHer = new RegExp(`问[^，。；！？\\n]{0,4}${someCall(roster, name)}`);
   return facts.some(f => f.who === OWNER && f.topic === "价格" && /怎么(?:算|报|收)/.test(wordsOf(f)) && askHer.test(wordsOf(f)));
 }
 
 /** 是不是自己公司的人 */
 export const isColleague = (name: string, facts: Fact[], around: Around) =>
-  isOwnTeam(name, around) || setsOurPrice(name, facts, around) || around.people.some(p => p.name === name && Boolean(p.org) && around.product.includes(p.org!));
+  isOwnTeam(name, around) || setsOurPrice(name, facts, around) || isListedColleague(name, around);
+
+/** 卡片上写着是自己公司的，而且原话里真有公司的名字，不是模型猜的 */
+const isListedColleague = (name: string, { people, product }: Around) =>
+  people.some(p => p.name === name && p.org && isOurs(p.org, product) && (!p.quotes?.length || p.quotes.some(q => q.text.includes(shortName(p.org!)))));
+
+const actionOf = (t: Todo) => t.key.split("|")[1];
 
 /**
- * 要去问人，就得让他知道问的是什么。这是唯一会往名单里加人的地方，所以只对自己公司的人放开，带着价的、内部的事都不加：
- * 部门只加使用者自己记下来的问题；管价的同事只加现在要做哪几处，和待办里写明了的价怎么算、怎么给（"单独发我，抬头写某某"）。
+ * 要去问同事、回同事，就得让他知道说的是什么事。这是唯一会往名单里加人的地方，带着价的、内部的、要瞒人的事都不加：
+ * - 部门和同事，只加这条待办依据的那几条。他来问客户那边的事，客户要什么也加上，不然答不了他。
+ * - 管价的同事，只加现在要做哪几处，和待办里写明了的价怎么算、怎么给（"单独发我，抬头写某某"）。
+ * - 外单位的人，只加使用者自己记下来、现在正要去问他的那个问题。
  */
-export function tellAsked(facts: Fact[], todos: Todo[], around: Around): Fact[] {
+export function tellAsked(facts: Fact[], todos: Todo[], around: Around, follow: Record<string, Follow> = {}): Fact[] {
   const asks = todos.filter(t => t.to && !t.removed);
   const names = unique(asks.map(t => t.to!));
-  const teams = names.filter(name => isOwnTeam(name, around));
   const pricers = names.filter(name => setsOurPrice(name, facts, around));
+  const mates = names.filter(name => !pricers.includes(name) && (isOwnTeam(name, around) || isListedColleague(name, around)));
+  const curious = mates.filter(name => facts.some(f => follow[f.id] === "要回答" && f.who === name && asks.some(t => t.to === name && actionOf(t) === "发送" && t.factIds.includes(f.id))));
   const whoNeeds = (f: Fact): string[] => {
-    const asked = asks.filter(t => t.factIds.includes(f.id)).map(t => t.to!);
-    if (f.topic === "价格") return asked.filter(name => pricers.includes(name));
-    if (f.rule) return [];
-    return [...(f.who === OWNER && !talksPrice(wordsOf(f)) ? asked.filter(name => teams.includes(name)) : []), ...(f.topic === "范围" ? pricers : [])];
+    const citing = asks.filter(t => t.factIds.includes(f.id));
+    const cited = citing.map(t => t.to!);
+    const hushed = HUSHED.test(wordsOf(f));
+    const forPrice = (f.topic === "价格" ? cited.filter(name => pricers.includes(name)) : f.topic === "范围" && !f.rule ? pricers : [])
+      .filter(name => name !== PRICER || !hushed); // 不知道是谁，要瞒的可能就是他
+    if (f.rule || hushed || talksPrice(wordsOf(f))) return forPrice;
+    const herQuestion = f.who === OWNER && follow[f.id] === "没问清" ? citing.filter(t => actionOf(t) === "询问").map(t => t.to!) : [];
+    return [...forPrice, ...cited.filter(name => mates.includes(name)), ...herQuestion, ...(f.topic === "客户要什么" ? curious : [])];
   };
   return facts.map(f => {
     const names = f.status === "有效" && !f.confirmedByUser ? whoNeeds(f) : [];

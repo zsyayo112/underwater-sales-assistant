@@ -10,11 +10,15 @@ const TITLES = "工程师|工|总监|总|姐|哥|主任|老师|经理|处长|处
 const YOUNG_OLD = /^[小老大阿]([一-龥])$/;
 const WITH_TITLE = new RegExp(`^(${COMPOUND}|(?![小老大阿])[一-龥])(?:${TITLES})$`);
 
-/** 部门、单位、笼统的称呼，都不是一个具体的人 */
-const NOT_A_PERSON = /(部|组|方|团队|公司|中心|处里|科室|班|人员|大家|客户|业主|同事|研发|采购|财务|领导|单位|不明|对方|工人|司机|内部|别人|所有人)$/;
+/** 部门、单位、笼统的称呼，都不是一个具体的人。"群里"常打错成同音字 */
+const NOT_A_PERSON = /(部|组|方|团队|公司|中心|处里|科室|班|人员|大家|客户|业主|同事|研发|采购|财务|领导|单位|不明|对方|工人|司机|内部|别人|所有人|管理员|负责人|师兄|师弟|师姐|师妹|学生|同学)$|^群.$/;
+export const isPersonal = (call: string) => !NOT_A_PERSON.test(clean(call));
 
 /** "某工""小某"这类叫法里的姓；全名返回 null */
 const surnameInCall = (call: string) => WITH_TITLE.exec(call)?.[1] ?? YOUNG_OLD.exec(call)?.[1] ?? null;
+
+/** 别人喊他时可能用的叫法："某工""小某"，和名字本身 */
+export const mayBeCalled = (name: string) => new RegExp(`${name}|${familyName(name)}(?:${TITLES})|[小老大阿]${familyName(name)}`);
 
 const isFullName = (call: string) => /^[一-龥·]{2,4}$/.test(call) && !surnameInCall(call) && !NOT_A_PERSON.test(call);
 
@@ -49,10 +53,18 @@ export class Roster {
     return unique([...this.names.values()]).filter(name => familyName(name) === familyName(call));
   }
 
+  /** "阿某"叫的常常是名字里的字，不是姓。名字里带这个字的只有一个人，就是他 */
+  private givenName(calls: string[]): string[] {
+    if (!calls.every(c => c.startsWith("阿"))) return [];
+    const has = unique([...this.names.values()]).filter(name => isFullName(name) && name.slice(1).includes(calls[0]!.slice(1)));
+    return has.length === 1 ? has : [];
+  }
+
   /** 同姓的只有一个人，就算同一个人；有两个，不能替使用者猜 */
   private addNicknames(nicknames: string[]) {
     for (const same of groupBy(nicknames, familyName).values()) {
-      const known = this.sameFamily(same[0]!);
+      const family = this.sameFamily(same[0]!);
+      const known = family.length ? family : this.givenName(same);
       if (known.length > 1) same.forEach(c => this.unsure.add(c));
       const main = known.length === 1 ? known[0] : known.length === 0 ? formal(same) : null;
       same.forEach(c => this.names.set(c, main ?? c));

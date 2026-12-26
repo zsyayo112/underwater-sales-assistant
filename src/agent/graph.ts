@@ -145,7 +145,7 @@ function buildSteps(run: Run) {
       run.begin("起草", 1);
       const plan = await planTodos(run, s.materials, s.final, s.collected.roster);
       const { roster, people } = s.collected;
-      const facts = tellAsked(s.final.facts, plan.todos, { materials: s.materials, people, product: run.input.product, roster });
+      const facts = tellAsked(s.final.facts, plan.todos, { materials: s.materials, people, product: run.input.product, roster }, s.final.follow);
       // 别的项目里的人和材料不带进来，免得写给这边的人看
       const known: Known = { facts, roster, people: people.filter(p => p.projectIds.includes(projectId)), materials: s.materials.filter(m => m.projectId === projectId), todos: plan.todos, follow: s.final.follow };
       const kept = keepDrafts(run, plan, known);
