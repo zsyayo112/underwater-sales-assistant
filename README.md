@@ -2,6 +2,8 @@
 
 销售跑完现场，手里是一堆前后对不上的材料。助手读完它们，告诉她现在该做什么、发给谁、哪个数不能再用，并把消息写好。
 
+在线作品：https://syzhal-underwater-sales-assistant.ms.show
+
 ![首页](docs/screens/desktop.png)
 
 ## 一个例子
