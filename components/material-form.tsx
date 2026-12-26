@@ -6,34 +6,29 @@ import type { Material, MaterialKind } from "@/src/shared/types";
 import { RequestError } from "./api";
 import { useApp } from "./app-context";
 import { guessKind } from "./guess-kind";
+import { useHalfDone } from "./half-done";
 import { fromInput, toInput } from "./time";
 import { Button, FIELD, useWide } from "./ui";
 import { KIND_NAMES } from "./words";
 
-/** kind 是 null，表示存的时候再猜。加材料时，title 是选的那个文件的名字，没选文件就空着；fileText 是从文件里读出来的字 */
-type Input = Omit<AddMaterial, "projectId" | "kind"> & { kind: MaterialKind | null; fileText?: string };
+/**
+ * kind 是 null，表示存的时候再猜。加材料时，title 是选的那个文件的名字，没选文件就空着；fileText 是从文件里读出来的字。
+ * version 是从第几版开始改的：改到一半页面会重新取数据，照那时的版本存，就把别处刚改的悄悄盖掉了。
+ */
+type Input = Omit<AddMaterial, "projectId" | "kind"> & { kind: MaterialKind | null; version?: number; fileText?: string; anyProject?: boolean };
 const KINDS: MaterialKind[] = ["chat", "note", "recording", "sheet", "document", "other"];
 
 /** 后端一次最多收 10 MB，超了会直接断开，看着像断网，所以先在这里说清楚。文件外面还要包一层，留一点余地 */
 const MOST_BYTES = 10 * 1024 * 1024 - 2_000;
 
-/** 没存就关掉的内容先留着，再打开时还在。每个项目各留各的，免得放错项目 */
-const unsaved = new Map<string, Input>();
+const inputOf = ({ kind, title, time, by, text, version }: Material): Input => ({ kind, title, time, by, text, version });
 
 export function MaterialForm({ material }: { material: Material | null }) {
-  const { state, act, open, close, start, setToast } = useApp();
-  const [input, setInput] = useState<Input>(material ?? unsaved.get(state.projectId) ?? { kind: null, title: "", time: state.now, by: null, text: "" });
-  const [anyProject, setAnyProject] = useState(false);
+  const { state, act, open, close, back, start, setToast } = useApp();
+  const { value: input, change: update, finish } = useHalfDone<Input>(`material/${material?.id ?? "新的"}`, material ? inputOf(material) : { kind: null, title: "", time: state.now, by: null, text: "" });
   const [conflict, setConflict] = useState<Material | null>(null);
-  // 打开时是第几版。改到一半页面会重新取数据，那时的版本可能已经是别处改过的，照着它存就悄悄盖掉了
-  const [opened] = useState(material?.version);
-  const update = (patch: Partial<Input>) => {
-    const next = { ...input, ...patch };
-    setInput(next);
-    if (!material) unsaved.set(state.projectId, next);
-  };
 
-  async function save(version = opened) {
+  async function save(version = input.version) {
     const { time, text } = input;
     const by = input.by?.trim() || null;
     const kind = input.kind ?? guessKind(text, { fileName: input.title, by });
@@ -41,7 +36,7 @@ export function MaterialForm({ material }: { material: Material | null }) {
     const title = input.title.trim() || [KIND_NAMES[kind], by].filter(Boolean).join("：");
     const values = { kind, time, by, text, title };
     const saved = await act(async backend => {
-      if (!material || version === undefined) return backend.addMaterial({ ...values, projectId: anyProject ? null : state.projectId });
+      if (!material || version === undefined) return backend.addMaterial({ ...values, projectId: input.anyProject ? null : state.projectId });
       try {
         return await backend.editMaterial(material.id, { version, patch: values });
       } catch (error) {
@@ -51,13 +46,13 @@ export function MaterialForm({ material }: { material: Material | null }) {
       }
     });
     if (!saved) return;
+    finish();
     close();
     if (material) return setToast({ text: "改好了", button: { label: "重新整理", press: start } });
-    unsaved.delete(state.projectId);
     setToast({ text: "加好了", button: { label: "再加一份", press: () => open({ kind: "material", id: null }) } });
   }
 
-  if (conflict) return <Conflict mine={input.text} theirs={conflict.text} onKeepMine={() => save(conflict.version)} onKeepTheirs={close} />;
+  if (conflict) return <Conflict mine={input.text} theirs={conflict.text} onKeepMine={() => save(conflict.version)} onKeepTheirs={() => { finish(); close(); }} />;
 
   return (
     <form action={() => save()} className="space-y-5">
@@ -72,11 +67,15 @@ export function MaterialForm({ material }: { material: Material | null }) {
       </div>
       {!material && (
         <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" checked={anyProject} onChange={event => setAnyProject(event.target.checked)} className="size-5 accent-main" />
+          {/* 用 defaultChecked：没存上时浏览器会把表单还原，用 checked 的话，看着像没勾，存的却是勾了的。PickKind 里也一样 */}
+          <input type="checkbox" defaultChecked={input.anyProject} onChange={event => update({ anyProject: event.target.checked })} className="size-5 accent-main" />
           不确定是哪个项目
         </label>
       )}
-      <Button type="submit" look="main">{material ? "存好" : "加进去"}</Button>
+      <div className="flex gap-3">
+        <Button type="submit" look="main">{material ? "存好" : "加进去"}</Button>
+        {material && <Button onClick={() => { finish(); back(); }}>取消</Button>}
+      </div>
     </form>
   );
 }
@@ -90,7 +89,7 @@ function PickKind({ kind, onPick }: { kind: MaterialKind | null; onPick(kind: Ma
     <div role="radiogroup" aria-label="这是什么" className="flex flex-wrap gap-2">
       {[...kinds].map(one => (
         <label key={one} className="flex min-h-11 items-center rounded-lg border border-line px-4 has-checked:border-main has-checked:bg-main-soft has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-main lg:min-h-10">
-          <input type="radio" name="kind" className="sr-only" checked={kind === one} onChange={() => onPick(one)} />{KIND_NAMES[one]}
+          <input type="radio" name="kind" className="sr-only" defaultChecked={kind === one} onChange={() => onPick(one)} />{KIND_NAMES[one]}
         </label>
       ))}
     </div>

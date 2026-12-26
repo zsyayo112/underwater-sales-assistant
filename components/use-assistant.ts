@@ -1,15 +1,13 @@
 "use client";
-// 页面的数据和动作：取数据、改东西、盯着整理的进度。页面各部分通过 app-context.ts 里的 useApp() 用它。
+// 页面的数据和动作：取数据、改东西、换项目。整理在 use-run.ts，提问在 use-asking.ts。页面各部分通过 app-context.ts 里的 useApp() 用它。
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PageState } from "@/src/shared/api";
-import type { RunView } from "@/src/shared/types";
 import { type Backend, isOffline, messageOf, realBackend, RequestError } from "./api";
 import { addingOnce } from "./once";
 import { keep, recall } from "./saved";
-import { jumpTo } from "./ui";
 import { useAsking } from "./use-asking";
 import { useNow } from "./use-now";
-import { groupOf, isWorking, onlyForward } from "./words";
+import { useRun } from "./use-run";
 
 export interface Toast {
   text: string;
@@ -41,19 +39,6 @@ async function loadProject(backend: Backend, id: string | null): Promise<PageSta
   }
 }
 
-function doneToast(old: PageState | null, now: PageState): Toast {
-  if (!old?.lastRunAt) {
-    const count = now.todos.filter(todo => groupOf(todo) === "要做").length;
-    return { text: count ? `有 ${count} 件事要做` : "没有要做的事" };
-  }
-  if (now.changes.length) return { text: `变了 ${now.changes.length} 处`, button: { label: "去看", press: () => jumpTo("changes"), onPage: true } };
-  // 拿不准的说法不算"变了"，但要说一声，不然像是新材料白加了
-  const known = new Set(old.facts.map(fact => fact.id));
-  const unsure = now.facts.filter(fact => fact.status === "待确认" && !known.has(fact.id)).length;
-  if (unsure) return { text: `有 ${unsure} 件要确认`, button: { label: "去看", press: () => jumpTo("facts"), onPage: true } };
-  return { text: "整理好了，没有变化" };
-}
-
 const TOAST_STAYS = 7000;
 
 export function useAssistant(demo: boolean, scenario: string | null, firstProject: string | null) {
@@ -68,10 +53,8 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
     const timer = setTimeout(() => setToast(null), TOAST_STAYS);
     return () => clearTimeout(timer);
   }, [toast]);
-  /** 点了"重新整理"却没排上的原因 */
-  const [runProblem, setRunProblem] = useState<string | null>(null);
   const latest = useRef(0);
-  /** 页面上现在显示的。整理完要拿它和新的比 */
+  /** 页面上现在显示的 */
   const shown = useRef<PageState | null>(null);
   useEffect(() => { shown.current = state; }, [state]);
 
@@ -81,7 +64,9 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
     const next = await loadProject(await ready, project.current);
     // 连着点了几个项目时只认最后一次，免得先发的后到，盖掉新的
     if (mine === latest.current) {
-      if (project.current && project.current !== next.projectId) showInAddress(next.projectId);
+      // 取到了才改网址和记住的项目。先改的话，断网时页面还是原来那个，存东西却存到新的里去了
+      const before = shown.current?.projectId ?? project.current;
+      if (before && before !== next.projectId) showInAddress(next.projectId);
       project.current = next.projectId;
       if (!demo) keep("project", next.projectId);
       setState(next);
@@ -128,70 +113,39 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
   }, [ready, refresh]);
 
   const chat = useAsking({ ready, state, setState, load, refresh, project });
+  const run = useRun({ ready, state, setState, shown, load, setToast });
 
-  // ---------- 整理 ----------
-
-  const setRun = useCallback((run: RunView) => setState(old => old && { ...old, run: onlyForward(old.run, run) }), []);
-  const run = state?.run ?? null;
-  const watching = run && isWorking(run) ? run.id : null;
-
-  // 整理的时候每秒问一次进度。断网了就接着问，连上以后自然接上
-  useEffect(() => {
-    if (!watching) return;
-    let gone = false;
-    let timer: ReturnType<typeof setTimeout>;
-    async function look(id: string) {
-      try {
-        const next = await (await ready).getRun(id);
-        if (gone) return;
-        if (isWorking(next)) setRun(next);
-        else {
-          const old = shown.current;
-          const now = await load();
-          if (next.state === "完成") setToast(doneToast(old, now));
-        }
-      } catch { /* 下一秒再问 */ }
-      if (!gone) timer = setTimeout(look, 1000, id);
-    }
-    timer = setTimeout(look, 1000, watching);
-    return () => { gone = true; clearTimeout(timer); };
-  }, [watching, ready, load, setRun]);
-
-  const start = useCallback(async () => {
-    setRunProblem(null);
-    try {
-      setRun((await (await ready).startRun(project.current!)).run);
-    } catch (error) {
-      setRunProblem(messageOf(error));
-    }
-  }, [ready, setRun]);
-
-  const actOnRun = useCallback(async (action: "stop" | "resume") => {
-    if (!run) return;
-    try {
-      setRun(await (await ready).actOnRun(run.id, action));
-    } catch (error) {
-      if (error instanceof RequestError && error.code === "too_many") setRunProblem(error.message);
-      else setToast({ text: messageOf(error) });
-    }
-  }, [run, ready, setRun]);
-
-  const switchProject = useCallback(async (id: string) => {
+  /** 换到另一个项目。没取到就还留在原来那个，返回 false */
+  const switchProject = useCallback(async (id: string): Promise<boolean> => {
     project.current = id;
-    if (!demo) keep("project", id);
-    setRunProblem(null);
+    try {
+      await load();
+    } catch (error) {
+      // 这时又点了别的项目，就听后点的
+      if (project.current === id) project.current = shown.current?.projectId ?? null;
+      setToast({ text: messageOf(error) });
+      return false;
+    }
     setToast(null); // "去掉了，恢复"说的是上一个项目里的事
-    showInAddress(id);
     window.scrollTo({ top: 0 });
-    await load().catch(error => setToast({ text: messageOf(error) }));
-  }, [load, demo]);
+    return true;
+  }, [load]);
 
-  /** 建一个空项目，建好就切过去。没建成返回 false */
+  /** 建一个空项目，建好就切过去。没建成、没切过去都返回 false */
   const addProject = useCallback(async (name: string): Promise<boolean> => {
     const added = await act(backend => backend.addProject({ name, code: null }));
-    if (added) await switchProject(added.id);
-    return added !== null;
+    return added !== null && switchProject(added.id);
   }, [act, switchProject]);
 
-  return { state, setState, now: useNow(state), loadError, retry, act, ...chat, toast, setToast, runProblem, start, actOnRun, switchProject, addProject };
+  /** 删掉现在开着的这个，换到后端说的下一个。先记下再取数据，不然取的是已经删掉的 */
+  const removeProject = useCallback(async (): Promise<boolean> => {
+    const next = await act(async backend => {
+      const left = await backend.removeProject(shown.current!.projectId);
+      project.current = left.id;
+      return left;
+    });
+    return next !== null;
+  }, [act]);
+
+  return { state, setState, now: useNow(state), loadError, retry, act, ...chat, ...run, toast, setToast, switchProject, addProject, removeProject };
 }

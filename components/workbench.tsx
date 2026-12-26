@@ -44,6 +44,7 @@ export function Workbench({ demo, scenario, project }: { demo: boolean; scenario
     showDraft: id => { setPicked(id); setPanels(wide ? [] : [{ kind: "draft" }]); },
     open: view => setPanels([view]),
     openNext: view => setPanels(old => [...old, view]),
+    back: () => setPanels(old => old.slice(0, -1)),
     close,
     switchProject: id => { setPanels([]); setPicked(null); return assistant.switchProject(id); },
   };
@@ -62,7 +63,7 @@ export function Workbench({ demo, scenario, project }: { demo: boolean; scenario
         <aside className={`relative flex flex-col lg:sticky lg:top-14 lg:row-span-2 lg:h-[calc(100dvh-3.5rem-var(--covered))] lg:self-start lg:overflow-clip ${drafts.length ? "max-lg:mt-12" : "max-lg:*:first:hidden"} ${hasAside ? "bg-paper lg:border-l lg:border-line" : ""}`}>
           <Drafts />
           {state.lastRunAt && <div className="right-x border-t border-line py-3 max-lg:hidden"><AskBox /></div>}
-          {view && <Panel view={view} onBack={panels.length > 1 ? () => setPanels(old => old.slice(0, -1)) : null} />}
+          {view && <Panel view={view} hasBack={panels.length > 1} />}
         </aside>
         <div className="left-x min-w-0 pb-16"><Facts /><Materials /><AskSection /><Footer /></div>
       </main>

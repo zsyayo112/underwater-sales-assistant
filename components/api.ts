@@ -11,6 +11,8 @@ export interface Backend {
   /** 第一次打开还不知道有哪些项目，传 null，由后端挑一个 */
   load(projectId: string | null): Promise<PageState>;
   addProject(input: AddProject): Promise<Project>;
+  /** 只能删自己建的。返回接下来该打开的那个 */
+  removeProject(id: string): Promise<Project>;
   addMaterial(input: AddMaterial): Promise<Material>;
   editMaterial(id: string, input: EditMaterial): Promise<Material>;
   upload(file: File): Promise<UploadResult>;
@@ -95,6 +97,7 @@ const at = (path: string, id: string) => `/api/${path}/${encodeURIComponent(id)}
 export const realBackend: Backend = {
   load: projectId => request("GET", projectId ? inProject("/api/state", projectId) : "/api/state", undefined, PAGE_WAIT),
   addProject: input => request("POST", "/api/projects", input),
+  removeProject: id => request("POST", at("projects", id), { removed: true }),
   addMaterial: input => request("POST", "/api/materials", input),
   editMaterial: (id, input) => request("POST", at("materials", id), input),
   upload(file) {

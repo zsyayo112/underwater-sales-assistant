@@ -50,6 +50,13 @@ export function groupOf(todo: Todo): TodoGroup {
   return todo.state === "在等" && todo.missing ? "要做" : todo.state;
 }
 
+/** 勾掉以后点恢复，存成什么。等的都到了才轮到的那种，存的还是"在等"：前一条取消勾选，它才会跟着变回去 */
+export function stateBefore({ state, waitingFor, after = [] }: Todo, todos: Todo[]): Todo["state"] {
+  if (state === "已解决") return waitingFor ? "在等" : "要做";
+  const isReleased = waitingFor && after.length > 0 && after.every(key => todos.some(one => one.key === key && one.state === "已解决"));
+  return isReleased ? "在等" : state;
+}
+
 /** 这句话里提到这个人没有。写名字、写"某工"都算 */
 export function mentions(text: string, name: string, people: Person[]): boolean {
   const aliases = people.find(person => person.name === name)?.aliases ?? [];
@@ -62,13 +69,16 @@ export function sortTodos(todos: Todo[]): Todo[] {
   return todos.toSorted((a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b)));
 }
 
+/** 等到了还有她自己要交的，期限就是她的，快到了得早点说；只是等人回话的，那是人家说好的时间，过了才催 */
+export const isHeldUp = (todo: Todo) => groupOf(todo) === "在等" && (todo.after?.length ?? 0) > 0;
+
 export interface Reminder {
   todo: Todo;
   urgency: Urgency | "该催";
   text: string;
 }
 
-/** 一打开就要提醒的：过期的、一天内到期的、说好的时间过了还没回的。自己要交的排在要催别人的前面 */
+/** 一打开就要提醒的：过期的、一天内到期的、快到期了还卡在别人那里的、说好的时间过了还没回的。自己要交的排在要催别人的前面 */
 export function remindersOf(todos: Todo[], now: number): Reminder[] {
   const mine: Reminder[] = [];
   const theirs: Reminder[] = [];
@@ -77,6 +87,7 @@ export function remindersOf(todos: Todo[], now: number): Reminder[] {
     const { urgency, left } = describeDue(todo.due, now);
     const group = groupOf(todo);
     if (group === "要做" && urgency !== "还早") mine.push({ todo, urgency, text: left });
+    if (isHeldUp(todo) && urgency === "快到期") mine.push({ todo, urgency, text: `${left}，还在等${todo.waitingFor ?? "对方"}` });
     if (group === "在等" && urgency === "过期") theirs.push({ todo, urgency: "该催", text: `该问${todo.waitingFor ?? "对方"}一声了` });
   }
   return [...mine, ...theirs];
@@ -91,7 +102,6 @@ export interface DeadNumber {
   yuan: number;
   fact: Fact;
 }
-
 
 /** 同一个数有好几种写法："6 万 8""6.8 万元"。认数用流程里那一套，两边说的才是同一个数 */
 export function deadNumbers(facts: Fact[]): DeadNumber[] {
@@ -120,6 +130,9 @@ export interface FactRow {
   subject: string;
   /** 现在的说法。只剩过时的说法时是 null */
   now: Fact | null;
+  /** 另外还没定的说法。可能比现在的更新，不能写成"原来" */
+  unsure: Fact[];
+  /** 不能再用的 */
   before: Fact[];
 }
 
@@ -128,7 +141,8 @@ export function factRows(facts: Fact[]): FactRow[] {
   for (const fact of facts) bySubject.set(fact.subject, [...(bySubject.get(fact.subject) ?? []), fact]);
   return [...bySubject].map(([subject, same]) => {
     const now = same.find(fact => fact.status === "有效") ?? same.find(fact => fact.status === "待确认") ?? null;
-    return { subject, now, before: same.filter(fact => fact !== now) };
+    const rest = same.filter(fact => fact !== now);
+    return { subject, now, unsure: rest.filter(fact => fact.status !== "已过时"), before: rest.filter(fact => fact.status === "已过时") };
   });
 }
 

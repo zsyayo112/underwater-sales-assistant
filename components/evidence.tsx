@@ -3,14 +3,17 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Fact, Quote } from "@/src/shared/types";
 import { useApp } from "./app-context";
+import { filledIn, type HalfDone, useHalfDone } from "./half-done";
 import { formatTime } from "./time";
 import { Button, Phrases, Struck, Tag } from "./ui";
 import { findSource, isDeadPrice, isFromElsewhere, sourceTitle } from "./words";
 
-export function FactEvidence({ id, edit }: { id: string; edit: boolean }) {
+type Saying = Pick<Fact, "statement" | "status">;
+
+export function FactEvidence({ id }: { id: string }) {
   const { state, openNext } = useApp();
-  const [editing, setEditing] = useState(edit);
   const fact = state.facts.find(one => one.id === id);
+  const half = useHalfDone<Saying>(`fact/${id}`, { statement: fact?.statement ?? "", status: fact?.status ?? "有效" });
   if (!fact) return <Gone />;
   const before = state.facts.filter(old => old.replacedBy === fact.id && old.status === "已过时");
   const after = state.facts.find(one => one.id === fact.replacedBy);
@@ -18,7 +21,7 @@ export function FactEvidence({ id, edit }: { id: string; edit: boolean }) {
   const others = state.facts.filter(one => one.subject === fact.subject && one.status !== "已过时" && one.id !== fact.id && one.id !== after?.id);
   return (
     <Evidence quotes={fact.quotes}>
-      {editing ? <FactEditor fact={fact} onDone={() => setEditing(false)} /> : (
+      {half.editing ? <FactEditor fact={fact} half={half} /> : (
         <>
           <p className={`text-lg ${fact.status === "已过时" ? "text-soft" : ""}`}>{isDeadPrice(fact) ? <Struck text={fact.statement} /> : <Phrases text={fact.statement} />}</p>
           <Status fact={fact} replaced={after !== undefined} />
@@ -26,7 +29,7 @@ export function FactEvidence({ id, edit }: { id: string; edit: boolean }) {
           {after && <OtherVersion name="现在" fact={after} onOpen={() => openNext({ kind: "fact", id: after.id })} />}
           {others.map(one => <OtherVersion key={one.id} name={one.status === "有效" ? "现在" : "还没定"} fact={one} onOpen={() => openNext({ kind: "fact", id: one.id })} />)}
           {before.map(old => <OtherVersion key={old.id} name="原来" fact={old} onOpen={() => openNext({ kind: "fact", id: old.id })} />)}
-          <Button onClick={() => setEditing(true)}>改</Button>
+          <Button onClick={half.edit}>改</Button>
         </>
       )}
     </Evidence>
@@ -61,7 +64,7 @@ const CHOICES: { status: Fact["status"]; label: string }[] = [
   { status: "已过时", label: "不能再用" },
 ];
 
-function FactEditor({ fact, onDone }: { fact: Fact; onDone(): void }) {
+function FactEditor({ fact, half }: { fact: Fact; half: HalfDone<Saying> }) {
   const { act, start, setToast } = useApp();
   async function save(form: FormData) {
     const statement = String(form.get("statement")).trim();
@@ -69,19 +72,19 @@ function FactEditor({ fact, onDone }: { fact: Fact; onDone(): void }) {
     if (!statement) return;
     if (!(await act(backend => backend.editFact(fact.id, { statement, status })))) return;
     setToast({ text: "改好了", button: { label: "重新整理", press: start, onPage: true } });
-    onDone();
+    half.finish();
   }
   return (
-    <form action={save} className="space-y-3">
-      <textarea name="statement" data-focus autoFocus aria-label={fact.subject} defaultValue={fact.statement} rows={3} maxLength={500} className="block w-full rounded-xl border border-main bg-paper px-4 py-3" />
+    <form action={save} onChange={event => half.change(filledIn<Saying>(event.currentTarget))} className="space-y-3">
+      <textarea name="statement" data-focus autoFocus aria-label={fact.subject} defaultValue={half.value.statement} rows={3} maxLength={500} className="block w-full rounded-xl border border-main bg-paper px-4 py-3" />
       <div className="flex flex-wrap gap-x-5">
         {CHOICES.map(({ status, label }) => (
           <label key={status} className="flex min-h-11 items-center gap-2 lg:min-h-9">
-            <input type="radio" name="status" value={status} defaultChecked={status === fact.status} className="size-5 accent-main" />{label}
+            <input type="radio" name="status" value={status} defaultChecked={status === half.value.status} className="size-5 accent-main" />{label}
           </label>
         ))}
       </div>
-      <div className="flex gap-3"><Button type="submit" look="main">存好</Button><Button onClick={onDone}>取消</Button></div>
+      <div className="flex gap-3"><Button type="submit" look="main">存好</Button><Button onClick={half.finish}>取消</Button></div>
     </form>
   );
 }

@@ -25,12 +25,12 @@ export function Facts() {
   );
 }
 
-const matches = ({ now, before }: FactRow, word: string) => [now, ...before].some(fact => fact && hasWords(`${fact.subject}${fact.statement}${fact.who ?? ""}`, word));
+const matches = ({ now, unsure, before }: FactRow, word: string) => [now, ...unsure, ...before].some(fact => fact && hasWords(`${fact.subject}${fact.statement}${fact.who ?? ""}`, word));
 
 /** 变过的、没定的最容易说错，放前面；只剩旧说法的放最后 */
-function order({ now, before }: FactRow): number {
+function order({ now, unsure, before }: FactRow): number {
   if (!now) return 3;
-  if (before.length) return 0;
+  if (unsure.length || before.length) return 0;
   return now.status === "待确认" ? 1 : 2;
 }
 
@@ -46,10 +46,8 @@ function List({ rows }: { rows: FactRow[] }) {
   );
 }
 
-function Row({ row: { subject, now, before } }: { row: FactRow }) {
+function Row({ row: { subject, now, unsure, before } }: { row: FactRow }) {
   const { open } = useApp();
-  // 还没定的另一种说法，可能比现在的更新，不能写成"原来"
-  const [old, unsure] = [before.filter(fact => fact.status === "已过时"), before.filter(fact => fact.status !== "已过时")];
   return (
     <li className="border-t border-line">
       <button type="button" className="ledger group min-h-11 w-full py-3 text-left" onClick={() => open({ kind: "fact", id: (now ?? before[0]!).id })}>
@@ -62,7 +60,7 @@ function Row({ row: { subject, now, before } }: { row: FactRow }) {
           {now && <span className="group-hover:text-main"><Phrases text={now.statement} /></span>}
           {unsure.map(fact => <span key={fact.id} className="block"><Tag tone="soon">待确认</Tag> <Phrases text={fact.statement} /></span>)}
           {/* "原来"两个字不能省：两种说法上下挨着，看错了就会报错价、跑错地方 */}
-          {old.map(fact => <span key={fact.id} className="block text-sm text-soft">原来：{isDeadPrice(fact) ? <Struck text={fact.statement} /> : fact.statement}</span>)}
+          {before.map(fact => <span key={fact.id} className="block text-sm text-soft">原来：{isDeadPrice(fact) ? <Struck text={fact.statement} /> : fact.statement}</span>)}
         </span>
       </button>
     </li>

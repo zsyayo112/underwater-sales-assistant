@@ -13,8 +13,8 @@ import { ToastBar } from "./toast";
 import { Button, Phrases, useWide } from "./ui";
 import { sourceTitle } from "./words";
 
-export function Panel({ view, onBack }: { view: PanelView; onBack: (() => void) | null }) {
-  const { state, close } = useApp();
+export function Panel({ view, hasBack }: { view: PanelView; hasBack: boolean }) {
+  const { state, close, back } = useApp();
   const wide = useWide();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLDivElement>(null);
@@ -46,7 +46,8 @@ export function Panel({ view, onBack }: { view: PanelView; onBack: (() => void) 
     <dialog
       ref={dialog} aria-labelledby="panel-title"
       onCancel={event => { event.preventDefault(); close(); }}
-      onClick={event => { if (!wide && event.target === event.currentTarget) close(); }}
+      // 要点在面板上面变暗的地方才关。面板最下面留给 iPhone 横条的那一截，点到的也是它自己
+      onClick={({ target, currentTarget, clientY }) => { if (!wide && target === currentTarget && clientY < currentTarget.getBoundingClientRect().top) close(); }}
       className="z-10 max-h-none max-w-none flex-col border-line bg-paper text-ink open:flex backdrop:bg-black/40 max-lg:fixed max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:h-[88dvh] max-lg:w-full max-lg:pb-[max(var(--covered),env(safe-area-inset-bottom))] max-lg:rounded-t-2xl max-lg:animate-from-below lg:absolute lg:inset-0 lg:size-full lg:animate-from-right print:hidden"
     >
       <header className="flex items-start justify-between gap-x-4 right-x pt-3 pb-1 lg:pt-5">
@@ -54,7 +55,7 @@ export function Panel({ view, onBack }: { view: PanelView; onBack: (() => void) 
           {view.kind === "draft" && draft ? <DraftMenu draft={draft} /> : <h2 className="py-2 text-xl font-semibold text-balance"><Phrases text={titleOf(view, state)} fit={13} /></h2>}
         </div>
         <div className="flex gap-x-5">
-          {onBack && <Button look="quiet" onClick={onBack}>返回</Button>}
+          {hasBack && <Button look="quiet" onClick={back}>返回</Button>}
           <Button look="quiet" onClick={close}>关上</Button>
         </div>
       </header>
@@ -90,7 +91,7 @@ function Content({ view }: { view: PanelView }) {
   const draft = useDraft();
   const scroll = "right-x min-h-0 flex-1 overflow-y-auto pb-8";
   switch (view.kind) {
-    case "fact": return <FactEvidence key={view.id} id={view.id} edit={view.edit ?? false} />;
+    case "fact": return <FactEvidence key={view.id} id={view.id} />;
     case "todo": return <TodoEvidence key={view.id} id={view.id} />;
     case "source": return <SourceEvidence key={view.materialId} materialId={view.materialId} quote={view.quote} />;
     case "person": return <PersonEvidence key={view.id} id={view.id} />;

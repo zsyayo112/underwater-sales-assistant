@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import type { Habit, Person } from "@/src/shared/types";
 import { useApp } from "./app-context";
 import { Evidence } from "./evidence";
+import { filledIn, type HalfDone, useHalfDone } from "./half-done";
 import { Button, Cross, FIELD, Tag } from "./ui";
 
 export function Memory() {
@@ -42,34 +43,38 @@ const About = ({ person: { aliases, org, role, sure } }: { person: Person }) => 
   </>
 );
 
+/** 表单里每一格的字。没填的是空的 */
+type Entry = Record<"name" | "aliases" | "org" | "role", string>;
+
 export function PersonEvidence({ id }: { id: string }) {
   const { state } = useApp();
-  const [editing, setEditing] = useState(false);
   const person = state.people.find(one => one.id === id);
+  const half = useHalfDone<Entry>(`person/${id}`, { name: person?.name ?? "", aliases: person?.aliases.join("、") ?? "", org: person?.org ?? "", role: person?.role ?? "" });
   if (!person) return null;
   return (
     <Evidence quotes={person.quotes}>
-      {editing ? <PersonEditor person={person} onDone={() => setEditing(false)} /> : <><p className="*:first:ml-0"><About person={person} /></p><Button onClick={() => setEditing(true)}>改</Button></>}
+      {half.editing ? <PersonEditor person={person} half={half} /> : <><p className="*:first:ml-0"><About person={person} /></p><Button onClick={half.edit}>改</Button></>}
     </Evidence>
   );
 }
 
-function PersonEditor({ person, onDone }: { person: Person; onDone(): void }) {
+const FIELDS: [keyof Entry, string][] = [["name", "名字"], ["aliases", "别的叫法"], ["org", "单位"], ["role", "管什么"]];
+
+function PersonEditor({ person, half }: { person: Person; half: HalfDone<Entry> }) {
   const { act } = useApp();
   async function save(form: FormData) {
     const read = (name: string) => String(form.get(name)).trim();
     const patch = { name: read("name") || person.name, aliases: read("aliases").split(/[、，,\s]+/).filter(Boolean).slice(0, 10), org: read("org") || null, role: read("role") || null };
-    if (await act(backend => backend.editPerson(person.id, patch))) onDone();
+    if (await act(backend => backend.editPerson(person.id, patch))) half.finish();
   }
-  const fields = [["name", "名字", person.name], ["aliases", "别的叫法", person.aliases.join("、")], ["org", "单位", person.org ?? ""], ["role", "管什么", person.role ?? ""]] as const;
   return (
-    <form action={save} className="space-y-2">
-      {fields.map(([name, label, value]) => (
+    <form action={save} onChange={event => half.change(filledIn<Entry>(event.currentTarget))} className="space-y-2">
+      {FIELDS.map(([name, label]) => (
         <label key={name} className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3">
-          <span className="text-soft">{label}</span><input name={name} defaultValue={value} maxLength={name === "name" ? 50 : 100} className={FIELD} />
+          <span className="text-soft">{label}</span><input name={name} defaultValue={half.value[name]} maxLength={name === "name" ? 50 : 100} className={FIELD} />
         </label>
       ))}
-      <div className="flex gap-3 pt-1"><Button type="submit" look="main">存好</Button><Button onClick={onDone}>取消</Button></div>
+      <div className="flex gap-3 pt-1"><Button type="submit" look="main">存好</Button><Button onClick={half.finish}>取消</Button></div>
     </form>
   );
 }

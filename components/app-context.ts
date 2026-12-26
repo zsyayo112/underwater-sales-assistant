@@ -6,7 +6,7 @@ import type { useAssistant } from "./use-assistant";
 
 /** 从旁边滑出来的那一块现在放什么 */
 export type PanelView =
-  | { kind: "fact"; id: string; edit?: boolean }
+  | { kind: "fact"; id: string }
   | { kind: "todo"; id: string }
   | { kind: "source"; materialId: string; quote: string | null }
   | { kind: "person"; id: string }
@@ -28,6 +28,8 @@ export interface App extends Omit<ReturnType<typeof useAssistant>, "state"> {
   open(view: PanelView): void;
   /** 从一个面板里再打开一个，关上时能退回来 */
   openNext(view: PanelView): void;
+  /** 退回上一个面板，没有上一个就关上 */
+  back(): void;
   close(): void;
 }
 

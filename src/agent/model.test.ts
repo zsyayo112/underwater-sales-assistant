@@ -77,7 +77,8 @@ describe("出错了怎么办", () => {
   const faults: Fault[] = ["超时", "429", "500", "503", "断网", "空回答", "坏 JSON", "格式不对"];
 
   test.each(faults)("%s：再试一次", async fault => {
-    const gate = fakeGate({ replies, faults: [fault], timeoutMs: 60 });
+    // 等得久一点：电脑忙的时候，第二次明明能答，也会被算成超时，换到备用的去
+    const gate = fakeGate({ replies, faults: [fault], timeoutMs: 400 });
     const who = caller();
     expect(await gate.json(ask(), who)).toEqual({ hello: "好" });
     expect(gate.requests.map(r => r.model)).toEqual([FLASH, FLASH]);

@@ -6,7 +6,7 @@ import type { Draft, Todo } from "@/src/shared/types";
 import { useApp } from "./app-context";
 import { describeDue, toIso } from "./time";
 import { Button, Cross, FIELD, Folded, Phrases, Section, Tag, TwoLines, useWide } from "./ui";
-import { groupOf, isUnwritten, mentions, sortTodos, todoOf } from "./words";
+import { groupOf, isHeldUp, isUnwritten, mentions, needsFix, sortTodos, stateBefore, todoOf } from "./words";
 
 /** 改一条待办：先在页面上变，再存。没存上就变回原来的样子 */
 function useEditTodo() {
@@ -70,7 +70,7 @@ function TodoRow({ todo, lead = false }: { todo: Todo; lead?: boolean }) {
           </h3>
           {todo.to && !mentions(todo.title, todo.to, state.people) && <p className="text-sm text-soft">找{todo.to}</p>}
           <div className={closed ? "text-sm text-soft" : "mt-0.5 text-soft"}><TwoLines text={todo.why} /></div>
-          {draft?.status === "要林可看" && !closed && <p className="mt-1"><Tag tone="soon">{isUnwritten(draft) ? "消息没写出来" : "消息没通过检查"}</Tag></p>}
+          {draft && needsFix(draft) && !closed && <p className="mt-1"><Tag tone="soon">{isUnwritten(draft) ? "消息没写出来" : "消息没通过检查"}</Tag></p>}
           {todo.missing && !closed ? <Missing todo={todo}>{buttons}</Missing> : <Buttons>{buttons}</Buttons>}
         </div>
       </div>
@@ -79,9 +79,6 @@ function TodoRow({ todo, lead = false }: { todo: Todo; lead?: boolean }) {
 }
 
 const Buttons = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-x-5">{children}</div>;
-
-/** 勾掉之前在等人的，恢复以后还是在等人 */
-const stateBefore = (todo: Todo) => (todo.waitingFor ? "在等" : "要做");
 
 /** 电脑上消息就在右边，点了换过去；手机上点了从下面升起 */
 function DraftButton({ draft, lead }: { draft: Draft; lead: boolean }) {
@@ -101,10 +98,12 @@ function When({ todo }: { todo: Todo }) {
   if (todo.missing) return <p className="max-lg:mb-1"><Tag tone="soon">接不上了</Tag></p>;
   const due = todo.due ? describeDue(todo.due, now) : null;
   if (group === "在等") {
-    const late = due?.urgency === "过期";
+    const who = todo.waitingFor ?? "对方";
     return (
-      <div className="max-lg:mb-1">
-        <p className="font-semibold">{late ? <Tag tone="soon">该问{todo.waitingFor}一声了</Tag> : `在等${todo.waitingFor ?? "对方"}`}</p>
+      <div className="max-lg:mb-1 max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-2">
+        <p className="font-semibold">{due?.urgency === "过期" ? <Tag tone="soon">该问{who}一声了</Tag> : `在等${who}`}</p>
+        {due?.urgency === "快到期" && isHeldUp(todo) && <p><Tag tone="soon">{due.left}</Tag></p>}
+        {due && <p className="text-sm text-soft">{due.when}</p>}
         {todo.dueText && <p className="text-sm text-soft"><Phrases text={todo.dueText} /></p>}
       </div>
     );
@@ -121,13 +120,13 @@ function When({ todo }: { todo: Todo }) {
 
 /** 勾掉：事情做完了，或者已经等到了 */
 function Check({ todo }: { todo: Todo }) {
-  const { setToast } = useApp();
+  const { state, setToast } = useApp();
   const edit = useEditTodo();
   const done = todo.state === "已解决";
   if (todo.removed) return <span className="size-6 shrink-0" />;
   async function toggle() {
-    const before = todo.state;
-    const saved = await edit(todo, { state: done ? stateBefore(todo) : "已解决" });
+    const before = stateBefore(todo, state.todos);
+    const saved = await edit(todo, { state: done ? before : "已解决" });
     if (saved && !done) setToast({ text: "勾掉了", button: { label: "恢复", press: () => edit(todo, { state: before }) } });
   }
   return (

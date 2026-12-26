@@ -4,9 +4,10 @@ import { type RefObject, useRef, useState } from "react";
 import type { Draft, Sheet } from "@/src/shared/types";
 import { useApp } from "./app-context";
 import { copyText, printPage } from "./browser";
+import { type HalfDone, useHalfDone } from "./half-done";
 import { countBlanks, SheetEditor, SheetPreview } from "./sheet";
 import { Button, FIELD, GrowingText, Menu, OPTION, Phrases, useWide } from "./ui";
-import { draftLabel, draftText, groupOf, isUnwritten, needsFix } from "./words";
+import { draftLabel, draftText, groupOf, isUnwritten, needsFix, stateBefore } from "./words";
 
 /** 电脑上一直在右边，手机上在要做的事下面 */
 export function Drafts() {
@@ -38,15 +39,18 @@ export function DraftMenu({ draft }: { draft: Draft }) {
   );
 }
 
+type Content = Pick<Draft, "body" | "sheet">;
+
 export function DraftView({ draft }: { draft: Draft }) {
-  const [editing, setEditing] = useState(false);
+  const half = useHalfDone<Content>(`draft/${draft.id}`, { body: draft.body, sheet: draft.sheet });
   const [justSaved, setJustSaved] = useState(false);
+  const { editing } = half;
   return (
     <div className="mt-1">
       {needsFix(draft) && <Problems draft={draft} />}
       {editing
-        ? <Editor draft={draft} onDone={saved => { setEditing(false); setJustSaved(saved); }} />
-        : <Reading draft={draft} onEdit={() => setEditing(true)} />}
+        ? <Editor draft={draft} half={half} onSaved={() => setJustSaved(true)} />
+        : <Reading draft={draft} onEdit={() => { half.edit(); setJustSaved(false); }} />}
       {justSaved && !editing && draft.kind === "消息" && <MakeHabit to={draft.to} onDone={() => setJustSaved(false)} />}
       {draft.leftOut.length > 0 && <LeftOut items={draft.leftOut} />}
     </div>
@@ -124,10 +128,11 @@ function MessageButtons({ draft, box, onEdit }: ButtonsProps) {
   const { copied, copy } = useCopy(draft, box);
   const todo = state.todos.find(one => one.draftId === draft.id && groupOf(one) === "要做");
   async function finish() {
+    const before = stateBefore(todo!, state.todos);
     const saved = await act(backend => backend.editTodo(todo!.id, { state: "已解决" }));
     if (!saved) return;
     close();
-    setToast({ text: "勾掉了", button: { label: "恢复", press: () => act(backend => backend.editTodo(todo!.id, { state: "要做" })) } });
+    setToast({ text: "勾掉了", button: { label: "恢复", press: () => act(backend => backend.editTodo(todo!.id, { state: before })) } });
   }
   return (
     <div className="mt-3 flex flex-wrap gap-3">
@@ -138,24 +143,25 @@ function MessageButtons({ draft, box, onEdit }: ButtonsProps) {
   );
 }
 
-function Editor({ draft, onDone }: { draft: Draft; onDone(saved: boolean): void }) {
+function Editor({ draft, half, onSaved }: { draft: Draft; half: HalfDone<Content>; onSaved(): void }) {
   const { act } = useApp();
-  const [body, setBody] = useState(draft.body);
-  const [sheet, setSheet] = useState<Sheet | null>(draft.sheet);
+  const { body, sheet } = half.value;
+  const setBody = (next: string) => half.change({ body: next });
   // 清空了再存，助手写的就找不回来了
   const isEmpty = !sheet && !body.trim();
   async function save() {
-    const saved = await act(backend => backend.editDraft(draft.id, sheet ? { body, sheet } : { body }));
-    if (saved) onDone(true);
+    if (!(await act(backend => backend.editDraft(draft.id, sheet ? { body, sheet } : { body })))) return;
+    half.finish();
+    onSaved();
   }
   return (
     <div>
       {sheet
-        ? <SheetEditor sheet={sheet} title={draft.title} onChange={setSheet}><GrowingText maxLength={5000} value={body} onChange={setBody} /></SheetEditor>
+        ? <SheetEditor sheet={sheet} title={draft.title} onChange={next => half.change({ sheet: next })}><GrowingText maxLength={5000} value={body} onChange={setBody} /></SheetEditor>
         : <GrowingText autoFocus maxLength={5000} aria-label="消息" value={body} onChange={setBody} className="rounded-xl border-main px-5 py-4" />}
       <div className="mt-4 flex gap-3">
         <Button look="main" disabled={isEmpty} className="disabled:opacity-60" onClick={save}>存好</Button>
-        <Button onClick={() => onDone(false)}>取消</Button>
+        <Button onClick={half.finish}>取消</Button>
       </div>
     </div>
   );

@@ -39,7 +39,8 @@ export function useNextButton(): { label: string; look: "main" | "plain"; press(
   const { state, runProblem, start, actOnRun } = useApp();
   const { run, isStale, lastRunAt } = state;
   if (run && isWorking(run)) return { label: run.state === "排队" ? "取消" : "停下", look: "plain", press: () => actOnRun("stop") };
-  if (runProblem) return { label: "再试一次", look: "main", press: start };
+  // 再点还是一样的，就不放按钮让她白点
+  if (runProblem) return runProblem.canRetry ? { label: "再试一次", look: "main", press: start } : null;
   // 停下的、没做成的，都从断开的地方接着做，做完的不重来
   if (run?.state === "停了" || run?.state === "出错") return { label: startLabel(state), look: "main", press: () => actOnRun("resume") };
   return isStale && lastRunAt ? { label: startLabel(state), look: "main", press: start } : null;
@@ -62,7 +63,7 @@ function Now() {
   const { run, lastRunAt, isStale, isSample } = state;
   if (run?.state === "排队") return <Strip look="main" text={run.ahead > 0 ? `排队，前面 ${run.ahead} 个` : "排队，马上轮到"} />;
   if (run?.state === "在跑") return <Working run={run} />;
-  if (runProblem) return <Strip look="soon" text={<Phrases text={runProblem} />} />;
+  if (runProblem) return <Strip look="soon" text={<Phrases text={runProblem.text} />} />;
   if (run?.state === "停了") return <Strip look="main" text={run.done < run.total ? `停在 ${run.done} / ${run.total}` : "停下了"} />;
   if (run?.state === "出错") return <Strip look="late" text={<Phrases text={`没整理成：${run.error ?? "原因不清楚"}`} />} />;
   if (!lastRunAt) return null;
