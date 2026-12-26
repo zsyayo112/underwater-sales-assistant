@@ -550,6 +550,18 @@ describe("好几个项目", () => {
     expect(JSON.stringify([r.facts, r.todos, r.drafts])).not.toMatch(/柳湾|桩|罗站长|网子|拦污|邱主任/);
   });
 
+  test("一连两句都在说别的项目，只标出来一句：另一句也不混进来；挨着它、说的是这个项目的事，还留着", async () => {
+    const chat = { ...note("n1", "照片周五前给孔工\n上回那个网子，下午打给你\n你说青湖那个网子吧\n照片要能看出是哪一面"), title: "补充" };
+    const of = (line: number, text: string, subject: string, other: string | null = null) => read({ subject, statement: text, who: "林可", quotes: [{ line, text }], other, follow: "答应了要做" });
+    const { run, input } = bench({ replies: { 读材料: q => (q.user.includes("材料：补充") ? { people: [], present: [], facts: [
+      of(1, "照片周五前给孔工", "照片给谁"), of(2, "上回那个网子，下午打给你", "网子的事"), of(3, "你说青湖那个网子吧", "青湖的网子", "青湖那个网子"), of(4, "照片要能看出是哪一面", "照片要求"),
+    ] } : undefined) } });
+    const r = await run({ materials: [...input.materials, chat] });
+    const said = r.facts.filter(f => f.quotes.some(q => q.materialId === "n1")).map(f => f.statement);
+    expect(said.sort()).toEqual(["照片周五前给孔工", "照片要能看出是哪一面"].sort());
+    expect(r.todos.filter(t => /网子/.test(t.title))).toEqual([]);
+  });
+
   test("换个项目整理：读过的不重读；同一个人在两个项目里，是同一张卡片", async () => {
     const { gate, run, everything } = await withWharf();
     const bridge = await run(everything);

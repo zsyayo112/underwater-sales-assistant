@@ -5,7 +5,7 @@ import { amountsIn, spokenHints } from "../../shared/money";
 import { isPersonal, type Mention, OWNER, peopleCards, Roster, typedCalls } from "../names";
 import type { Follow } from "../prompts";
 import { allOf, both, type Run } from "../run";
-import { findQuote, fingerprint, groupBy, linesOf, similarity, unique } from "../text";
+import { findQuote, fingerprint, groupBy, isPlain, linesOf, pairs, similarity, unique } from "../text";
 import { placeRemarks } from "./assign";
 import { guardAudience, isPrivate, mayAlsoTell, permittedBy, type Said } from "./audience";
 import { fixHeard } from "./heard";
@@ -100,8 +100,30 @@ function dropOrders(run: Run, items: Item[]): Item[] {
 
 // ---------- 哪个项目的 ----------
 
+const NEARBY = 3;
+/** 小标题里实在的词，"的事"这样的不算 */
+const nounsIn = ({ raw }: Item) => [...pairs(raw.subject.replace(/[的了事]/g, ""))].filter(p => !isPlain(p));
+
+/**
+ * 一连几句都在说别的项目，它有时只标出其中一句，剩下的就混进这个项目里了。
+ * 紧挨着标出来的那句，小标题里有同一个词，这个词别处又没说到过，就是一起的。
+ */
+function markTogether(items: Item[]): Item[] {
+  const marked = groupBy(items.filter(i => i.raw.other), i => i.material.id);
+  const nextTo = (item: Item) => (item.raw.other ? [] : marked.get(item.material.id) ?? []).filter(m => m.lines.some(a => item.lines.some(b => Math.abs(a - b) <= NEARBY)));
+  const near = new Map(items.map(item => [item, nextTo(item)] as const).filter(([, list]) => list.length));
+  if (!near.size) return items;
+  const elsewhere = new Set(items.filter(i => !i.raw.other && !near.has(i)).flatMap(nounsIn));
+  return items.map(item => {
+    const own = nounsIn(item).filter(p => !elsewhere.has(p));
+    const same = near.get(item)?.find(m => nounsIn(m).some(p => own.includes(p)));
+    return same ? { ...item, raw: { ...item.raw, other: same.raw.other } } : item;
+  });
+}
+
 /** 一份材料里会夹着别的项目的话，所以按每条来分，不是按整份材料分 */
-async function placeEach(run: Run, items: Item[]): Promise<Item[]> {
+async function placeEach(run: Run, read: Item[]): Promise<Item[]> {
+  const items = markTogether(read);
   const groups = [...groupBy(items.filter(i => i.raw.other && i.material.projectId), i => i.material.id).values()];
   const placed = await allOf(groups, group => placeRemarks(run, group.map(i => ({ other: i.raw.other!, statement: i.raw.statement }))));
   const where = new Map(groups.flatMap((group, g) => group.map((item, i) => [item, placed[g]![i]!] as const)));
