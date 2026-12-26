@@ -2,6 +2,7 @@
 // 项目情况：一件事一行，现在怎么说、原来怎么说。整行能点，点开看依据，也在那里改
 import { useState } from "react";
 import { useApp } from "./app-context";
+import { hasWords } from "./find";
 import { Button, Phrases, Search, Section, Struck, Tag, useWide } from "./ui";
 import { type FactRow, factRows, isDeadPrice } from "./words";
 
@@ -12,7 +13,7 @@ export function Facts() {
   const [word, setWord] = useState("");
   if (!state.facts.length) return null;
   const all = factRows(state.facts);
-  const rows = all.filter(row => matches(row, word.trim()));
+  const rows = all.filter(row => matches(row, word));
   const isRule = ({ now }: FactRow) => now?.rule ?? false;
   return (
     <Section id="facts" title="项目情况" aside={all.length > SEARCH_FROM && <Search name="在项目情况里搜" value={word} onChange={setWord} />}>
@@ -24,7 +25,7 @@ export function Facts() {
   );
 }
 
-const matches = ({ now, before }: FactRow, word: string) => !word || [now, ...before].some(fact => fact && `${fact.subject}${fact.statement}${fact.who ?? ""}`.includes(word));
+const matches = ({ now, before }: FactRow, word: string) => [now, ...before].some(fact => fact && hasWords(`${fact.subject}${fact.statement}${fact.who ?? ""}`, word));
 
 /** 变过的、没定的最容易说错，放前面；只剩旧说法的放最后 */
 function order({ now, before }: FactRow): number {
@@ -47,6 +48,8 @@ function List({ rows }: { rows: FactRow[] }) {
 
 function Row({ row: { subject, now, before } }: { row: FactRow }) {
   const { open } = useApp();
+  // 还没定的另一种说法，可能比现在的更新，不能写成"原来"
+  const [old, unsure] = [before.filter(fact => fact.status === "已过时"), before.filter(fact => fact.status !== "已过时")];
   return (
     <li className="border-t border-line">
       <button type="button" className="ledger group min-h-11 w-full py-3 text-left" onClick={() => open({ kind: "fact", id: (now ?? before[0]!).id })}>
@@ -57,8 +60,9 @@ function Row({ row: { subject, now, before } }: { row: FactRow }) {
         </span>
         <span className="min-w-0">
           {now && <span className="group-hover:text-main"><Phrases text={now.statement} /></span>}
+          {unsure.map(fact => <span key={fact.id} className="block"><Tag tone="soon">待确认</Tag> <Phrases text={fact.statement} /></span>)}
           {/* "原来"两个字不能省：两种说法上下挨着，看错了就会报错价、跑错地方 */}
-          {before.map(old => <span key={old.id} className="block text-sm text-soft">原来：{isDeadPrice(old) ? <Struck text={old.statement} /> : old.statement}</span>)}
+          {old.map(fact => <span key={fact.id} className="block text-sm text-soft">原来：{isDeadPrice(fact) ? <Struck text={fact.statement} /> : fact.statement}</span>)}
         </span>
       </button>
     </li>

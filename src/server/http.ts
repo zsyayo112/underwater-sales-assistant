@@ -13,6 +13,8 @@ const MAX_BYTES = 10 * 1024 * 1024;
 export interface Call<P> {
   /** 东西放在谁名下：哪个访客、看的是哪一场 */
   visitor: string;
+  /** 他开着的项目 */
+  projectId: string;
   params: P;
   request: NextRequest;
   /** 读请求内容，并按格式检查 */
@@ -27,10 +29,10 @@ export function route<P = object>(handle: (call: Call<P>) => unknown) {
     const visitor = known ?? randomUUID();
     const response = await answer(request, async () => {
       refuseOtherSites(request);
-      const room = roomFor(visitor, request);
+      const { room, project } = openedBy(visitor, request);
       assistant().store.openVisitor(room);
       return handle({
-        visitor: room, request,
+        visitor: room, projectId: project.id, request,
         params: await context.params,
         body: async schema => check(schema, await readBytes(request)),
         form: async () => new Response(await readBytes(request), { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData(),
@@ -42,11 +44,11 @@ export function route<P = object>(handle: (call: Call<P>) => unknown) {
   };
 }
 
-/** 照他开着的项目，找到是哪一场。没带、或者项目已经没了，就是第一场 */
-function roomFor(visitor: string, request: NextRequest): string {
+/** 他开着的项目，和它在哪一场。没带、或者项目已经没了，就是第一场 */
+function openedBy(visitor: string, request: NextRequest) {
   const wanted = request.nextUrl.searchParams.get("project") ?? request.headers.get(PROJECT_HEADER);
   const all = assistant().store.everyProject(visitor);
-  return (all.find(({ project }) => project.id === wanted) ?? all[0]!).room;
+  return all.find(({ project }) => project.id === wanted) ?? all[0]!;
 }
 
 async function answer(request: NextRequest, work: () => Promise<unknown>): Promise<NextResponse> {
@@ -94,6 +96,9 @@ function check<T>(schema: z.ZodType<T>, bytes: Buffer): T {
   }
   const result = schema.safeParse(input);
   if (result.success) return result.data;
-  const tooLong = result.error.issues.some(issue => issue.code === "too_big");
-  throw new Refusal("bad_input", tooLong ? "内容太长了，分成几份再试。" : "有一项没填或者填得不对，看一下再试。");
+  const tooLong = result.error.issues.find(issue => issue.code === "too_big");
+  throw new Refusal("bad_input", tooLong ? sayLimit(Number(tooLong.maximum)) : "有一项没填或者填得不对，看一下再试。");
 }
+
+/** 上万字的只有材料，能分成几份加；别的都是一句话，得写短一点 */
+const sayLimit = (most: number) => (most >= 10_000 ? `内容太长了，最多 ${most / 10_000} 万字，分成几份再试。` : `太长了，最多 ${most} 个字。`);

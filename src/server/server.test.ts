@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST as editMaterial } from "@/app/api/materials/[id]/route";
 import { POST as addMaterial } from "@/app/api/materials/route";
+import { POST as removeProject } from "@/app/api/projects/[id]/route";
 import { POST as addProject } from "@/app/api/projects/route";
 import { POST as reset } from "@/app/api/reset/route";
 import { GET as getRun, POST as actOnRun } from "@/app/api/runs/[id]/route";
@@ -138,8 +139,63 @@ describe("打开页面", () => {
     expect(data.projectId).toBe("bridge");
     expect(data.projects.map((p: { name: string }) => p.name).at(-1)).toBe("码头");
     const opened = (await lin(getState, { query: `?project=${mine.id}` })).data;
-    expect(opened).toMatchObject({ projectId: mine.id, now: "2026-12-22T17:45:00+08:00", materials: [], isSample: false });
+    expect(opened).toMatchObject({ projectId: mine.id, nowIsSet: false, materials: [], isSample: false });
     expect((await browser()(getState, { query: `?project=${mine.id}` })).data.projectId).toBe("bridge"); // 别人打不开
+  });
+
+  test("自己建的项目有自己的时间：没拨过是真实时间，拨了示例不变，拨示例它也不变；别人的也不变", async () => {
+    const [lin, other] = [browser(), browser()];
+    const mine = (await lin(addProject, post({ name: "码头", code: null }))).data;
+    const time = async (who: ReturnType<typeof browser>, project: string) => {
+      const { now, nowIsSet } = (await who(getState, { query: `?project=${project}` })).data;
+      return nowIsSet ? now : "真实时间";
+    };
+    const sample = await time(lin, "bridge");
+    expect(await time(lin, mine.id)).toBe("真实时间");
+    expect(Math.abs(Date.parse((await lin(getState, { query: `?project=${mine.id}` })).data.now) - Date.now())).toBeLessThan(5_000);
+
+    const [mineAt, sampleAt] = ["2027-01-05T09:00:00+08:00", "2026-12-21T16:00:00+08:00"];
+    const saved = await lin(editSettings, { ...patch("", { now: mineAt, pretendPrimaryDown: true }), headers: { [PROJECT_HEADER]: mine.id } });
+    expect(saved.data).toEqual({ now: mineAt, nowIsSet: true, pretendPrimaryDown: true });
+    expect([await time(lin, mine.id), await time(lin, "bridge"), await time(other, "bridge")]).toEqual([mineAt, sample, sample]);
+    expect((await lin(getState)).data.pretendPrimaryDown).toBe(true); // 这个开关还是一份
+    await lin(editSettings, patch("", { now: sampleAt }));
+    expect([await time(lin, mine.id), await time(lin, "bridge")]).toEqual([mineAt, sampleAt]);
+    await lin(reset, { method: "POST" });
+    expect([await time(lin, mine.id), await time(lin, "bridge")]).toEqual(["真实时间", sample]);
+  });
+
+  test("重名的项目：打开已经有的那个，不再建一个", async () => {
+    const lin = browser();
+    const { projects } = (await lin(getState)).data;
+    const mine = (await lin(addProject, post({ name: "码头", code: null }))).data;
+    expect((await lin(addProject, post({ name: " 码头 ", code: null }, { headers: { [PROJECT_HEADER]: "reservoir" } }))).data).toEqual(mine);
+    expect((await lin(addProject, post({ name: projects[2].name, code: null }))).data).toEqual(projects[2]);
+    expect((await lin(getState)).data.projects).toHaveLength(4);
+    expect((await browser()(addProject, post({ name: "码头", code: null }))).data.id).not.toBe(mine.id); // 别人也有个码头
+  });
+
+  test("删掉自己建的项目：开着别的项目也能删，返回它旁边的示例；示例不动、不能删，别人的删不了", async () => {
+    const lin = browser();
+    const inside = (project: string, options: Options): Options => ({ ...options, headers: { [PROJECT_HEADER]: project } });
+    const sample = (await lin(getState, { query: "?project=reservoir" })).data;
+    const { id } = (await lin(addProject, inside("reservoir", post({ name: "码头", code: null })))).data;
+    await lin(addMaterial, inside(id, post({ ...note, projectId: id })));
+
+    expect((await browser()(removeProject, patch(id, { removed: true }))).status).toBe(404);
+    expect((await lin(removeProject, patch(id, { removed: false }))).status).toBe(400);
+    expect(await lin(removeProject, patch("reservoir", { removed: true }))).toMatchObject({ status: 400, data: { message: "示例项目不能删。" } });
+    expect((await lin(removeProject, inside("bridge", patch(id, { removed: true })))).data.id).toBe("reservoir");
+    expect((await lin(getState, { query: "?project=reservoir" })).data).toEqual(sample);
+    expect((await lin(removeProject, patch(id, { removed: true }))).status).toBe(404);
+  });
+
+  test("恢复示例：自己建的项目和里面的材料都在", async () => {
+    const lin = browser();
+    const { id } = (await lin(addProject, post({ name: "码头", code: null }))).data;
+    await lin(addMaterial, post({ ...note, projectId: id }));
+    await lin(reset, { method: "POST" });
+    expect((await lin(getState, { query: `?project=${id}` })).data).toMatchObject({ projectId: id, materials: [{ text: note.text }] });
   });
 
   test("拨时间、清空，都马上生效", async () => {
@@ -173,7 +229,8 @@ describe("改材料", () => {
 
   test.each([
     ["空的", { ...note, text: "   " }, /没填或者填得不对/],
-    ["太长", { ...note, text: "字".repeat(60_001) }, /太长/],
+    ["材料太长", { ...note, text: "字".repeat(60_001) }, /最多 6 万字，分成几份/],
+    ["名字太长", { ...note, title: "字".repeat(101) }, /最多 100 个字/],
     ["别的项目编号", { ...note, projectId: "没有这个" }, /找不到这个项目/],
     ["不是 JSON", "{坏的", /没传完整/],
   ])("%s：不收，说清楚原因，不露技术细节", async (_, body, why) => {
@@ -283,6 +340,26 @@ describe("待办接不接得上", () => {
   test("前一条已经做完再去掉，或者她自己补上改成要做，都不提示", () => {
     expect(connect([{ ...ask, removed: true, state: "已解决" }, quote])[1]!.missing).toBeNull();
     expect(connect([{ ...ask, removed: true }, { ...quote, state: "要做" }])[1]!.missing).toBeNull();
+  });
+
+  const reply = todo("t3", "等丁工回几顶", { key: "帐篷|等回复|丁工", state: "在等", waitingFor: "丁工" });
+  const price = todo("t4", "发租价给丁工", { key: "帐篷|发送|丁工", state: "在等", waitingFor: "丁工", after: ["帐篷|等回复|丁工"], dueText: "丁工回复后" });
+
+  test("等的回话到了、勾掉了，就轮到后一条；取消勾选，又变回在等", () => {
+    expect(connect([{ ...reply, state: "已解决" }, price])[1]).toEqual({ ...price, state: "要做", dueText: null });
+    expect(connect([reply, price])[1]).toEqual(price);
+    expect(connect([{ ...reply, state: "已解决" }, { ...price, dueText: "周五之前" }])[1]).toMatchObject({ state: "要做", dueText: "周五之前" });
+    expect(connect([{ ...reply, state: "已解决" }, { ...price, state: "已解决" }])[1]).toEqual({ ...price, state: "已解决" });
+  });
+
+  test("要等好几条的，都到了才轮到；问出去、还没回话的，不算到了", () => {
+    const both = { ...price, after: [...price.after!, ask.key] };
+    expect(connect([{ ...reply, state: "已解决" }, ask, both])[2]!.state).toBe("在等");
+    expect(connect([{ ...ask, state: "已解决" }, quote])[1]!.state).toBe("在等"); // 消息发给闫姐了，她还没报
+  });
+
+  test("她自己补上、改成要做的，不再写在等谁回复以后", () => {
+    expect(connect([{ ...reply, removed: true }, { ...price, state: "要做" }])[1]).toMatchObject({ state: "要做", dueText: null, missing: null });
   });
 
   test("从接口去掉，页面马上看得到", async () => {

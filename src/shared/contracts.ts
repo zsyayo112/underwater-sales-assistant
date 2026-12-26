@@ -164,7 +164,7 @@ export interface Knowledge {
   /** 现在显示的是预先跑好的示例结果 */
   isSample: boolean;
   /**
-   * 结果是不是旧了：上次整理开始以后，材料加过、改过、去掉过、恢复过，或者林可改过结论。
+   * 结果是不是旧了：上次整理开始以后，材料加过、改过、去掉过、恢复过，习惯记过、去掉过，或者林可改过结论。
    * 勾掉待办、改消息、拨时间都不算。从没整理过的，有材料就是 true。
    */
   isStale: boolean;
@@ -184,12 +184,13 @@ export class ConflictError extends Error {
 export interface Store {
   /** 第一次来的访客，放进示例材料和预先跑好的结果 */
   openVisitor(visitorId: string): { isNew: boolean };
-  /** 清空自己的数据，回到示例 */
+  /** 示例回到刚打开时的样子：加的、改的、聊的、记的习惯都不留。他自己建的项目是另一件事，留着，只是"现在"回到真实时间 */
   resetVisitor(visitorId: string): void;
   /** 删掉多少天没来的访客，返回删了几个 */
   dropOldVisitors(days: number): number;
-  settings(visitorId: string): VisitorSettings;
-  saveSettings(visitorId: string, patch: Partial<VisitorSettings>): VisitorSettings;
+  /** 写了 projectId，而且是他自己建的项目，"现在"就是那个项目自己的，没拨过是 null；别的设置都是一份 */
+  settings(visitorId: string, projectId?: string): VisitorSettings;
+  saveSettings(visitorId: string, patch: Partial<VisitorSettings>, projectId?: string): VisitorSettings;
 
   projects(visitorId: string): Project[];
   /**
@@ -198,6 +199,8 @@ export interface Store {
    */
   everyProject(visitorId: string): { room: string; project: Project }[];
   addProject(visitorId: string, project: Project): void;
+  /** 删掉他自己建的一个项目，和里面的一切，不能恢复。示例项目不能删，返回 false */
+  removeProject(visitorId: string, projectId: string): boolean;
 
   materials(visitorId: string, opts?: { projectId?: string; includeRemoved?: boolean }): Material[];
   addMaterial(visitorId: string, material: NewMaterial): Material;

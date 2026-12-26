@@ -65,6 +65,7 @@ export function fill({ store }: Pick<Room, "store">, each = 100): { projects: st
   const { projects, materials } = makeBulk();
   for (const project of projects) store.addProject(VISITOR, project);
   store.saveSettings(VISITOR, { now: NOW });
+  for (const { id } of projects) store.saveSettings(VISITOR, { now: NOW }, id);
   const mine = projects.flatMap(p => materials.filter(m => m.projectId === p.id).slice(0, each));
   const ids = Object.fromEntries(mine.map(m => [m.id, store.addMaterial(VISITOR, m).id]));
   return { projects: projects.map(p => p.id), ids };

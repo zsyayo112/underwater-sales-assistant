@@ -586,6 +586,32 @@ describe("给页面看的", () => {
     expect(t.store.knowledge("甲", "bridge")).toMatchObject({ headline: "读完 2 块", isStale: false });
   });
 
+  test("整理到一半删掉自己建的项目：那次不算数，示例的照常做完；整理到一半恢复示例，自己建的照常做完", async () => {
+    const t = setup();
+    t.store.openVisitor("甲");
+    t.slow(40);
+    const build = (id: string) => {
+      t.store.addProject("甲", { id, name: id, code: null });
+      t.addBlocks("甲", 30, id, `${id}的块`);
+      return t.add("甲", id).run.id;
+    };
+    t.start();
+    const [sample, wharf] = [t.add("甲").run.id, build("wharf")];
+    await t.reach("甲", wharf, "在跑");
+    expect(t.store.removeProject("甲", "wharf")).toBe(true);
+    expect([t.queue.get("甲", wharf), t.queue.latest("甲", "wharf")]).toEqual([null, null]);
+    await t.reach("甲", sample, "完成");
+    await sleep(60);
+    expect(t.store.knowledge("甲", "wharf").lastRunAt).toBeNull();
+
+    const tower = build("tower");
+    await t.reach("甲", tower, "在跑");
+    t.store.resetVisitor("甲");
+    expect(t.queue.get("甲", sample)).toBeNull();
+    await t.reach("甲", tower, "完成");
+    expect(t.store.knowledge("甲", "tower").headline).toBe("读完 30 块");
+  });
+
   test("整理到一半清空数据：那次不算数，结果不会存进来", async () => {
     const t = setup();
     t.store.openVisitor("甲");

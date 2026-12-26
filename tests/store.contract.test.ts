@@ -72,7 +72,7 @@ describe("新访客", () => {
     else expect([k.isSample, k.facts, k.todos, k.drafts, k.lastRunAt]).toEqual([false, [], [], [], null]);
   });
 
-  test("清空以后回到示例，自己加的、改的都不留", () => {
+  test("清空以后回到示例，自己加的、改的都不留；自己建的项目是另一件事，留着", () => {
     const s = store();
     const v = visitor(s);
     s.addMaterial(v, chat("新消息"));
@@ -87,7 +87,7 @@ describe("新访客", () => {
     visitor(fresh);
     expect(byId(s.materials(v)).map(m => [m.id, m.text])).toEqual(byId(fresh.materials("甲")).map(m => [m.id, m.text]));
     expect([s.habits(v), s.chat(v, BRIDGE).turns, s.settings(v)]).toEqual([[], [], fresh.settings("甲")]);
-    expect(s.projects(v)).toEqual(fresh.projects("甲"));
+    expect(s.projects(v)).toEqual([...fresh.projects("甲"), { id: "p2", name: "另一个项目", code: null }]);
     expect(s.knowledge(v, BRIDGE).facts).toEqual(fresh.knowledge("甲", BRIDGE).facts);
   });
 

@@ -5,7 +5,7 @@ import { useApp } from "./app-context";
 import { Button } from "./ui";
 
 export function Footer() {
-  const { act, close, pickDraft, setToast } = useApp();
+  const { state, act, close, pickDraft, setToast } = useApp();
   const [asking, setAsking] = useState(false);
   async function reset() {
     if ((await act(async backend => { await backend.reset(); return true; })) === null) return;
@@ -15,6 +15,8 @@ export function Footer() {
     setToast({ text: "恢复好了" });
     window.scrollTo({ top: 0 });
   }
+  // 他自己建的项目里没有示例可恢复。示例项目都带着题目给的材料，去掉了也还查得到
+  if (!state.materials.some(material => material.projectId === state.projectId && material.origin === "given")) return null;
   return (
     <footer className="mt-16 border-t border-line pt-2">
       {asking ? (

@@ -18,6 +18,8 @@ export interface Kinds {
   chat: ChatTurn;
   /** 每个访客一条 */
   settings: VisitorSettings & { id: string };
+  /** 他自己建的项目把"现在"拨到了几点，id 就是项目编号。没拨过、用真实时间的，没有这一条 */
+  clock: { id: string; projectId: string; now: string };
   /** 下面两类每个项目一条，id 就是项目编号 */
   overview: { id: string; projectId: string; headline: string | null; lastRunAt: string | null; isSample: boolean; basis: Basis };
   summary: { id: string; projectId: string; text: string; upTo: string };
@@ -25,7 +27,7 @@ export interface Kinds {
 
 /** 一次整理是照着什么做的。拿它和现在比，就知道结果旧没旧 */
 export interface Basis {
-  /** 有哪些材料、各是第几版，算成一个指纹 */
+  /** 有哪些材料、各是第几版，记了哪些习惯，算成一个指纹 */
   materials: string;
   /** 林可改到第几次了 */
   edits: number;
@@ -46,11 +48,11 @@ export class NotFoundError extends Error {
   }
 }
 
-/** 变了就要重新整理的那部分：材料看版本；习惯、项目、设置看内容；别的只看她改成了什么。去掉的材料和习惯不算 */
+/** 变了就要重新整理的那部分：材料看版本；习惯、项目、设置、时间看内容；别的只看她改成了什么。去掉的材料和习惯不算 */
 function stampOf<K extends keyof Kinds>(kind: K, item: Kinds[K], patch: Partial<Kinds[K]> | null): string | null {
   if ((kind === "material" || kind === "habit") && (item as Material | Habit).removed) return null;
   if (kind === "material") return String((item as Material).version);
-  if (kind === "habit" || kind === "project" || kind === "settings") return JSON.stringify(item);
+  if (kind === "habit" || kind === "project" || kind === "settings" || kind === "clock") return JSON.stringify(item);
   return patch && JSON.stringify(patch);
 }
 
@@ -70,7 +72,8 @@ export function openItems(db: DatabaseSync, many = 5_000) {
     on conflict(visitor, kind, id) do update set project = excluded.project, readers = excluded.readers, stamp = excluded.stamp,
       edited = excluded.edited, patch = excluded.patch, body = excluded.body, words = excluded.words`);
   const lastEdit = db.prepare("select coalesce(max(edited), 0) as edits from item where visitor = ? and edited is not null");
-  const materialsNow = db.prepare("select id, stamp from item where visitor = ? and kind = 'material' and stamp is not null order by id");
+  // 材料排在前面：一条习惯也没记过的，指纹和以前只算材料时一样，老访客的结果不会一下子全变旧
+  const materialsNow = db.prepare("select id, stamp from item where visitor = ? and kind in ('material', 'habit') and stamp is not null order by kind desc, id");
   const inputsNow = db.prepare("select kind, id, stamp from item where visitor = ? and stamp is not null order by kind, id");
   const removeOne = db.prepare("delete from item where visitor = ? and kind = ? and id = ?");
   const removeProject = db.prepare("delete from item where visitor = ? and kind = ? and project = ?");

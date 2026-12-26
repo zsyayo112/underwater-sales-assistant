@@ -24,7 +24,8 @@ function Strip({ look, text, bar, buttons, long = false }: StripProps) {
   const wide = useWide();
   return (
     <div role="status" className={`left-x flex flex-wrap items-center gap-x-5 lg:min-h-14 lg:gap-x-6 ${LOOK[look]}`}>
-      <p className={`min-w-0 font-semibold ${bar ? "max-lg:flex-1 lg:min-w-40" : "flex-1"} ${long ? "pt-2 max-lg:basis-full lg:pb-2" : "py-2"}`}>{text}</p>
+      {/* 至少留四个字宽：字放大以后放不下，就让按钮换行，不把话挤成一个字一行 */}
+      <p className={`min-w-[4em] font-semibold ${bar ? "max-lg:flex-1 lg:min-w-40" : "flex-1"} ${long ? "pt-2 max-lg:basis-full lg:pb-2" : "py-2"}`}>{text}</p>
       {bar}
       {buttons}
       {/* 手机上最下面也有这个按钮，但可能被浏览器的工具栏盖住，所以这里也放一个不抢眼的 */}

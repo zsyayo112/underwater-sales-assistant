@@ -9,6 +9,7 @@ import { assistant } from "./assistant";
 import { Refusal } from "./errors";
 import { notPressed, press } from "./press";
 import { mustHaveProject } from "./projects";
+import { connect } from "./state";
 
 /** 摘要一直没压成时，也不能越带越多 */
 const MOST = 40;
@@ -55,14 +56,15 @@ async function answerIt(asking: Asking): Promise<void> {
   const { store, gate, copies } = assistant();
   const timer = setTimeout(() => end(asking, { state: "没答成", error: "太久了，没答成。", canRetry: true }), LONGEST_MS);
   try {
-    const settings = store.settings(room);
+    const settings = store.settings(room, projectId);
     const now = settings.now ?? beijing();
     const { turns, summary, summarizedUpTo } = store.chat(room, projectId);
     const { text, quotes, suggestMaterial } = await answer({
       question, now, summary,
       recent: notPressed(turns, summarizedUpTo).slice(-MOST),
       lookup: store.lookup(room, { projectId, to: "林可" }),
-      todos: store.knowledge(room, projectId).todos.filter(todo => !todo.removed),
+      // 和页面上看到的一样：等的回话到了，就说轮到它了，不再说在等
+      todos: connect(store.knowledge(room, projectId).todos).filter(todo => !todo.removed),
       tell(progress) {
         if ("looked" in progress) view.looked.push(progress.looked);
         else view.fixing = true;

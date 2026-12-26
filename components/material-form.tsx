@@ -10,9 +10,12 @@ import { fromInput, toInput } from "./time";
 import { Button, FIELD, useWide } from "./ui";
 import { KIND_NAMES } from "./words";
 
-/** kind 是 null，表示存的时候再猜。加材料时，title 是选的那个文件的名字，没选文件就空着 */
-type Input = Omit<AddMaterial, "projectId" | "kind"> & { kind: MaterialKind | null };
+/** kind 是 null，表示存的时候再猜。加材料时，title 是选的那个文件的名字，没选文件就空着；fileText 是从文件里读出来的字 */
+type Input = Omit<AddMaterial, "projectId" | "kind"> & { kind: MaterialKind | null; fileText?: string };
 const KINDS: MaterialKind[] = ["chat", "note", "recording", "sheet", "document", "other"];
+
+/** 后端一次最多收 10 MB，超了会直接断开，看着像断网，所以先在这里说清楚。文件外面还要包一层，留一点余地 */
+const MOST_BYTES = 10 * 1024 * 1024 - 2_000;
 
 /** 没存就关掉的内容先留着，再打开时还在。每个项目各留各的，免得放错项目 */
 const unsaved = new Map<string, Input>();
@@ -22,13 +25,15 @@ export function MaterialForm({ material }: { material: Material | null }) {
   const [input, setInput] = useState<Input>(material ?? unsaved.get(state.projectId) ?? { kind: null, title: "", time: state.now, by: null, text: "" });
   const [anyProject, setAnyProject] = useState(false);
   const [conflict, setConflict] = useState<Material | null>(null);
+  // 打开时是第几版。改到一半页面会重新取数据，那时的版本可能已经是别处改过的，照着它存就悄悄盖掉了
+  const [opened] = useState(material?.version);
   const update = (patch: Partial<Input>) => {
     const next = { ...input, ...patch };
     setInput(next);
     if (!material) unsaved.set(state.projectId, next);
   };
 
-  async function save(version = material?.version) {
+  async function save(version = opened) {
     const { time, text } = input;
     const by = input.by?.trim() || null;
     const kind = input.kind ?? guessKind(text, { fileName: input.title, by });
@@ -58,7 +63,7 @@ export function MaterialForm({ material }: { material: Material | null }) {
     <form action={() => save()} className="space-y-5">
       {material
         ? <textarea required aria-label="原文" value={input.text} onChange={event => update({ text: event.target.value })} rows={14} className={`${FIELD} py-2`} />
-        : <PasteOrPick text={input.text} fileName={input.title} onChange={update} />}
+        : <PasteOrPick text={input.text} fileName={input.title} fileText={input.fileText} onChange={update} />}
       {material && <Field label="名字"><input value={input.title} maxLength={100} onChange={event => update({ title: event.target.value })} className={FIELD} /></Field>}
       {material && <PickKind kind={input.kind} onPick={kind => update({ kind })} />}
       <div className="grid grid-cols-[minmax(0,1fr)_12.5rem] gap-3">
@@ -92,16 +97,17 @@ function PickKind({ kind, onPick }: { kind: MaterialKind | null; onPick(kind: Ma
   );
 }
 
-/** 一个大框：粘贴，或者选文件，读出来的字也放在框里。框里有字以后就不能再选文件，免得盖掉她写的 */
-function PasteOrPick({ text, fileName, onChange }: { text: string; fileName: string; onChange(patch: Partial<Input>): void }) {
-  const { act } = useApp();
+/** 一个大框：粘贴，或者选文件，读出来的字也放在框里。选错了能换一个；框里有她写的字，就不能再选，免得盖掉 */
+function PasteOrPick({ text, fileName, fileText, onChange }: { text: string; fileName: string; fileText?: string; onChange(patch: Partial<Input>): void }) {
+  const { act, setToast } = useApp();
   const [reading, setReading] = useState<string | null>(null);
   const wide = useWide();
   async function read(file: File | undefined) {
     if (!file) return;
+    if (file.size > MOST_BYTES) return setToast({ text: "太大了，一次最多 10 MB。" });
     setReading(file.name);
     const result = await act(backend => backend.upload(file));
-    if (result) onChange({ title: result.title, text: result.text });
+    if (result) onChange({ title: result.title, text: result.text, fileText: result.text });
     setReading(null);
   }
   return (
@@ -112,10 +118,17 @@ function PasteOrPick({ text, fileName, onChange }: { text: string; fileName: str
         onChange={event => onChange({ text: event.target.value, ...(!event.target.value && { title: "" }) })}
         className="block w-full resize-none bg-transparent px-3 pt-2 outline-none"
       />
-      <div role="status" className="flex min-h-11 items-center px-3 pb-1 text-soft">
-        {reading ? `正在读“${reading}”…` : text ? fileName : (
-          <label className="flex min-h-11 cursor-pointer items-center text-main underline-offset-4 hover:underline has-focus-visible:outline-2 has-focus-visible:outline-main">
-            <input type="file" className="sr-only" accept=".docx,.xlsx,.csv,.txt,.png,.jpg,.jpeg" onChange={event => read(event.target.files?.[0])} />选文件
+      <div role="status" className="flex min-h-11 items-center gap-x-4 px-3 pb-1 text-soft">
+        {reading ? `正在读“${reading}”…` : text && <span className="min-w-0 truncate">{fileName}</span>}
+        {!reading && (!text || text === fileText) && (
+          <label className="flex min-h-11 shrink-0 cursor-pointer items-center text-main underline-offset-4 hover:underline has-focus-visible:outline-2 has-focus-visible:outline-main">
+            <input
+              type="file" className="sr-only" accept=".docx,.xlsx,.csv,.txt,.png,.jpg,.jpeg"
+              onChange={event => {
+                void read(event.target.files?.[0]);
+                event.target.value = ""; // 再选同一个文件也要有反应
+              }}
+            />{text ? "换一个" : "选文件"}
           </label>
         )}
       </div>

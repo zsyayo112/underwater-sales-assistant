@@ -12,8 +12,10 @@ export function FactEvidence({ id, edit }: { id: string; edit: boolean }) {
   const [editing, setEditing] = useState(edit);
   const fact = state.facts.find(one => one.id === id);
   if (!fact) return <Gone />;
-  const before = state.facts.filter(old => old.replacedBy === fact.id);
+  const before = state.facts.filter(old => old.replacedBy === fact.id && old.status === "已过时");
   const after = state.facts.find(one => one.id === fact.replacedBy);
+  // 同一件事还有别的说法没定下来，要能点过去看，不然不知道该按哪个
+  const others = state.facts.filter(one => one.subject === fact.subject && one.status !== "已过时" && one.id !== fact.id && one.id !== after?.id);
   return (
     <Evidence quotes={fact.quotes}>
       {editing ? <FactEditor fact={fact} onDone={() => setEditing(false)} /> : (
@@ -22,6 +24,7 @@ export function FactEvidence({ id, edit }: { id: string; edit: boolean }) {
           <Status fact={fact} replaced={after !== undefined} />
           <p className="text-sm text-soft"><Phrases text={aboutWho(fact)} /></p>
           {after && <OtherVersion name="现在" fact={after} onOpen={() => openNext({ kind: "fact", id: after.id })} />}
+          {others.map(one => <OtherVersion key={one.id} name={one.status === "有效" ? "现在" : "还没定"} fact={one} onOpen={() => openNext({ kind: "fact", id: one.id })} />)}
           {before.map(old => <OtherVersion key={old.id} name="原来" fact={old} onOpen={() => openNext({ kind: "fact", id: old.id })} />)}
           <Button onClick={() => setEditing(true)}>改</Button>
         </>
@@ -122,18 +125,21 @@ export function Evidence({ quotes, children }: { quotes: Quote[]; children?: Rea
   const inSame = quotes.filter(quote => quote.materialId === current?.materialId).map(quote => quote.text);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* 这两块不跟着滚，手机上右边让开那个网站的小标签 */}
-      {children && <div className="right-x space-y-2 pb-3 max-lg:framed:pr-20">{children}</div>}
-      <ul className="right-x max-h-[38%] max-lg:framed:pr-20 shrink-0 overflow-y-auto border-t border-line py-2">
-        {quotes.map((quote, index) => (
-          <li key={index}>
-            <button type="button" aria-pressed={index === at} onClick={() => setAt(index)} className={`-mx-2 min-h-11 w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left ${index === at ? "bg-main-soft" : "hover:bg-wash"}`}>
-              <span className="block font-semibold">「{quote.text}」</span>
-              <span className="block text-sm text-soft">{sourceTitle(state, quote.materialId)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/* 屏幕矮的时候，上面这块自己滚，至少留四成给原文，一打开就看得到标出来的那句。正在改的时候先让她看全要改的 */}
+      <div className={`shrink-0 overflow-y-auto ${children ? "max-h-3/5 has-[form]:max-h-full" : "max-h-[38%]"}`}>
+        {/* 手机上右边让开那个网站的小标签 */}
+        {children && <div className="right-x space-y-2 pb-3 max-lg:framed:pr-20">{children}</div>}
+        <ul className="right-x border-t border-line py-2 max-lg:framed:pr-20">
+          {quotes.map((quote, index) => (
+            <li key={index}>
+              <button type="button" aria-pressed={index === at} onClick={() => setAt(index)} className={`-mx-2 min-h-11 w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left ${index === at ? "bg-main-soft" : "hover:bg-wash"}`}>
+                <span className="block font-semibold">「{quote.text}」</span>
+                <span className="block text-sm text-soft">{sourceTitle(state, quote.materialId)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       {current && (source
         ? <SourceText key={current.materialId} text={source.text} quotes={inSame} active={current.text} />
         : <p className="right-x border-t border-line py-4 text-soft">这份材料已经去掉了</p>)}
@@ -153,7 +159,7 @@ function SourceText({ text, quotes, active }: { text: string; quotes: string[]; 
   }, [active]);
   const missing = active !== null && !text.includes(active);
   return (
-    <div ref={box} tabIndex={0} role="region" aria-label="原文" className="relative min-h-40 flex-1 overflow-y-auto right-x scroll-smooth border-t border-line bg-wash py-4">
+    <div ref={box} tabIndex={0} role="region" aria-label="原文" className="relative min-h-0 flex-1 overflow-y-auto right-x scroll-smooth border-t border-line bg-wash py-4">
       {missing && <p className="mb-3"><Tag tone="soon">原文改过，找不到这句了</Tag></p>}
       <p className="whitespace-pre-wrap">
         {split(text, quotes).map((part, index) => part.quote === null ? part.text : (

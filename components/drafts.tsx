@@ -43,7 +43,7 @@ export function DraftView({ draft }: { draft: Draft }) {
   const [justSaved, setJustSaved] = useState(false);
   return (
     <div className="mt-1">
-      {draft.status === "要林可看" && <Problems draft={draft} />}
+      {needsFix(draft) && <Problems draft={draft} />}
       {editing
         ? <Editor draft={draft} onDone={saved => { setEditing(false); setJustSaved(saved); }} />
         : <Reading draft={draft} onEdit={() => setEditing(true)} />}
@@ -142,6 +142,8 @@ function Editor({ draft, onDone }: { draft: Draft; onDone(saved: boolean): void 
   const { act } = useApp();
   const [body, setBody] = useState(draft.body);
   const [sheet, setSheet] = useState<Sheet | null>(draft.sheet);
+  // 清空了再存，助手写的就找不回来了
+  const isEmpty = !sheet && !body.trim();
   async function save() {
     const saved = await act(backend => backend.editDraft(draft.id, sheet ? { body, sheet } : { body }));
     if (saved) onDone(true);
@@ -152,7 +154,7 @@ function Editor({ draft, onDone }: { draft: Draft; onDone(saved: boolean): void 
         ? <SheetEditor sheet={sheet} title={draft.title} onChange={setSheet}><GrowingText maxLength={5000} value={body} onChange={setBody} /></SheetEditor>
         : <GrowingText autoFocus maxLength={5000} aria-label="消息" value={body} onChange={setBody} className="rounded-xl border-main px-5 py-4" />}
       <div className="mt-4 flex gap-3">
-        <Button look="main" onClick={save}>存好</Button>
+        <Button look="main" disabled={isEmpty} className="disabled:opacity-60" onClick={save}>存好</Button>
         <Button onClick={() => onDone(false)}>取消</Button>
       </div>
     </div>

@@ -1,15 +1,16 @@
 "use client";
 // 一打开先看到的：最急的是什么、哪个数不能再用。快到期、过期、该催的，写在最上面
 import { useApp } from "./app-context";
+import { headlineOf } from "./headline-words";
 import { sentences } from "./line-break";
 import { useNextButton } from "./run-strip";
 import { Button, Phrases } from "./ui";
-import { deadNumbers, isFromElsewhere, type Reminder, remindersOf, sortTodos } from "./words";
+import { deadNumbers, isFromElsewhere, type Reminder, remindersOf } from "./words";
 
 export function Headline() {
   const { state } = useApp();
   if (!state.lastRunAt) return <NotYet />;
-  const text = state.headline ?? sortTodos(state.todos)[0]?.title ?? "现在没有要做的事。";
+  const text = headlineOf(state);
   return (
     <div className="pt-5 lg:pt-10">
       <Reminders />

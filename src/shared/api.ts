@@ -54,7 +54,7 @@ export const PageState = z.object({
   run: RunView.nullable(),
   lastRunAt: z.string().nullable(),
   isSample: z.boolean(),
-  /** 材料改过、加过、去掉过，但还没重新整理 */
+  /** 材料改过、加过、去掉过，习惯记过、去掉过，或者结论改过，但还没重新整理 */
   isStale: z.boolean(),
 });
 export type PageState = z.infer<typeof PageState>;
@@ -71,6 +71,10 @@ export type ApiError = z.infer<typeof ApiError>;
 /** POST /api/projects → Project。评审可以新建一个空项目，放进自己的材料 */
 export const AddProject = z.object({ name: z.string().trim().min(1).max(50), code: z.string().trim().max(30).nullable() });
 export type AddProject = z.infer<typeof AddProject>;
+
+/** POST /api/projects/[id] → Project，删完该打开的那个：和它放在一起的那场示例。只能删自己建的，示例项目不能删 */
+export const RemoveProject = z.object({ removed: z.literal(true) });
+export type RemoveProject = z.infer<typeof RemoveProject>;
 
 /** POST /api/materials → Material */
 export const AddMaterial = z.object({

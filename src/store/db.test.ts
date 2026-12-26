@@ -5,6 +5,8 @@ import { openStore } from "./db";
 import { roomsOf } from "./seed";
 import { draft, fact, material, pair, person, result, tempFolder, todo } from "./testing";
 
+/** 他自己建的项目 */
+const wharf = { id: "wharf", name: "码头", code: null };
 const closers: (() => void)[] = [];
 afterEach(() => {
   vi.useRealTimers();
@@ -72,6 +74,29 @@ describe("访客", () => {
     expect([store.materials("乙").length, store.habits("乙").length, store.chat("乙", "bridge").turns.length]).toEqual([6, 1, 2]);
   });
 
+  test("清空示例时，自己建的项目和里面的东西一样不少；它的时间回到真实时间", () => {
+    const { store } = setup(result({ facts: [fact("f1", "示例的")], people: [person("p1", "丁工")] }));
+    store.openVisitor("甲");
+    store.addProject("甲", wharf);
+    const mine = store.addMaterial("甲", material("码头的", { projectId: "wharf" }));
+    store.addMaterial("甲", material("还没分的", { projectId: null }));
+    store.saveSettings("甲", { now: "2027-01-05T09:00:00+08:00" }, "wharf");
+    const people = [person("p1", "丁工", { projectIds: ["wharf"] }), person("p2", "老郝", { projectIds: ["wharf"] })];
+    store.saveResult("甲", "wharf", "r1", result({ headline: "码头的事", facts: [fact("w1", "三座桩", { projectId: "wharf" })], people }));
+    store.addChatPair("甲", ...pair("几座桩", "三座", { projectId: "wharf" }));
+    store.editFact("甲", "f1", { statement: "改过的" });
+
+    store.resetVisitor("甲");
+    expect(store.projects("甲").map(p => p.id)).toEqual(["bridge", "wharf"]); // 示例还排在前面
+    expect(store.materials("甲", { projectId: "wharf" })).toEqual([mine]);
+    expect(store.materials("甲")).toHaveLength(6);
+    expect(store.knowledge("甲", "wharf")).toMatchObject({ headline: "码头的事", facts: [{ id: "w1" }], isStale: true }); // 去掉了一份没分的材料
+    expect(store.chat("甲", "wharf").turns).toHaveLength(2);
+    expect(store.settings("甲", "wharf").now).toBeNull();
+    expect(store.knowledge("甲", "bridge")).toMatchObject({ isSample: true, isStale: false, facts: [{ statement: "示例的", confirmedByUser: false }] });
+    expect(store.people("甲").map(p => [p.name, p.projectIds])).toEqual([["丁工", ["wharf", "bridge"]], ["老郝", ["wharf"]]]);
+  });
+
   test("太久没来的删掉，最近来过的留着", () => {
     vi.useFakeTimers({ now: Date.parse("2026-12-18T00:00:00+08:00") });
     const { store } = setup();
@@ -115,6 +140,88 @@ describe("访客", () => {
     ]) expect(attempt).toThrow("找不到这条内容");
     expect(store.materials("甲").at(-1)).toEqual(mine);
     expect(store.knowledge("甲", "bridge")).toMatchObject({ facts: [{ statement: "甲的结论" }], todos: [{ removed: false }], drafts: [{ body: "甲的稿子" }] });
+  });
+});
+
+describe("自己建的项目", () => {
+  const setNow = "2027-01-05T09:00:00+08:00";
+
+  test("时间各是各的：没拨过是真实时间，拨了不影响示例，也不影响别的自建项目和别人", () => {
+    const { store } = setup();
+    for (const who of ["甲", "乙"]) {
+      store.openVisitor(who);
+      store.addProject(who, wharf);
+      store.addProject(who, { ...wharf, id: "tower", name: "水塔" });
+    }
+    const sample = store.settings("甲").now;
+    expect(sample).not.toBeNull();
+    expect([store.settings("甲", "wharf").now, store.settings("甲", "bridge").now]).toEqual([null, sample]);
+
+    expect(store.saveSettings("甲", { now: setNow }, "wharf")).toEqual({ now: setNow, pretendPrimaryDown: false });
+    expect([store.settings("甲", "wharf"), store.settings("甲", "tower"), store.settings("甲"), store.settings("甲", "bridge"), store.settings("乙", "wharf")].map(one => one.now))
+      .toEqual([setNow, null, sample, sample, null]);
+
+    store.saveSettings("甲", { now: "2026-12-21T16:00:00+08:00" }, "bridge"); // 示例写了编号，拨的还是这间屋子的
+    expect([store.settings("甲").now, store.settings("甲", "wharf").now]).toEqual(["2026-12-21T16:00:00+08:00", setNow]);
+    store.saveSettings("甲", { now: null }, "wharf");
+    expect([store.settings("甲").now, store.settings("甲", "wharf").now]).toEqual(["2026-12-21T16:00:00+08:00", null]);
+  });
+
+  test("三场示例写不写编号，时间都是那一场的", () => {
+    const { store } = setup();
+    for (const room of roomsOf("甲")) {
+      store.openVisitor(room);
+      const { now } = JSON.parse(readFileSync(`data/${room.split("/")[1] ?? "scene-b"}/scene.json`, "utf8"));
+      expect([store.settings(room).now, store.settings(room, store.projects(room)[0]!.id).now]).toEqual([now, now]);
+    }
+  });
+
+  test("别的设置还是一份：在哪个项目里开，都一样", () => {
+    const { store } = setup();
+    store.openVisitor("甲");
+    store.addProject("甲", wharf);
+    store.saveSettings("甲", { now: setNow }, "wharf");
+    const sample = store.settings("甲").now;
+    expect(store.saveSettings("甲", { pretendPrimaryDown: true }, "wharf")).toEqual({ now: setNow, pretendPrimaryDown: true });
+    expect([store.settings("甲"), store.settings("甲", "bridge")]).toEqual([{ now: sample, pretendPrimaryDown: true }, { now: sample, pretendPrimaryDown: true }]);
+  });
+
+  test("删掉只删它自己；示例不能删，别人的、没有的都找不到", () => {
+    const { store } = setup(result({ facts: [fact("f1", "示例的")], people: [person("p1", "丁工")] }));
+    for (const who of ["甲", "乙"]) {
+      store.openVisitor(who);
+      store.addHabit(who, { text: "写短一点", to: null });
+    }
+    const before = [store.materials("甲"), store.knowledge("甲", "bridge"), store.people("甲"), store.habits("甲"), store.settings("甲")];
+    store.addProject("甲", wharf);
+    store.addMaterial("甲", material("码头的", { projectId: "wharf" }));
+    store.saveSettings("甲", { now: setNow }, "wharf");
+    const people = [person("p1", "丁工", { projectIds: ["wharf"] }), person("p2", "老郝", { projectIds: ["wharf"] })];
+    store.saveResult("甲", "wharf", "r1", result({ facts: [fact("w1", "三座桩", { projectId: "wharf" })], people }));
+    store.addChatPair("甲", ...pair("几座桩", "三座", { projectId: "wharf" }));
+
+    expect(() => store.removeProject("乙", "wharf")).toThrow("找不到这条内容");
+    expect(store.removeProject("甲", "bridge")).toBe(false);
+    expect(store.removeProject("甲", "wharf")).toBe(true);
+    expect([store.materials("甲"), store.knowledge("甲", "bridge"), store.people("甲"), store.habits("甲"), store.settings("甲")]).toEqual(before);
+    expect([store.projects("甲").length, store.knowledge("甲", "wharf").facts, store.chat("甲", "wharf").turns]).toEqual([1, [], []]);
+    expect(() => store.removeProject("甲", "wharf")).toThrow("找不到这条内容");
+    store.addProject("甲", wharf); // 编号再用上，也不会冒出以前的
+    expect(store.settings("甲", "wharf").now).toBeNull();
+  });
+
+  test("删掉改过很多次的项目以后，再改示例的结论，照样看得出结果旧了", () => {
+    const { store } = setup(result({ facts: [fact("f1", "一座")] }));
+    store.openVisitor("甲");
+    store.addProject("甲", wharf);
+    store.saveResult("甲", "wharf", "r1", result({ facts: [fact("w1", "三座桩", { projectId: "wharf" })] }));
+    for (const statement of ["四座桩", "五座桩", "六座桩"]) store.editFact("甲", "w1", { statement });
+    store.saveResult("甲", "bridge", "r2", result({ facts: [fact("f1", "一座")] }));
+    store.removeProject("甲", "wharf");
+    store.saveSettings("甲", { now: setNow });
+    expect(store.knowledge("甲", "bridge").isStale).toBe(false);
+    store.editFact("甲", "f1", { statement: "两座" });
+    expect(store.knowledge("甲", "bridge").isStale).toBe(true);
   });
 });
 
@@ -230,14 +337,13 @@ describe("结果是不是旧了", () => {
     expect(stale(store)).toBe(true);
   });
 
-  test("改结论算旧，再整理一次就不旧了，以后也不会又变旧；勾待办、改消息、改人名、拨时间、记习惯都不算", () => {
+  test("改结论算旧，再整理一次就不旧了，以后也不会又变旧；勾待办、改消息、改人名、拨时间都不算", () => {
     const { store } = setup(result({ facts: [fact("f1", "一座")], todos: [todo("t1", "问价")], drafts: [draft("d1", "稿子")], people: [person("p1", "贺旭")] }));
     store.openVisitor("甲");
     store.editTodo("甲", "t1", { state: "已解决" });
     store.editDraft("甲", "d1", { body: "她改的" });
     store.editPerson("甲", "p1", { role: "工程部" });
     store.saveSettings("甲", { now: "2026-12-21T16:00:00+08:00", pretendPrimaryDown: true });
-    store.addHabit("甲", { text: "写短一点", to: null });
     expect(stale(store)).toBe(false);
 
     store.editFact("甲", "f1", { statement: "她改的" });
@@ -246,6 +352,22 @@ describe("结果是不是旧了", () => {
       store.saveResult("甲", "bridge", run, result({ facts: [fact("f1", "一座")] }));
       expect(stale(store)).toBe(false);
     }
+  });
+
+  test("记了新习惯算旧，要重新整理才用得上；去掉这条又不旧。同一句不会记两遍", () => {
+    const { store } = setup(result());
+    store.openVisitor("甲");
+    const habit = store.addHabit("甲", { text: "写短一点", to: null });
+    expect(stale(store)).toBe(true);
+    expect(store.addHabit("甲", { text: " 写短一点 ", to: null })).toEqual(habit);
+    store.setHabitRemoved("甲", habit.id, true);
+    expect(stale(store)).toBe(false);
+    expect(store.addHabit("甲", { text: "写短一点", to: null })).toEqual(habit); // 去掉过的，再记就是恢复它
+    expect(stale(store)).toBe(true);
+    store.addHabit("甲", { text: "写短一点", to: "丁工" }); // 对象不同，是另一条
+    expect(store.habits("甲").map(one => one.to)).toEqual([null, "丁工"]);
+    store.saveResult("甲", "bridge", "r1", result());
+    expect(stale(store)).toBe(false);
   });
 
   test("从没整理过的：有材料就是旧的，没有就不是", () => {
@@ -257,6 +379,38 @@ describe("结果是不是旧了", () => {
     expect(stale(store, "reservoir")).toBe(false);
     store.addMaterial("甲", material("还没分到项目的", { projectId: null }));
     expect(stale(store)).toBe(true);
+  });
+});
+
+describe("同一件事最多一条有效", () => {
+  const price = (id: string, statement: string, more = {}) => fact(id, statement, { subject: "租帐篷的价", ...more });
+  const open = (store: ReturnType<typeof openStore>) => store.knowledge("甲", "bridge").facts.filter(f => f.subject === "租帐篷的价").map(f => [f.id, f.status, f.replacedBy]);
+
+  test("旧的那条改成现在就按这个：原来有效的那条退下去，指向它；别的事不动", () => {
+    const { store } = setup();
+    store.saveResult("甲", "bridge", "r1", result({ facts: [price("new", "三百一顶"), price("old", "两百一顶", { status: "已过时", replacedBy: "new", reason: "涨价了" }), price("ask", "可能四百", { status: "待确认" }), fact("other", "租十顶")] }));
+    expect(store.editFact("甲", "old", { status: "有效" })).toMatchObject({ id: "old", status: "有效", replacedBy: null, reason: null });
+    expect(open(store)).toEqual([["new", "已过时", "old"], ["old", "有效", null], ["ask", "待确认", null]]);
+    expect(store.knowledge("甲", "bridge").facts.find(f => f.id === "other")!.status).toBe("有效");
+    // 再整理一次，助手还是按原来的说：以她定的为准
+    store.saveResult("甲", "bridge", "r2", result({ facts: [price("new", "三百一顶"), price("old", "两百一顶", { status: "已过时", replacedBy: "new" })] }));
+    expect(open(store)).toEqual([["new", "已过时", "old"], ["old", "有效", null]]);
+  });
+
+  test("只改字、只改能告诉谁，或者改成还没定，别的都不动", () => {
+    const { store } = setup();
+    store.saveResult("甲", "bridge", "r1", result({ facts: [price("new", "三百一顶"), price("old", "两百一顶", { status: "已过时", replacedBy: "new" })] }));
+    store.editFact("甲", "old", { statement: "两百二一顶" });
+    store.editFact("甲", "old", { status: "待确认" });
+    expect(open(store)).toEqual([["new", "有效", null], ["old", "待确认", null]]);
+  });
+
+  test("整理期间她改了一条，新结果里同一件事另有一条有效：听她的，新的先待确认", () => {
+    const { store } = setup();
+    store.saveResult("甲", "bridge", "r1", result({ facts: [price("a", "两百一顶")] }));
+    store.editFact("甲", "a", { statement: "两百五一顶", status: "有效" });
+    store.saveResult("甲", "bridge", "r2", result({ facts: [price("a", "两百一顶", { status: "已过时", replacedBy: "b" }), price("b", "三百一顶")] }));
+    expect(open(store)).toEqual([["a", "有效", null], ["b", "待确认", null]]);
   });
 });
 

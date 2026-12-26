@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import type { Material } from "@/src/shared/types";
 import { useApp } from "./app-context";
+import { hasWords } from "./find";
 import { useNextButton } from "./run-strip";
 import { PRODUCT_ID } from "./shared-names";
 import { formatTime, toMs } from "./time";
@@ -24,7 +25,7 @@ export function Materials() {
   const elsewhere = newestFirst.filter(material => isFromElsewhere(state, material) && !material.removed);
   const used = mine.filter(material => !material.removed);
   const removed = mine.filter(material => material.removed);
-  const found = used.filter(material => `${material.title}${material.by ?? ""}${material.text}`.includes(word.trim()));
+  const found = used.filter(material => hasWords(`${material.title}${material.by ?? ""}${material.text}`, word));
   return (
     <Section
       id="materials" title="材料"

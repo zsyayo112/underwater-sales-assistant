@@ -59,6 +59,7 @@ export async function runSecond(gate: ModelGate, fake: boolean, times: number, k
       store.addProject(visitor, file.project);
       const ids = Object.fromEntries(file.materials.map(m => [m.id, store.addMaterial(visitor, { ...m, projectId: file.project.id }).id]));
       store.saveSettings(visitor, { now: file.now });
+      store.saveSettings(visitor, { now: file.now }, file.project.id);
 
       const start = performance.now();
       const finished = await organize(room, visitor, [bridge, file.project.id]);

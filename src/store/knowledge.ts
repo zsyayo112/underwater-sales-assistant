@@ -60,8 +60,9 @@ function keepFacts(next: Fact[], old: Row<Fact>[], editsAtStart: number): Row<Fa
     const editedSince = (mine.edited ?? 0) > editsAtStart; // 整理期间她又改过，结果看到的是旧的
     return conflict && !editedSince ? { ...kept, status: found.status, reason: found.reason } : kept;
   });
-  // 补回去的那条和新结果说的是同一件事：一件事最多一条"有效"，所以新的先放"待确认"
-  for (const mine of hers.filter(row => row.item.status === "有效" && rows.includes(row)))
+  // 一件事最多一条"有效"：有她改过的，就听她的，别的先放"待确认"。她自己有两条的，听后改的那条
+  const herWord = rows.filter(({ item }) => item.confirmedByUser && item.status === "有效").sort((a, b) => (b.edited ?? 0) - (a.edited ?? 0));
+  for (const mine of herWord.filter((row, i) => herWord.findIndex(({ item }) => item.subject === row.item.subject) === i))
     for (const row of rows)
       if (row !== mine && row.item.subject === mine.item.subject && row.item.status === "有效")
         row.item = { ...row.item, status: "待确认", reason: "这件事手动改过，先以改过的为准" };

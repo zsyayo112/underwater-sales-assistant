@@ -12,7 +12,7 @@ const WAIT_BEFORE_EXIT = 8_000;
 
 async function work({ runId, visitorId, projectId, hooks }: Job): Promise<void> {
   const { store, gate, product, copies } = assistant();
-  const { now, pretendPrimaryDown } = store.settings(visitorId);
+  const { now, pretendPrimaryDown } = store.settings(visitorId, projectId);
   const { facts, todos, drafts } = store.knowledge(visitorId, projectId);
   try {
     const result = await runPipeline({
