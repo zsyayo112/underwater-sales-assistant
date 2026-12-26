@@ -74,7 +74,7 @@ describe("同时几个", () => {
 });
 
 describe("出错了怎么办", () => {
-  const faults: Fault[] = ["超时", "429", "500", "503", "断网", "空回答", "坏 JSON", "格式不对", "截断"];
+  const faults: Fault[] = ["超时", "429", "500", "503", "断网", "空回答", "坏 JSON", "格式不对"];
 
   test.each(faults)("%s：再试一次", async fault => {
     const gate = fakeGate({ replies, faults: [fault], timeoutMs: 60 });
@@ -83,6 +83,18 @@ describe("出错了怎么办", () => {
     expect(gate.requests.map(r => r.model)).toEqual([FLASH, FLASH]);
     expect(who.entries.map(e => [e.tries, e.usedFallback])).toEqual([[1, false], [2, false]]);
     expect(who.entries[0]!.text).toMatch(/没成/);
+  });
+
+  test("写得没完没了、写到头被截断：再问同一个模型还是那样，直接换备用的；每次最多写多长，跟着请求一起发出去", async () => {
+    const sent: { model: string; max_tokens: number }[] = [];
+    const endless = JSON.stringify({ choices: [{ finish_reason: "length", message: { role: "assistant", content: " ".repeat(500) } }] });
+    const gate = openGate({ ...quick, send: async (_u, init) => { sent.push(JSON.parse(String(init.body))); return sent.length % 2 ? new Response(endless) : ok('{"hello":"好"}'); } });
+    expect(await gate.json(ask({ longest: 900 }), caller())).toEqual({ hello: "好" });
+    expect(sent.map(b => [b.model, b.max_tokens])).toEqual([[FLASH, 900], [PRO, 900]]);
+    // 没说最多写多长的，也有个上限；一边查资料一边写的也一样
+    await gate.json(ask(), caller());
+    await gate.chat("起草", caller(), 700).primary.invoke([["user", "写"]]).catch(() => {});
+    expect(sent.slice(2).map(b => b.max_tokens)).toEqual([8000, 8000, 700]);
   });
 
   test("主模型两次不行，换备用模型", async () => {

@@ -336,7 +336,7 @@ async function askStill(run: Run, check: Check, roster: Roster): Promise<Answer>
   // "问到了""算好了"这样的话，转述时常常丢了，光看转述认不出是回话，所以后来这几条带上原话
   const later = clues.map((f, i) => `${i + 1}. ${describeFact(f)}\n   ${quotesOf(f)}`).join("\n");
   const list = `# 这一条\n${describeFact(fact)}\n\n# 可能有关系的几条\n${later}`;
-  const how: Ask<{ yes: boolean; because: number | null; reason: string }> = kind === "没问清" ? ANSWERED : STILL;
+  const how: Ask<{ yes: boolean; because: number | null; reason: string }> = kind === "没问清" || kind === "已经问了" ? ANSWERED : STILL;
   const { yes, because, reason } = await askJson(run, how, `${list}\n${roster.whoIsWho(list)}\n\n# 要回答的\n${STILL_ASKS[kind]}`);
   const basis = clues[(because ?? 0) - 1];
   return { check, basis, ...(yes && basis && { doubt: { fact, because: basis, as: "不能用", reason: withoutNumbers(reason, clues) } }) };
@@ -452,7 +452,18 @@ function explainOldPrices(facts: Fact[], requote: Record<string, string>): Fact[
   });
 }
 
-export async function crossCheck(run: Run, merged: Merged[], roster: Roster, replies: Replies = {}): Promise<Merged> {
+/** 便签上记着一个问题，后来像是真拿去问了人、正在等他回。是不是同一个问题，还要单独问 */
+function askedLater(alive: Fact[], follow: Merged["follow"]): Check[] {
+  const hers = alive.filter(f => f.who === OWNER);
+  return hers.filter(f => follow[f.id] === "没问清").flatMap(fact => {
+    const like = similarTo(fact.quotes[0]!.text);
+    const later = hers.find(f => follow[f.id] === "在等别人" && compareTime(f.time, fact.time) > 0 && like(f.quotes[0]!.text) >= LIKE_ENOUGH);
+    return later ? [{ fact, kind: "已经问了" as const, clues: [later] }] : [];
+  });
+}
+
+export async function crossCheck(run: Run, merged: Merged[], roster: Roster, answers: Replies = {}): Promise<Merged> {
+  const replies = { ...answers };
   const all = new Map(merged.flatMap(m => m.facts).map(f => [f.id, f]));
   const follow: Record<string, Follow> = Object.assign({}, ...merged.map(m => m.follow));
   await keepVerdicts(run, all, follow, roster);
@@ -463,7 +474,9 @@ export async function crossCheck(run: Run, merged: Merged[], roster: Roster, rep
   const [named, spotted] = await both(askEach(run, checks, roster), alive.length > 1 ? askAll(run, alive, roster) : Promise.resolve([]));
   // 没办完的事已经单独问过了，以那次为准
   const claims = spotted.filter(d => d.as === "重复" || !follow[d.fact.id] || !checks.some(c => c.fact === d.fact)).slice(0, MOST_CHECKS);
-  const doubts = [...named, ...(await allOf(claims, d => confirm(run, d, roster))).flat()];
+  const [confirmed, waiting] = await both(allOf(claims, d => confirm(run, d, roster)), allOf(askedLater(alive, follow), c => askStill(run, c, roster)));
+  const doubts = [...named, ...confirmed.flat()];
+  for (const { doubt } of waiting) if (doubt) replies[doubt.fact.id] ??= doubt.because.id;
 
   const absorbedBy = new Map<string, string>();
   /** 甲并进乙、乙又并进丙，要一直找到丙 */

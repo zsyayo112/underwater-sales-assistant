@@ -385,6 +385,21 @@ describe("来了新消息，该知道的人要能知道，别人还是看不到"
     expect(draftTo(r, "闫姐")).toMatchObject({ status: "可以用", body: expect.stringContaining("两座一起拍") });
   });
 
+  test("不知道该问哪位同事的，多半也不知道她在跟哪个项目：写给他要说清是哪个；写给闫姐的不用", async () => {
+    const listed = replies.列待办 as (q: FakeRequest) => { headline: string; matters: { what: string; todos: { to?: string }[] }[] };
+    const { gate, input, run } = bench({ replies: { 列待办: q => {
+      const { headline, matters } = listed(q);
+      return { headline, matters: matters.map(m => (m.what === "拍桥的价格" ? { ...m, todos: m.todos.map(t => ({ ...t, to: "管价的同事", title: "问管价的同事怎么报", write: [] })) } : m)) };
+    } } });
+    await run();
+    const project = input.projects.find(p => p.id === input.projectId)!.name;
+    const task = (requests: FakeRequest[], to: string) => /这次要办的事：.*/.exec(writing(requests, to)[0]!.user)![0];
+    expect(task(gate.requests, "管价的同事")).toContain(`要说清是哪个项目：${project}`);
+    const known = bench();
+    await known.run();
+    expect(task(known.gate.requests, "闫姐")).not.toContain("哪个项目");
+  });
+
   test("同事说“这个数可以报给贺工，袁工那边你别直接发”：价能写给贺旭，袁工还是看不到", async () => {
     const { first, gate, input, run } = await ready();
     const r = await run({ ...after(first), materials: [...input.materials, extra("u3")] });

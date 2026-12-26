@@ -9,7 +9,7 @@ import { type CheckList, checkPaper, describe, fitTable, openCheck, type Paper, 
 import { askWithTools, foundSoFar, latestTime, type Run } from "../run";
 import { similarTo, unique } from "../text";
 import { openToolbox, type Toolbox } from "../tools";
-import { COMPANY, isColleague, keptFrom, setsOurPrice, shortName } from "./audience";
+import { COMPANY, isColleague, keptFrom, PRICER, setsOurPrice, shortName } from "./audience";
 import { findAgain } from "./changes";
 import type { Merged } from "./merge";
 import { nameOf } from "./tables";
@@ -136,6 +136,12 @@ function howToCall(name: string, roster: Roster): string {
   return calls.length ? `，平时叫他：${calls.join("、")}` : "";
 }
 
+/** 不知道是哪位同事的，多半也不知道她在跟哪个项目 */
+function whichProject({ input }: Run, { to }: WriteJob): string {
+  const name = to === PRICER && input.projects.find(p => p.id === input.projectId)?.name;
+  return name ? `。要说清是哪个项目：${name}` : "";
+}
+
 export function openBrief(run: Run, job: WriteJob, known: Known): Brief {
   const readers = [job.to, ...(job.via ? [job.via] : [])];
   const visible = known.facts.filter(f => canSee(f, readers));
@@ -159,7 +165,7 @@ export function openBrief(run: Run, job: WriteJob, known: Known): Brief {
   return {
     job, readers, known, today, list, inside, setsPrice, name: what || job.kind, box: () => box,
     blind: job.kind === "消息" && !about && !visible.some(f => job.factIds.includes(f.id)),
-    task: `${job.action}“${what || "这件事"}”${about ? `：${about}` : ""}${job.due ? `。销售要在 ${showTime(job.due)} 前发出` : ""}${job.attached ? `。和这条消息一起发出去的是：${job.attached}` : ""}`,
+    task: `${job.action}“${what || "这件事"}”${about ? `：${about}` : ""}${whichProject(run, job)}${job.due ? `。销售要在 ${showTime(job.due)} 前发出` : ""}${job.attached ? `。和这条消息一起发出去的是：${job.attached}` : ""}`,
     facts, more: own.length - facts.length,
     rules: pickRules(known.facts, readers, known.roster, inside, setsPrice),
     // 转交的人是哪家公司的不用告诉它，免得写进去

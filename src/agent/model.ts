@@ -18,7 +18,7 @@ export const PRIMARY: Record<ModelUse, string> = { 看图: FLASH, 分项目: FLA
 const STEP: Record<ModelUse, RunStep | null> = { 看图: "转文字", 分项目: "分项目", 读: "读", 挑错: "检查", 摘要: null, 合并: "合并", 起草: "起草", 回答: null };
 
 const TRIES_EACH = 2;
-const LONGEST_REPLY = 16_000;
+const LONGEST_REPLY = 8_000;
 /** 要求只回 json。提示词里没有 json 这个词，DeepSeek 会报错 */
 const JSON_ONLY = { response_format: { type: "json_object" } };
 /** 带工具时也这样要求：不然它会先写一大段自言自语再写答案，慢好几倍，还常常写坏格式 */
@@ -65,7 +65,10 @@ interface Attempt {
   /** 第几次。主模型是 1、2，备用模型是 3、4 */
   tries: number;
   caller: Caller;
+  longest: number;
 }
+
+type Question = Pick<Attempt, "use" | "caller"> & { longest?: number };
 
 /** 一次请求花了多久、用了多少字、出了什么事。SDK 会把错误换成自己的样子，所以由我们自己记 */
 interface Trip {
@@ -153,7 +156,7 @@ export function openGate(options: GateOptions = {}): ModelGate {
     try {
       if (!key()) throw new Trouble("还没有填模型的 Key", ASK_ADMIN, "换模型");
       const client = new ChatDeepSeek({
-        model: a.model, apiKey: key(), temperature: 0, maxTokens: LONGEST_REPLY, maxRetries: 0, timeout: NEVER,
+        model: a.model, apiKey: key(), temperature: 0, maxTokens: a.longest, maxRetries: 0, timeout: NEVER,
         modelKwargs: { thinking: { type: "disabled" }, ...extra },
         configuration: { fetch: door(a, trip) },
       });
@@ -169,14 +172,14 @@ export function openGate(options: GateOptions = {}): ModelGate {
   }
 
   /** 按顺序试，越等越久。都不行才抛 ModelsDownError */
-  async function tryInTurn<T>(use: ModelUse, caller: Caller, steps: { model: string; tries: number }[], ask: (a: Attempt) => Promise<T>): Promise<T> {
+  async function tryInTurn<T>({ use, caller, longest = LONGEST_REPLY }: Question, steps: { model: string; tries: number }[], ask: (a: Attempt) => Promise<T>): Promise<T> {
     let tell = "";
     let useless = "";
     for (const [i, step] of steps.entries()) {
       if (step.model === useless) continue;
       stopIfAsked(caller.signal);
       try {
-        return await ask({ use, caller, ...step });
+        return await ask({ use, caller, longest, ...step });
       } catch (e) {
         if (!(e instanceof Trouble)) throw e;
         tell = e.tell;
@@ -191,7 +194,7 @@ export function openGate(options: GateOptions = {}): ModelGate {
     async json<T>(req: JsonRequest<T>, caller: Caller): Promise<T> {
       const question = [new SystemMessage(`${req.system}\n\n${formatNote(req.schema)}`), new HumanMessage({ content: withImages(req) })];
       let lastMistake: BaseMessage[] = [];
-      return tryInTurn(req.use, caller, plan(req.use), a =>
+      return tryInTurn({ use: req.use, caller, longest: req.longest }, plan(req.use), a =>
         once(a, JSON_ONLY, async client => {
           const reply = await client.invoke([...question, ...lastMistake]);
           const read = readJson(reply.text, req.schema);
@@ -202,10 +205,10 @@ export function openGate(options: GateOptions = {}): ModelGate {
         }));
     },
 
-    chat(use: ModelUse, caller: Caller) {
+    chat(use: ModelUse, caller: Caller, longest?: number) {
       const steps = plan(use);
       const through = (model: string) => new GateChat(model, (messages, opts, run) =>
-        tryInTurn(use, caller, steps.filter(s => s.model === model), a =>
+        tryInTurn({ use, caller, longest }, steps.filter(s => s.model === model), a =>
           once(a, wantsJson(messages) ? JSON_ONLY : {}, client => client._generate(messages, { ...opts, signal: undefined }, run))));
       return { primary: through(PRIMARY[use]), backup: through(steps.at(-1)!.model) };
     },
@@ -266,9 +269,9 @@ interface ReplyBody {
   usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_cache_hit_tokens?: number };
 }
 
-/** 这几种结尾说明回答不完整，不能当成答好了：原话，和给使用者看的 */
-const UNFINISHED: Record<string, [string, string]> = {
-  length: ["回答太长，被截断了", BAD_ANSWER], content_filter: ["回答被内容审查拦下了", BAD_ANSWER],
+/** 这几种结尾说明回答不完整，不能当成答好了：原话、给使用者看的、接下来怎么办。写到头的，多半是失控了，同一个模型再问还是那样，又要花一遍钱 */
+const UNFINISHED: Record<string, ConstructorParameters<typeof Trouble>> = {
+  length: ["回答太长，被截断了", BAD_ANSWER, "换模型"], content_filter: ["回答被内容审查拦下了", BAD_ANSWER],
   insufficient_system_resource: ["对方资源不够，中途停了", BUSY], aborted: ["对方中途停了", BUSY],
 };
 

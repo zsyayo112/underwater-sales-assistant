@@ -95,6 +95,20 @@ describe("还算不算", () => {
     expect(await talk({ ...ask, who: "孔工" }, reply)).toEqual([0, null, ["问"]]);
   });
 
+  test("便签上记着的问题，后来真拿去问了人、正在等他回：单独看一眼是不是同一个问题，是就记下在等哪条", async () => {
+    const note = fact("记", "要问清楚清单发到哪个群", { who: OWNER, time: day(3) });
+    const pending = async (statement: string, time: string, same = true) => {
+      const later = fact("等", statement, { who: OWNER, time });
+      const { asked, pending } = await check([note, later], { 记: "没问清", 等: "在等别人" }, { 还算不算: q => ({ yes: q.user.includes("拿去问了人") && same, because: 1, reason: "问的是一回事" }) });
+      return [asked.filter(q => q.user.includes("拿去问了人")).length, pending];
+    };
+    expect(await pending("问周工清单发到哪个群", day(5))).toEqual([1, { 记: "等" }]);
+    expect(await pending("问周工清单发到哪个群", day(5), false)).toEqual([1, {}]);
+    // 比便签还早的、说的是别的事的，用不着看
+    expect(await pending("问周工清单发到哪个群", day(2))).toEqual([0, {}]);
+    expect(await pending("午饭订几份", day(5))).toEqual([0, {}]);
+  });
+
   test("通看时提出来的，单独核对过才算；说是一个意思、其实还多说了内容的，不并掉", async () => {
     const other = fact("甲", "周工不打算买");
     const say = (as: string, verdict?: string) => ({ ...spot(1, 2, as), ...(verdict && { 再核对: { why: "", verdict } }) });

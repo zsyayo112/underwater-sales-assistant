@@ -108,7 +108,7 @@ function keyFor(desk: Desk, q: Ask<unknown>, content: unknown): string {
 /** 直接问，要它按格式回答 */
 export async function askJson<T>(desk: Desk, q: Ask<T>, user: string): Promise<T> {
   stopIfAsked(desk.caller.signal);
-  return desk.once(keyFor(desk, q, user), () => desk.gate.json({ use: q.use, system: q.system, user, schema: q.schema }, desk.caller));
+  return desk.once(keyFor(desk, q, user), () => desk.gate.json({ use: q.use, system: q.system, user, schema: q.schema, longest: q.longest }, desk.caller));
 }
 
 const MOST_TOOL_CALLS = 10;
@@ -122,7 +122,7 @@ type Talk = { fromOwner: boolean; text: string }[];
  */
 export async function askWithTools<T>(desk: Desk, q: Ask<T>, user: string, box: Toolbox, history: Talk = []): Promise<T | null> {
   if (!box.tools.length) return writeNow(desk, q, `${retell(history)}${user}`);
-  const { primary, backup } = desk.gate.chat(q.use, desk.caller);
+  const { primary, backup } = desk.gate.chat(q.use, desk.caller, q.longest);
   const agent = createAgent({
     model: primary,
     tools: box.tools,

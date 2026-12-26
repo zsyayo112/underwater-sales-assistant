@@ -251,6 +251,16 @@ describe("列得不对，说清哪里不对，请它重列", () => {
       expect(jobs.map(j => j.to)).toEqual(["孔工"]);
     });
 
+    test("是他在问我们，看的时候却说要等他先给答案：转圈了，不算；还要等别人的，照样算", async () => {
+      const reply = matters([{ ...tellUse, state: "要做", waitingFor: null, facts: ["R1", "R2"] }], []);
+      const waitFor = (...whom: string[]) => listed(facts, { 问: "要回答" }, [reply], [], {}, () => ({ because: ["R1"], reason: "孔工还在等答案", whom, yes: true }));
+      const circular = await waitFor("孔工");
+      expect([circular.asked.length, circular.todos[0]!.state]).toEqual([1, "要做"]);
+      const both = await waitFor("孔工", "柳姐");
+      expect(both.asked[1]).toMatch(/先去跟柳姐要、去问/);
+      expect(both.todos[0]).toMatchObject({ state: "在等", waitingFor: "柳姐" });
+    });
+
     test("答应了哪天给的，照样要做，只请它写清还在等什么；说不出凭哪条的，不算", async () => {
       const promised = await listed(facts, follow, [matters([], [sendPicture({ due: "2026-01-06" })])], [], {}, look);
       expect(promised.asked[1]).toMatch(/“发原图给周工”还发不出去[^\n]*还是“要做”，about 里写清有了什么、还在等什么/);
@@ -267,14 +277,21 @@ describe("列得不对，说清哪里不对，请它重列", () => {
     expect(todos[0]).toMatchObject({ to: null });
   });
 
-  test("价是他跟我们要的，却去问他多少钱：说清问错人了；问他要哪种、几样的，不算", async () => {
+  test("价是他跟我们要的，却去问他多少钱：不用请它重列，代码改成问管价的同事，后面报给他的也等这个人", async () => {
     const price = alone({ topic: "价格", subject: "设备的价", statement: "周工要设备的价，单独发给他" });
-    const ask = (to: string, title: string) => ({ action: "询问", to, title, state: "要做", why: "", facts: ["R1"] });
-    const matter = (...todos: object[]) => [{ what: "设备的价", from: ["R1"], todos }];
-    const { asked, todos } = await listed([price], { 事: "答应了要做" }, [matter(ask("周工", "问周工设备报价多少")), matter(ask("柳姐", "问柳姐设备怎么报"))]);
-    expect(asked[1]).toMatch(/“问周工设备报价多少”问错人了：这个价是周工跟我们要的/);
-    expect(todos.map(t => t.key)).toEqual(["设备的价|询问|柳姐"]);
-    expect((await listed([price], { 事: "答应了要做" }, [matter(ask("周工", "问周工要几套设备"))])).asked).toHaveLength(1);
+    const ask = (title: string) => ({ action: "询问", to: "周工", title, state: "要做", why: "", facts: ["R1"], write: [{ to: "周工", kind: "消息", about: "问他多少钱" }] });
+    const quote = { action: "报价", to: "周工", title: "报设备的价给周工", state: "在等", waitingFor: "周工", why: "", facts: ["R1"] };
+    const go = (fact: Fact, todo: object, follow: Merged["follow"] = { 事: "答应了要做" }) => listed([fact], follow, [[{ what: "设备的价", from: ["R1"], todos: [todo, quote] }]]);
+    const { asked, todos, jobs } = await go(price, ask("问周工设备报价多少"));
+    expect(asked).toHaveLength(1);
+    expect(todos.map(t => [t.key, t.title, t.state, t.waitingFor])).toEqual([["设备的价|询问|管价的同事", "问管价的同事：设备的价", "要做", null], ["设备的价|报价|周工", "报设备的价给周工", "在等", "管价的同事"]]);
+    expect(jobs.map(j => [j.to, j.about])).toEqual([["管价的同事", "问清楚了好报给周工：周工要设备的价，单独发给他"]]);
+    // 他要价的那句没标要跟进，也认得出
+    expect((await go(price, ask("问周工设备报价多少"), {})).todos[0]!.to).toBe("管价的同事");
+    // 问他要哪种、几样的，价是他说出来的，事情本来就没问清的，都是该问他
+    for (const [fact, title, follow] of [
+      [price, "问周工要几套设备", undefined], [{ ...price, statement: "周工说 2.1 万能接受" }, "问周工报价行不行", undefined], [price, "问周工报价单怎么写", { 事: "没问清" }],
+    ] as const) expect((await go(fact, ask(title), follow)).todos[0]!.to).toBe("周工");
   });
 
   test("说好要写一份清单，却只写了一句“清单发你了”：请它把清单也写出来", async () => {
@@ -289,11 +306,64 @@ describe("列得不对，说清哪里不对，请它重列", () => {
 
   test("要回他的话，依据里却只有他问的那一句：请它先把答案找出来", async () => {
     const facts = [alone({ id: "问", subject: "拿去做什么", statement: "孔工问客户拿去做什么，还没答他", who: "孔工" }), alone({ id: "答", subject: "用途", statement: "周工拿去跟水位对着看" })];
-    const reply = (...cited: string[]) => [{ what: "用途", from: ["R1"], todos: [{ action: "发送", to: "孔工", title: "回孔工拿去做什么", state: "要做", why: "", facts: cited }] }];
-    const { asked, todos } = await listed(facts, { 问: "要回答" }, [reply("R1"), reply("R1", "R2")]);
+    const reply = (...cited: string[]) => [{ what: "用途", from: ["R1"], todos: [{ action: "发送", to: "孔工", title: "回孔工拿去做什么", state: "要做", why: "", facts: cited, write: [{ to: "孔工", kind: "消息", about: "说他拿去钓鱼" }] }] }];
+    const { asked, todos, jobs } = await listed(facts, { 问: "要回答" }, [reply("R1"), reply("R1", "R2")]);
     expect(asked[1]).toMatch(/“回孔工拿去做什么”还没有答案：依据里只有孔工问的那一句/);
     expect(todos[0]!.factIds).toEqual(["问", "答"]);
+    // 列的时候顺手写的答案不带过去，写的时候照记录找
+    expect(jobs.map(j => j.about)).toEqual(["回答他问的：孔工问客户拿去做什么，还没答他"]);
+    // 说了还是没找：客户说过要什么的那几条，由代码都给他
+    const wants = { ...facts[1]!, topic: "客户要什么" as const };
+    const stubborn = await listed([facts[0]!, wants], { 问: "要回答" }, [reply("R1")]);
+    expect(stubborn.asked[1]).toContain("就是答案，先看 R2。");
+    expect(stubborn.todos[0]).toMatchObject({ state: "要做", factIds: ["问", "答"] });
+    // 问的就是客户自己，他说过的话不是答案
+    expect((await listed([{ ...facts[0]!, who: "周工" }, wants], { 问: "要回答" }, [reply("R1")])).todos[0]!.factIds).toEqual(["问"]);
     expect((await listed(facts, { 问: "要回答" }, [reply("R1", "R2")])).asked).toHaveLength(1);
+  });
+
+  test("他问的是钱上的事，记录里还没有答案，列的时候却顺手编了一个：代码先写一条去问管价的同事，回他的等着", async () => {
+    const facts = [alone({ id: "问", topic: "价格", subject: "怎么开票", statement: "周工问设备和检查能不能开在一张票上，还没答他" }), alone({ id: "要", subject: "设备", statement: "周工要一台设备" })];
+    const reply = { action: "发送", to: "周工", title: "回周工怎么开票", state: "要做", why: "", facts: ["R1", "R2"], write: [{ to: "周工", kind: "消息", about: "两样分开开" }] };
+    const matter = (...todos: object[]) => [[{ what: "开票", from: ["R1"], todos }]];
+    const { asked, todos, jobs } = await listed(facts, { 问: "要回答" }, matter(reply));
+    expect(asked[1]).toMatch(/“回周工怎么开票”还没有答案：依据里只有周工问的那一句/);
+    expect(todos.map(t => [t.key, t.state, t.waitingFor])).toEqual([["开票|询问|管价的同事", "要做", null], ["开票|发送|周工", "在等", "管价的同事"]]);
+    expect(jobs.map(j => [j.to, j.about])).toEqual([["管价的同事", "问清楚了好回他：周工问设备和检查能不能开在一张票上，还没答他"]]);
+    // 已经列了去问谁的，就等他，不另外再问一遍
+    const asking = await listed(facts, { 问: "要回答" }, matter({ action: "询问", to: "柳姐", title: "问柳姐怎么开票", state: "要做", why: "", facts: ["R1"] }, reply));
+    expect(asking.todos.map(t => [t.key, t.waitingFor])).toEqual([["开票|询问|柳姐", null], ["开票|发送|周工", "柳姐"]]);
+  });
+
+  test("答应了哪天给个信儿的，东西还没齐也得到点就回：照样要做，写清还在等什么；要给的是价、价还没有的除外", async () => {
+    const promise = alone({ id: "答应", subject: "原图和说明", statement: "周五中午前回周工，原图和说明能不能给", who: "林可" });
+    const wait = (more: object = {}) => [[{ what: "原图", from: ["R1"], todos: [{ action: "发送", to: "周工", title: "发原图和说明给周工", due: "2026-01-09T12:00:00+08:00", state: "在等", waitingFor: "柳姐", why: "", facts: ["R1"], ...more }] }]];
+    const { todos, jobs } = await listed([promise], { 答应: "答应了要做" }, wait());
+    expect(todos[0]).toMatchObject({ state: "要做", waitingFor: null });
+    expect(jobs[0]!.about).toMatch(/^先给他回个信：周五中午前回周工，原图和说明能不能给。.*还没有答案的照实说还在问谁/);
+    for (const more of [{ title: "把价报给周工" }, { due: null }]) expect((await listed([promise], { 答应: "答应了要做" }, wait(more))).todos[0]).toMatchObject({ state: "在等", waitingFor: "柳姐" });
+    // 是他自己说要的，她没答应过时间
+    expect((await listed([{ ...promise, who: "周工" }], { 答应: "答应了要做" }, wait())).todos[0]).toMatchObject({ state: "在等" });
+  });
+
+  test("她问还有没有，他只答了“有的”：东西还在他那儿。没人去要，请它加一条；还是没加，由代码补上", async () => {
+    const has = (answer: string, question = "上回那段原片还有吗") => alone({ id: "有", subject: "上回的原片", statement: "周工那边有上回的原片", who: "林可", quotes: [{ materialId: "m", text: question }, { materialId: "m", text: answer }] });
+    const other = alone({ id: "别的", subject: "清单", statement: "周工要一份清单" });
+    const list = [{ what: "清单", from: ["R1"], todos: [{ action: "发送", to: "周工", title: "发清单给周工", state: "要做", why: "", facts: ["R1"], write: [{ to: "周工", kind: "一页资料", about: "清单" }] }] }];
+    const get = { what: "原片", from: ["R2"], todos: [{ action: "询问", to: "周工", title: "跟周工要原片", state: "要做", why: "", facts: ["R2"], write: [] }] };
+    const go = (fact: Fact, ...rounds: object[][]) => listed([other, fact], { 别的: "答应了要做" }, rounds);
+
+    const fixed = await go(has("有的"), list, [...list, get]);
+    expect(fixed.asked[0]).toMatch(/^R2. .*【他只说了有，还没给过来，要用就得先跟他要】$/m);
+    expect(fixed.asked[1]).toMatch(/这样东西他只说了有，还没给过来/);
+    expect(fixed.todos.map(t => t.key)).toEqual(["清单|发送|周工", "原片|询问|周工"]);
+    // 去要一样东西，不是问一件事：不用再看一眼"是不是早有答案了"
+    expect(fixed.looked.filter(user => user.includes("跟周工要原片"))).toEqual([]);
+
+    const stubborn = await go(has("有的"), list);
+    expect(stubborn.todos.at(-1)).toMatchObject({ key: "上回的原片|询问|周工", title: "跟周工要：上回的原片", state: "要做" });
+    expect(stubborn.jobs.at(-1)).toMatchObject({ to: "周工", about: "请他发过来：周工那边有上回的原片" });
+    for (const fact of [has("没有了"), has("有的", "原片下午发我"), { ...has("有的"), who: "周工" }]) expect((await go(fact, list)).asked).toHaveLength(1);
   });
 
   test("问同一个部门的几个小问题合成一条，后面等它的照样等；问价的、问别人的、正在等的各是各的", async () => {

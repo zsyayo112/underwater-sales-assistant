@@ -186,6 +186,14 @@ describe("要去问人、回人，就得让他知道说的是什么；主要对�
     expect(knows("发送")).toEqual(["他问的用途"]);
   });
 
+  test("客户问我们、我们也不知道，要拿去问某个部门：问的是什么让它知道，分不清是哪边的部门也一样；别的不给", () => {
+    const theirs = [fact("他问的", "周明远问发票开设备还是检查", {}), fact("他要的", "周明远要两台设备")];
+    const also = [material("chat", "我们财务也想看看")]; // 客户那边也有个财务
+    const knows = (action: string, more = {}) => tellAsked(theirs, [asking("财务", theirs.map(f => f.id), action)], { materials: also, people: [], product: "蓝湾公司", roster }, more).filter(f => f.audience.includes("财务")).map(f => f.id);
+    expect(knows("询问", { 他问的: "要回答" })).toEqual(["他问的"]);
+    expect([knows("发送", { 他问的: "要回答" }), knows("询问")]).toEqual([[], []]);
+  });
+
   test("客户那边也有这个部门的，不算自己人；使用者自己说的“我们研发”算", () => {
     expect(told("研发部", { materials: [material("chat", "我们研发部也想看看")] })).toEqual([]);
     expect(told("研发部", { materials: [material("chat", `09:15　${OWNER}\n好的，我问下我们研发部`)] })).toContain("功能");

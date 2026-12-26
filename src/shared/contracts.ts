@@ -23,6 +23,8 @@ export interface JsonRequest<T> {
   user: string;
   images?: { mime: string; base64: string }[];
   schema: z.ZodType<T>;
+  /** 最多写多长（token）。模型偶尔会失控，一直吐空格吐到头，不管着它，一次就是两毛钱 */
+  longest?: number;
 }
 
 /** 所有模型请求都从这里过：全站最多同时 100 个，一个访客最多 20 个 */
@@ -30,7 +32,7 @@ export interface ModelGate {
   /** 返回前已经按 schema 查过。空回答、格式不对、超时、429、5xx 都在里面重试，再不行换备用模型 */
   json<T>(req: JsonRequest<T>, caller: Caller): Promise<T>;
   /** 给 createAgent 用。同样过闸口、会重试 */
-  chat(use: ModelUse, caller: Caller): { primary: BaseChatModel; backup: BaseChatModel };
+  chat(use: ModelUse, caller: Caller, longest?: number): { primary: BaseChatModel; backup: BaseChatModel };
 }
 
 /** 主模型和备用模型都用不了 */

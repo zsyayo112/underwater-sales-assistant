@@ -138,13 +138,13 @@ function withoutNumbers(text: string): string {
 export const summarize: Summarize = async (older, before, gate, caller) => {
   const talk = older.map(t => `${t.role}：${t.text}`).join("\n");
   const user = `${before ? `# 以前的摘要\n${before}\n\n` : ""}# 对话\n${talk}`;
-  const { summary } = await gate.json({ use: SUMMARIZE.use, system: SUMMARIZE.system, user, schema: SUMMARIZE.schema }, caller);
+  const { summary } = await gate.json({ use: SUMMARIZE.use, system: SUMMARIZE.system, user, schema: SUMMARIZE.schema, longest: SUMMARIZE.longest }, caller);
   return withoutNumbers(summary);
 };
 
 // ---------- 图片转文字 ----------
 
 export const imageToText: ImageToText = async (image, gate, caller) => {
-  const { text } = await gate.json({ use: TRANSCRIBE.use, system: TRANSCRIBE.system, user: `手机主人：${OWNER}`, images: [image], schema: TRANSCRIBE.schema }, caller);
+  const { text } = await gate.json({ use: TRANSCRIBE.use, system: TRANSCRIBE.system, user: `手机主人：${OWNER}`, images: [image], schema: TRANSCRIBE.schema, longest: TRANSCRIBE.longest }, caller);
   return text.trim();
 };
