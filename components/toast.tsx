@@ -5,19 +5,12 @@ import { useApp } from "./app-context";
 import { Button, useWide } from "./ui";
 import type { Toast } from "./use-assistant";
 
-const STAY = 7000;
-
 export function ToastBar() {
   const { toast, setToast, close } = useApp();
   const wide = useWide();
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!toast) return;
-    // 放到最上层，手机上面板开着时也看得见
-    box.current?.showPopover?.();
-    const timer = setTimeout(() => setToast(null), STAY);
-    return () => clearTimeout(timer);
-  }, [toast, setToast]);
+  // 放到最上层，手机上面板开着时也看得见
+  useEffect(() => box.current?.showPopover?.(), [toast]);
   function press({ onPage, press: go }: NonNullable<Toast["button"]>) {
     setToast(null);
     if (onPage && !wide) close();

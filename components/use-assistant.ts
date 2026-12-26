@@ -68,11 +68,19 @@ function doneToast(old: PageState | null, now: PageState): Toast {
   return { text: "整理好了，没有变化" };
 }
 
+const TOAST_STAYS = 7000;
+
 export function useAssistant(demo: boolean, scenario: string | null, firstProject: string | null) {
   const [ready] = useState(() => openBackend(demo, scenario));
   const [state, setState] = useState<PageState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  // 计时放在这里：提示条会跟着面板搬进搬出，放在它自己身上，每搬一次就从头算
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_STAYS);
+    return () => clearTimeout(timer);
+  }, [toast]);
   /** 点了"重新整理"却没排上的原因 */
   const [runProblem, setRunProblem] = useState<string | null>(null);
   const project = useRef(firstProject);
