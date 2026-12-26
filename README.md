@@ -4,6 +4,8 @@
 
 在线作品：https://syzhal-underwater-sales-assistant.ms.show
 
+怎么做出来的、和 AI 怎么分工：[AI 使用与开发过程说明](docs/process.md)
+
 ![首页](docs/screens/desktop.png)
 
 ## 一个例子
@@ -108,7 +110,7 @@ src/server/         接口和流程之间的接线、备份、上传的文件转
 src/shared/         共同格式
 data/               三个场景的材料、模拟数据
 eval/ tests/        标准答案、打分、加难的测试
-docs/               规划、取舍、进度
+docs/               开发过程说明、规划、取舍、进度
 ```
 
 ## 还做不到的
