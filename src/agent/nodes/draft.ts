@@ -13,7 +13,7 @@ import { COMPANY, isColleague, keptFrom, PRICER, setsOurPrice, shortName } from 
 import { findAgain } from "./changes";
 import type { Merged } from "./merge";
 import { nameOf } from "./tables";
-import { draftIdOf, type Plan, type WriteJob } from "./todos";
+import { draftIdOf, type Plan, type WriteJob } from "./todo-edits";
 
 /** 写稿之前已经整理好的东西 */
 export interface Known {

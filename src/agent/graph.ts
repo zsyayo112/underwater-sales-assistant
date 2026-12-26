@@ -14,7 +14,8 @@ import { type Brief, finishDraft, keepDrafts, type Known, linkDrafts, openBrief,
 import { crossCheck, type Entry, type Merged, mergeGroup, prepare } from "./nodes/merge";
 import { cutMaterial, type Piece, type PieceNotes, readPiece } from "./nodes/read";
 import { labelsIn, nameSpeakers } from "./nodes/speakers";
-import { type Plan, planTodos } from "./nodes/todos";
+import type { Plan } from "./nodes/todo-edits";
+import { planTodos } from "./nodes/todos";
 import type { Problem } from "./rules";
 import { allOf, myTurn, openRun, type Run, together } from "./run";
 import { batches } from "./text";

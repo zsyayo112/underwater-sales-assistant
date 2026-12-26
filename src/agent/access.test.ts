@@ -8,7 +8,7 @@ import { finishDraft, type Known, openBrief } from "./nodes/draft";
 import { labelsIn } from "./nodes/speakers";
 import { newNameOf, readTable } from "./nodes/tables";
 import { listen } from "./nodes/who";
-import type { WriteJob } from "./nodes/todos";
+import type { WriteJob } from "./nodes/todo-edits";
 import type { Run } from "./run";
 import { openToolbox } from "./tools";
 
