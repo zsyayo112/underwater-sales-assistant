@@ -30,6 +30,7 @@ export function pageState(visitor: string, wanted: string | null): PageState {
     people: store.people(visitor).map(person => ({ ...person, quotes: person.quotes.filter(quote => shown.has(quote.materialId)) })),
     habits: store.habits(visitor),
     chat: store.chat(visitor, projectId).turns.slice(-LAST_TURNS),
+    asking: null,
     run: queue.latest(visitor, projectId),
   };
 }

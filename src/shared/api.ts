@@ -11,6 +11,23 @@ export const VISITOR_HEADER = "x-visitor";
 /** 现在开着哪个项目。每次请求都带上，后端照它找到东西放在哪：示例有三场拜访，一场一份 */
 export const PROJECT_HEADER = "x-project";
 
+/** 一次提问做到哪了。怎么用见下面的 Ask */
+export const AskView = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  question: z.string(),
+  state: z.enum(["在答", "答好了", "没答成"]),
+  /** 查过什么、各找到几条，按先后。words 是模型写的查询词，给她看之前不用再加工；页面只显示最后一条 */
+  looked: z.array(z.object({ words: z.string(), found: z.number().int() })),
+  /** 写出来的没过检查，正在改 */
+  fixing: z.boolean(),
+  /** 没答成时给她看的话，不能有技术词 */
+  error: z.string().nullable(),
+  /** 没答成以后，原样再问一次有没有用。次数、费用到了上限就没用 */
+  canRetry: z.boolean(),
+});
+export type AskView = z.infer<typeof AskView>;
+
 /** GET /api/state?project=项目编号 → 整个页面要用的数据 */
 export const PageState = z.object({
   now: z.string(),
@@ -32,6 +49,8 @@ export const PageState = z.object({
   people: z.array(Person),
   habits: z.array(Habit),
   chat: z.array(ChatTurn),
+  /** 这个项目里正在答的那一句，或者没答成、她还没处理的那一句。答好了的在 chat 里 */
+  asking: AskView.nullable(),
   run: RunView.nullable(),
   lastRunAt: z.string().nullable(),
   isSample: z.boolean(),
@@ -98,9 +117,28 @@ export type EditTodo = z.infer<typeof EditTodo>;
 export const EditDraft = z.object({ title: z.string().max(100), body: z.string().max(5_000), sheet: Sheet.nullable() }).partial();
 export type EditDraft = z.infer<typeof EditDraft>;
 
-/** POST /api/ask → 助手的回答；林可的那句也会存进对话 */
-export const Ask = z.object({ projectId: z.string(), question: z.string().trim().min(1).max(1_000) });
+/**
+ * 提问。一问要等 5 到 20 秒，所以和整理一样：先登记，马上返回，网页每秒来问一次进度。
+ * 手机锁屏、断网、刷新都接得上；回答存了、页面却以为没问成的事也就没有了。
+ *
+ * POST /api/ask → AskView，马上返回。
+ *   - id 由网页生成。同一个 id 再发一遍（回来的路上断了，网页重发），返回原来那一个，不重答、不扣次数。
+ *   - 这个项目里上一句还在答，又来了另一句：429 too_many。
+ *   - 次数、当天的费用到了上限，项目找不到：当场就回错误，和以前一样。
+ * GET  /api/ask/[id] → AskView。找不到（服务重启过）是 404 not_found，网页把字还给她。
+ * POST /api/ask/[id]  AskAction → {}。停下正在答的，或者收起没答成的那句。之后 PageState.asking 是 null。
+ *
+ * 答好了才把一问一答存进对话，这条规矩不变。没答成、停了的，什么都不存。
+ */
+export const Ask = z.object({ id: z.uuid(), projectId: z.string(), question: z.string().trim().min(1).max(1_000) });
 export type Ask = z.infer<typeof Ask>;
+
+export const AskAction = z.object({ action: z.literal("stop") });
+export type AskAction = z.infer<typeof AskAction>;
+
+/** POST /api/chat/[id] → ChatTurn。现在只有一种改法：助手提议“记成材料”，她点了“不用记” */
+export const EditChatTurn = z.object({ suggestMaterial: z.null() });
+export type EditChatTurn = z.infer<typeof EditChatTurn>;
 
 /** POST /api/habits → Habit；POST /api/habits/[id] 去掉或恢复 → Habit */
 export const AddHabit = z.object({ text: z.string().trim().min(1).max(200), to: z.string().nullable() });

@@ -224,6 +224,7 @@ export function createDemo(scenario: string | null): Backend {
       todos: withMissing(result.todos),
       people: db.shared.people.map(person => ({ ...person, quotes: person.quotes.filter(quote => shown.has(quote.materialId)) })),
       chat: db.shared.chat.filter(turn => turn.projectId === projectId),
+      asking: null,
       run: db.run?.view.projectId === projectId ? db.run.view : null,
     });
   }

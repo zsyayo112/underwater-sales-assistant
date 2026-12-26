@@ -13,6 +13,8 @@ export interface Caller {
   /** 页面上的"假装主模型出错"开关 */
   pretendPrimaryDown: boolean;
   signal?: AbortSignal;
+  /** 提问用：点了停，已经发出去的那一次也马上断开。整理不设，它要把回来的结果存下 */
+  cutOnStop?: boolean;
   log?(entry: RunLog): void;
 }
 
@@ -124,7 +126,13 @@ export interface AnswerInput {
   recent: ChatTurn[];
   /** 更早的对话压成的摘要，不含金额和日期 */
   summary: string | null;
+  /** 这个项目没去掉的待办。不给就不带：聊天里问“现在在等谁”，要看得到 */
+  todos?: Todo[];
+  /** 做到哪了，给页面显示用。不给就不报。只报查了什么、几条、是不是在改，模型写的回答一个字都不从这里出去 */
+  tell?(progress: AnswerProgress): void;
 }
+
+export type AnswerProgress = { looked: { words: string; found: number } } | { fixing: true };
 
 export interface AnswerResult {
   text: string;

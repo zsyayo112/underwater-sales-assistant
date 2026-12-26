@@ -1,4 +1,5 @@
 // 连着聊 50 句：聊久了会不会记错、会不会越带越多。底子是场景 B，走的是网站"问助手"那一套。
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
@@ -103,7 +104,7 @@ export async function runChat(meter: Meter, fake: boolean, keep: (raw: Partial<C
     for (const { n, question, expect } of asked) {
       const start = performance.now();
       const hasSummary = store.chat(VISITOR, projectId).summary !== null;
-      const reply = await ask(VISITOR, { projectId, question }).then(r => ({ ...r, error: null }), (e: Error) => ({ text: "", quotes: [], error: e.message }));
+      const reply = await ask(VISITOR, { id: randomUUID(), projectId, question }).then(r => ({ ...r, error: null }), (e: Error) => ({ text: "", quotes: [], error: e.message }));
       const turn: Turn = { n, question, text: reply.text, quotes: reply.quotes, error: reply.error, seconds: secondsSince(start), carried, hasSummary, judged: null };
       raw.turns.push(turn);
       say(`第 ${n} 句，${turn.seconds} 秒：${question} → ${cell(turn.error ?? turn.text).slice(0, 60)}`);

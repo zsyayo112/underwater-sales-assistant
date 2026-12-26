@@ -128,7 +128,7 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
   const [asking, setAsking] = useState<string | null>(null);
   const ask = useCallback(async (text: string) => {
     setAsking(text);
-    const answer = await act(backend => backend.ask({ projectId: project.current!, question: text }));
+    const answer = await act(backend => backend.ask({ id: crypto.randomUUID(), projectId: project.current!, question: text }));
     setAsking(null);
     // 没问成就把字还给她，不用重打。等的时候她又写了别的，就留新写的
     if (!answer) setQuestion(old => old || text);
