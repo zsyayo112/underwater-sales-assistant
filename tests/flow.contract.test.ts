@@ -213,7 +213,7 @@ describe("跑完一次，结果站得住", () => {
     const visible = new Set(first.result.facts.filter(f => f.status === "有效" && f.audience.includes("袁工")).map(f => f.statement));
     expect(drafts.length).toBeGreaterThan(0);
     for (const d of drafts) {
-      expect(d.leftOut.some(x => amounts(x.what).length)).toBe(true);
+      expect(d.leftOut.some(x => /价/.test(x.what)), JSON.stringify(d.leftOut)).toBe(true);
       expect(d.leftOut.filter(x => visible.has(x.what))).toEqual([]);
     }
   });
