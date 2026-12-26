@@ -1,0 +1,1867 @@
+{
+ "再核对:811b612bf76003f6": {
+  "why": "甲说先只拍望桐桥、南渡未列入；乙说6万8按两座算、只跑望桐怎么算还没定。两条分别讲拍摄范围和报价口径，能同时成立，甲并未被推翻。",
+  "verdict": "都算数"
+ },
+ "再核对:a85bf997f4f3a863": {
+  "why": "甲说6万8按两座算、只跑望桐的价格未定，乙说先只拍望桐、南渡未列入，两者分别讲报价口径和拍摄范围，可同时成立，甲并未被推翻。",
+  "verdict": "都算数"
+ },
+ "再核对:ca790253d9d16c8e": {
+  "why": "乙只说影像页照7号做一页，没提公司名；甲补充这一页先不放公司名，两条可同时成立，甲仍可用。",
+  "verdict": "都算数"
+ },
+ "再核对:d175c92c557f5d7e": {
+  "why": "甲说照7号做一页，乙只补充这一页先不放公司名，是同一页上的附加要求，没有推翻甲。",
+  "verdict": "都算数"
+ },
+ "写稿:2f37baf0ffa3960a": {
+  "text": "{\"title\":\"望桐桥巡查影像索引（样例）\",\"body\":null,\"sheet\":{\"notice\":\"样例：影像取自别的场景，不是望桐桥实拍\",\"columns\":[\"桥名\",\"桥墩编号\",\"朝向\",\"拍摄时间\",\"原始文件名\",\"视频时间点\",\"现场备注\"],\"rows\":[[\"望桐桥\",\"P07\",\"\",\"\",\"\",\"\",\"\"]]},\"facts\":[\"R1\",\"R11\",\"R13\",\"R14\"]}",
+  "calls": []
+ },
+ "写稿:4842a1749eddd190": {
+  "text": "{\"title\":null,\"body\":\"闫姐，6万8是按两座桥算的，现在先只跑望桐桥，南渡还没列进去。只跑望桐的话怎么算？\",\"sheet\":null,\"facts\":[\"R1\",\"R2\"]}",
+  "calls": []
+ },
+ "写稿:561029ec5bbf7b08": {
+  "text": "{\"title\":null,\"body\":\"贺工，望桐桥巡查影像页的样例发你了，照小许填的7号做的，桥名望桐桥、桥墩P07，其余格子还空着。这页是样例，用的现成别的场景的片子，麻烦转给袁工。\",\"sheet\":null,\"facts\":[\"R1\",\"R3\",\"R4\",\"R5\",\"R15\",\"R17\"]}",
+  "calls": []
+ },
+ "写稿:a85c5b3ac39c97b9": {
+  "text": "{\"title\":null,\"body\":\"你好，想请教一下：客户提了个要求，问照片能不能直接跳转到视频里的某几秒。现在还不清楚技术上能不能做到，麻烦帮忙看看。\",\"sheet\":null,\"facts\":[\"R1\"]}",
+  "calls": []
+ },
+ "列待办:1141cdcfdd1f52e3": {
+  "matters": [
+   {
+    "what": "机器价格",
+    "from": [
+     "R12",
+     "R22",
+     "R24",
+     "R25"
+    ],
+    "skip": null,
+    "lack": "贺旭还没回按标准包还是另有配件",
+    "todos": [
+     {
+      "action": "等回复",
+      "to": "贺旭",
+      "title": "等贺旭回机器按标准包还是另有配件",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "贺旭",
+      "after": [],
+      "why": "他问干活的去了，晚上回话",
+      "facts": [
+       "R25"
+      ],
+      "write": []
+     },
+     {
+      "action": "询问",
+      "to": "闫姐",
+      "title": "问闫姐机器价怎么报",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [
+       "机器价格"
+      ],
+      "why": "贺旭要单独报机器价，抬头开沅砺",
+      "facts": [
+       "R22",
+       "R24",
+       "R25"
+      ],
+      "write": []
+     },
+     {
+      "action": "报价",
+      "to": "贺旭",
+      "title": "把机器价单独发给贺旭",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "闫姐",
+      "after": [
+       "机器价格"
+      ],
+      "why": "抬头开沅砺，不要放进给袁工那份",
+      "facts": [
+       "R24",
+       "R22"
+      ],
+      "write": [
+       {
+        "to": "贺旭",
+        "via": null,
+        "kind": "消息",
+        "about": "发机器价格，抬头开沅砺",
+        "sheet": null,
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "望桐桥巡查影像页",
+    "from": [
+     "R18",
+     "R28"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "发送",
+      "to": "贺旭",
+      "title": "发影像页样例给贺旭",
+      "due": "2026-12-21T17:00:00+08:00",
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "贺旭转给袁工，周二带去例会",
+      "facts": [
+       "R18",
+       "R28"
+      ],
+      "write": [
+       {
+        "to": "贺旭",
+        "via": null,
+        "kind": "消息",
+        "about": "发影像页样例，请转给袁工",
+        "sheet": null,
+        "columns": null
+       },
+       {
+        "to": "袁工",
+        "via": "贺旭",
+        "kind": "一页资料",
+        "about": "望桐桥巡查影像页样例",
+        "sheet": "B1",
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "照片跳转视频",
+    "from": [
+     "R11"
+    ],
+    "skip": null,
+    "lack": "不知道能不能点照片直接跳到视频那几秒",
+    "todos": [
+     {
+      "action": "询问",
+      "to": "研发",
+      "title": "问研发照片能否跳转视频",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "袁工要能按目录点回视频第几秒",
+      "facts": [
+       "R11",
+       "R16"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "只跑望桐桥的报价",
+    "from": [
+     "R23"
+    ],
+    "skip": null,
+    "lack": "只跑望桐怎么算还没定",
+    "todos": [
+     {
+      "action": "询问",
+      "to": "闫姐",
+      "title": "问闫姐只跑望桐怎么算",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "6万8是按两座算的，不能直接用",
+      "facts": [
+       "R23"
+      ],
+      "write": []
+     }
+    ]
+   }
+  ],
+  "headline": "周一五点前把影像页样例发给贺旭。机器价等他回按标准包还是另有配件。"
+ },
+ "列待办:16547b8c9acb6980": {
+  "matters": [
+   {
+    "what": "机器价格",
+    "from": [
+     "R12",
+     "R22",
+     "R24",
+     "R25"
+    ],
+    "skip": null,
+    "lack": "贺旭还没回按标准包还是另有配件",
+    "todos": [
+     {
+      "action": "等回复",
+      "to": "贺旭",
+      "title": "等贺旭回机器按标准包还是另有配件",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "贺旭",
+      "after": [],
+      "why": "他问干活的去了，晚上回话",
+      "facts": [
+       "R25"
+      ],
+      "write": []
+     },
+     {
+      "action": "询问",
+      "to": "闫姐",
+      "title": "问闫姐机器价怎么报",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "贺旭",
+      "after": [
+       "机器价格"
+      ],
+      "why": "贺旭要单独报机器价，抬头开沅砺",
+      "facts": [
+       "R22",
+       "R24",
+       "R25"
+      ],
+      "write": []
+     },
+     {
+      "action": "报价",
+      "to": "贺旭",
+      "title": "把机器价单独发给贺旭",
+      "due": null,
+      "dueText": null,
+      "state": "在等",
+      "waitingFor": "闫姐",
+      "after": [
+       "机器价格"
+      ],
+      "why": "抬头开沅砺，不要放进给袁工那份",
+      "facts": [
+       "R24",
+       "R22"
+      ],
+      "write": [
+       {
+        "to": "贺旭",
+        "via": null,
+        "kind": "消息",
+        "about": "发机器价格，抬头开沅砺",
+        "sheet": null,
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "望桐桥巡查影像页",
+    "from": [
+     "R18",
+     "R28"
+    ],
+    "skip": null,
+    "lack": null,
+    "todos": [
+     {
+      "action": "发送",
+      "to": "贺旭",
+      "title": "发影像页样例给贺旭",
+      "due": "2026-12-21T17:00:00+08:00",
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "贺旭转给袁工，周二带去例会",
+      "facts": [
+       "R18",
+       "R28"
+      ],
+      "write": [
+       {
+        "to": "贺旭",
+        "via": null,
+        "kind": "消息",
+        "about": "发影像页样例，请转给袁工",
+        "sheet": null,
+        "columns": null
+       },
+       {
+        "to": "袁工",
+        "via": "贺旭",
+        "kind": "一页资料",
+        "about": "望桐桥巡查影像页样例",
+        "sheet": "B1",
+        "columns": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "照片跳转视频",
+    "from": [
+     "R11"
+    ],
+    "skip": null,
+    "lack": "不知道能不能点照片直接跳到视频那几秒",
+    "todos": [
+     {
+      "action": "询问",
+      "to": "研发",
+      "title": "问研发照片能否跳转视频",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "袁工要能按目录点回视频第几秒",
+      "facts": [
+       "R11",
+       "R16"
+      ],
+      "write": []
+     }
+    ]
+   },
+   {
+    "what": "只跑望桐桥的报价",
+    "from": [
+     "R23"
+    ],
+    "skip": null,
+    "lack": "只跑望桐怎么算还没定",
+    "todos": [
+     {
+      "action": "询问",
+      "to": "闫姐",
+      "title": "问闫姐只跑望桐怎么算",
+      "due": null,
+      "dueText": null,
+      "state": "要做",
+      "waitingFor": null,
+      "after": [],
+      "why": "6万8是按两座算的，不能直接用",
+      "facts": [
+       "R23"
+      ],
+      "write": []
+     }
+    ]
+   }
+  ],
+  "headline": "周一五点前把影像页样例发给贺旭。机器价等他回按标准包还是另有配件。"
+ },
+ "合并:45e6a28dab3c7cdb": {
+  "groups": [
+   {
+    "subject": "病害等级谁签",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "影像页放不放公司名",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:5a2c41449c023245": {
+  "groups": [
+   {
+    "subject": "现场交流时间",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "周二机器能不能到",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "样例什么时候发",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:5ac4a8507144daac": {
+  "groups": [
+   {
+    "subject": "照片要能定位",
+    "items": [
+     {
+      "no": 1,
+      "as": "旧说法",
+      "name": null,
+      "reason": "后来袁工明确要求照片能看出哪一面、上次在哪拍的、两次是否同一位置，光清楚不够。"
+     },
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "买不买机器",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     },
+     {
+      "no": 6,
+      "as": "补充",
+      "name": "贺工他们买设备",
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "去年那张的墩号区分",
+    "items": [
+     {
+      "no": 4,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "照片跳到视频",
+    "items": [
+     {
+      "no": 5,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:821521c9894dc349": {
+  "groups": [
+   {
+    "subject": "两座桥巡查的价",
+    "items": [
+     {
+      "no": 1,
+      "as": "旧说法",
+      "name": null,
+      "reason": "后来林可确认6.8万是按两座算的，且只跑望桐怎么算还没定"
+     },
+     {
+      "no": 2,
+      "as": "旧说法",
+      "name": null,
+      "reason": "后来林可确认6.8万是按两座算的，且只跑望桐怎么算还没定"
+     },
+     {
+      "no": 3,
+      "as": "旧说法",
+      "name": null,
+      "reason": "后来林可确认6.8万是按两座算的，且只跑望桐怎么算还没定"
+     },
+     {
+      "no": 5,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "机器的价",
+    "items": [
+     {
+      "no": 4,
+      "as": "补充",
+      "name": "机器价怎么报",
+      "reason": null
+     },
+     {
+      "no": 6,
+      "as": "补充",
+      "name": "机器价抬头开沅砺",
+      "reason": null
+     },
+     {
+      "no": 7,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:b813d6bc7e86cab5": {
+  "groups": [
+   {
+    "subject": "看哪一页的图",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     },
+     {
+      "no": 4,
+      "as": "同样",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "用哪版图",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     },
+     {
+      "no": 4,
+      "as": "同样",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "S2 彩页寄没寄",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "许工的小表收到没",
+    "items": [
+     {
+      "no": 5,
+      "as": "旧说法",
+      "name": null,
+      "reason": "后来贺旭发来了《望桐桥巡查影像索引.xlsx》，说明小表已收到。"
+     },
+     {
+      "no": 6,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:c32a00a46063b9b7": {
+  "groups": [
+   {
+    "subject": "巡查几座桥",
+    "items": [
+     {
+      "no": 1,
+      "as": "旧说法",
+      "name": null,
+      "reason": "后来袁工当面说先只拍望桐桥，南渡还没列进去"
+     },
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     },
+     {
+      "no": 3,
+      "as": "旧说法",
+      "name": null,
+      "reason": "袁工没同意两处一起跑，说先把望桐桥拍回来看看"
+     }
+    ]
+   },
+   {
+    "subject": "出不出检测结论",
+    "items": [
+     {
+      "no": 4,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "望桐桥巡查影像页",
+    "items": [
+     {
+      "no": 5,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "合并:c9d7bf0c2d4db260": {
+  "groups": [
+   {
+    "subject": "机器价格给谁",
+    "items": [
+     {
+      "no": 1,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "照片登记表内容",
+    "items": [
+     {
+      "no": 2,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "原始照片要求",
+    "items": [
+     {
+      "no": 3,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "先看的一页样例",
+    "items": [
+     {
+      "no": 4,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     },
+     {
+      "no": 5,
+      "as": "补充",
+      "name": "样例的标注",
+      "reason": null
+     },
+     {
+      "no": 7,
+      "as": "补充",
+      "name": "给贺工的一页",
+      "reason": null
+     }
+    ]
+   },
+   {
+    "subject": "照片小表给谁",
+    "items": [
+     {
+      "no": 6,
+      "as": "现在",
+      "name": null,
+      "reason": null
+     }
+    ]
+   }
+  ]
+ },
+ "听错的字:7c4f8122c308e99b": {
+  "names": [
+   {
+    "heard": "王桐桥",
+    "written": "望桐桥"
+   },
+   {
+    "heard": "贺工",
+    "written": "贺旭"
+   }
+  ]
+ },
+ "对号:5af67daf82a6453c": {
+  "pairs": [
+   {
+    "label": "1号",
+    "name": "贺旭",
+    "thing": "望桐、南渡两座桥一起看，跑一趟多少钱",
+    "known": "贺工来电，望桐、南渡两座桥想一起看，问跑一趟多少钱。",
+    "said": "我说你今年这不是正好那个钱嘛，来都来了两边划得来，要不就干脆一趟？",
+    "same": true
+   },
+   {
+    "label": "1号",
+    "name": "贺旭",
+    "thing": "机器价格",
+    "known": "S2 的彩页之前寄过了，贺工说机器价格也给他一份，",
+    "said": "机器那个是我要问，另外报一下。",
+    "same": true
+   },
+   {
+    "label": "1号",
+    "name": "贺旭",
+    "thing": "他们想自己买一台",
+    "known": "贺工他们想自己买一台？",
+    "said": "我这还有个事儿，用你们这个，是不是就给我们出那个桥梁的，那个检测结论也能有？",
+    "same": false
+   }
+  ]
+ },
+ "归项目:83a5f03476f17e27": {
+  "items": [
+   {
+    "no": 1,
+    "projectId": null
+   },
+   {
+    "no": 2,
+    "projectId": null
+   }
+  ]
+ },
+ "挑错:42ad8555a7daaa9d": {
+  "promises": [
+   "望桐桥巡查影像页的样例发你了",
+   "照小许填的7号做的",
+   "这页是样例，用的现成别的场景的片子"
+  ],
+  "problems": []
+ },
+ "挑错:638713cad970052f": {
+  "promises": [],
+  "problems": []
+ },
+ "挑错:8020fb0fcfe622b6": {
+  "promises": [],
+  "problems": []
+ },
+ "挑错:f8f1f1cbcab52023": {
+  "promises": [],
+  "problems": []
+ },
+ "沿用的判断:a93fc6accdbffb04": [],
+ "认人:9b244c6d65fb6a6d": {
+  "speakers": [
+   {
+    "label": "1号",
+    "clue": "多次叫“袁工”“小林”，并说“机器那个是我要问”，是提问和安排的一方；没有自己报名字，也没有别人叫过他。",
+    "name": null,
+    "quote": "那下周二，二十二号，你那机器能过来吧小林？能拍上吧？"
+   },
+   {
+    "label": "2号",
+    "clue": "1号喊“袁工”后他接着答话，3号也直接称他“袁工”；他讲检测单位、按次收费等，身份一致。",
+    "name": "袁工",
+    "quote": "不用，你看我这个是巡查，测什么评什么是另外签的。"
+   },
+   {
+    "label": "3号",
+    "clue": "自己报名字“我是林可”，1号也介绍“这个小林”，2号、1号都叫她小林。",
+    "name": "林可",
+    "quote": "我是林可。"
+   },
+   {
+    "label": "4号",
+    "clue": "自己报名字“我是许嘉禾”，2号喊“老许”后他答“十七”，1号也提到“老许你发那个”。",
+    "name": "许嘉禾",
+    "quote": "加你了，我是许嘉禾，后面那个字是禾苗的禾啊。"
+   },
+   {
+    "label": "不明",
+    "clue": "只有货车经过时的零碎话，没有可辨认的身份线索。",
+    "name": null,
+    "quote": "你就写七跟八……不是今天，哦。喂？刚才信号不好。"
+   }
+  ]
+ },
+ "读材料:250d1d3f2aa064af": {
+  "people": [
+   {
+    "name": "袁工",
+    "org": null,
+    "role": null,
+    "quote": "袁工！这个小林，沧停过来的"
+   },
+   {
+    "name": "小林",
+    "org": null,
+    "role": null,
+    "quote": "袁工！这个小林，沧停过来的"
+   },
+   {
+    "name": "林可",
+    "org": null,
+    "role": null,
+    "quote": "我是林可。"
+   },
+   {
+    "name": "贺工",
+    "org": null,
+    "role": null,
+    "quote": "箱子是贺工他们的。"
+   },
+   {
+    "name": "老许",
+    "org": null,
+    "role": null,
+    "quote": "老许你把那个图点开"
+   },
+   {
+    "name": "许嘉禾",
+    "org": null,
+    "role": null,
+    "quote": "加你了，我是许嘉禾，后面那个字是禾苗的禾啊。"
+   },
+   {
+    "name": "贺旭",
+    "org": null,
+    "role": null,
+    "quote": "照片我们那个小表我中午到了给贺旭。"
+   },
+   {
+    "name": "小贺",
+    "org": null,
+    "role": null,
+    "quote": "你问小贺，他们要买他们买"
+   },
+   {
+    "name": "邱主任",
+    "org": null,
+    "role": null,
+    "quote": "邱主任那边等你回呢。"
+   }
+  ],
+  "present": [
+   "袁工",
+   "林可",
+   "许嘉禾",
+   "1号说话人"
+  ],
+  "facts": [
+   {
+    "topic": "范围",
+    "subject": "先拍哪座桥",
+    "statement": "先只拍王桐桥，南渡还没列进去，也没跟处里谈。",
+    "rule": false,
+    "who": "袁工",
+    "quotes": [
+     {
+      "line": 15,
+      "text": "前面绕过去，王桐桥，我们现在就卡它，另外一个，你说的另外一个南渡我现在都没列进去，那个跟那个，跟处里没谈呢。"
+     },
+     {
+      "line": 19,
+      "text": "先把这一个拍回来我看看嘛，后面是后面。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "范围",
+    "subject": "两处一起跑",
+    "statement": "1号说话人提议两处一趟一起跑，袁工没同意，说先把王桐桥拍回来看看。",
+    "rule": false,
+    "who": "1号说话人",
+    "quotes": [
+     {
+      "line": 17,
+      "text": "我说你今年这不是正好那个钱嘛，来都来了两边划得来，要不就干脆一趟？"
+     },
+     {
+      "line": 19,
+      "text": "先把这一个拍回来我看看嘛，后面是后面。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "资料",
+    "subject": "看哪一页的图",
+    "statement": "看第 17 页的图，不是 17 号墩。",
+    "rule": false,
+    "who": "许嘉禾",
+    "quotes": [
+     {
+      "line": 21,
+      "text": "十七，十七。"
+     },
+     {
+      "line": 25,
+      "text": "十七页，页码！"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "资料",
+    "subject": "用哪版图",
+    "statement": "许嘉禾手上那张图还是老的，昨天换过，群文件里叫“最终确认版二”的是新图。",
+    "rule": false,
+    "who": "许嘉禾",
+    "quotes": [
+     {
+      "line": 25,
+      "text": "哎这张咋还是老的，他们昨天换给我。我发过群文件的，叫那个，最终确认版二。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "照片要能定位",
+    "statement": "袁工要照片能看出是哪一面、上次在哪拍的、两次是不是同一位置，光清楚不够。",
+    "rule": false,
+    "who": "袁工",
+    "quotes": [
+     {
+      "line": 31,
+      "text": "等一下，不光清楚，上头我怎么知道哪儿？你到时候再给我一百张我还是没办法。我拿去，他们会问这是哪一面，上次是在哪拍的，两次是不是一个位置，你说呢？"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "照片登记表",
+    "statement": "许嘉禾那边有现成的空表，栏有桥的编号、墩的编号、哪一侧、文件名，还有一栏叫病什么；文件名不能给会过期的链接。",
+    "rule": false,
+    "who": "许嘉禾",
+    "quotes": [
+     {
+      "line": 35,
+      "text": "有，桥的编号，墩的编号，哪一侧，还有那个文件名，文件名你不要给我个链接一过期，对不对。然后有一栏叫……叫病什么。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "不能做",
+    "subject": "病害等级",
+    "statement": "先别跟林可讲病害等级，这边由检测单位自己签。",
+    "rule": true,
+    "who": "袁工",
+    "quotes": [
+     {
+      "line": 37,
+      "text": "先别跟她讲病害等级，这边我们检测单位自己签"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "原始照片",
+    "statement": "袁工要拿到原始照片，能找着位置、能取回来，不要去年那种画了圈、点开就那么大的一张。",
+    "rule": false,
+    "who": "袁工",
+    "quotes": [
+     {
+      "line": 37,
+      "text": "他拍回来我能找着，给我取回来，原的东西我得有。去年他们拿一个画了圈的那种给我，点开就那么大。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "两处跑一次的价",
+    "statement": "1号说话人问上次按六万八算的价，林可说那是问两个地方跑一次大概怎么弄，还没让算出差，等会儿车上说。",
+    "rule": false,
+    "who": "1号说话人",
+    "quotes": [
+     {
+      "line": 41,
+      "text": "我问一下小林你那边上次是按六万八是吧，含，含上那个……"
+     },
+     {
+      "line": 43,
+      "text": "六八那个上回是您问我如果两个地方跑一次，大概怎么弄，我还没让他们算出差。"
+     }
+    ],
+    "audience": [],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "时间",
+    "subject": "周二机器能不能到",
+    "statement": "1号说话人问周二（12/22）机器能不能过来拍，林可说周二之前能先给看个样子，机器进场还没拿到。",
+    "rule": false,
+    "who": "1号说话人",
+    "quotes": [
+     {
+      "line": 53,
+      "text": "那下周二，二十二号，你那机器能过来吧小林？能拍上吧？"
+     },
+     {
+      "line": 55,
+      "text": "啊？我说周二之前能给您看个样子。机器过来要……那个进场的我都还没拿到。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "先看的一页样例",
+    "statement": "袁工先看一页：哪一座、哪个墩、什么时间拍的，能按目录点回视频第几分钟几秒；先不提进场。",
+    "rule": false,
+    "who": "袁工",
+    "quotes": [
+     {
+      "line": 57,
+      "text": "就先看一页，哪一座，哪个墩，什么时间拍的，能按你这个目录点回那个视频第几分钟几秒。我现在连去年那盘子都读不了。先不提进场。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "时间",
+    "subject": "样例什么时候发",
+    "statement": "袁工希望周一（12/21）发给他，周二（12/22）带去例会；林可说周一五点前传给贺工，由贺工转给袁工。",
+    "rule": false,
+    "who": "袁工",
+    "quotes": [
+     {
+      "line": 57,
+      "text": "最好周一发我，周二我带去例会。"
+     },
+     {
+      "line": 59,
+      "text": "周一……周一五点前我传给贺工一版，他转您。"
+     }
+    ],
+    "audience": [
+     "贺工",
+     "袁工"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "样例的标注",
+    "statement": "样例用现成别的场景的片子，要打上“样例”两个字，别让人以为已经来干过了。",
+    "rule": true,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 59,
+      "text": "现在这个没拍的，我拿现成别的那个场景，打个样例两个字。不要别人以为我们已经来干过了。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "照片小表",
+    "statement": "许嘉禾中午到了把照片的小表给贺旭，不是电脑上那个带地址电话的大表。",
+    "rule": false,
+    "who": "许嘉禾",
+    "quotes": [
+     {
+      "line": 61,
+      "text": "行啊，照片我们那个小表我中午到了给贺旭。不是你电脑上那个大表，大的有地址电话的不给，就那个小的。"
+     }
+    ],
+    "audience": [
+     "贺旭"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "范围",
+    "subject": "检测结论",
+    "statement": "袁工这边是巡查，测什么评什么是另外签的，不出桥梁检测结论，别弄一起。",
+    "rule": true,
+    "who": "袁工",
+    "quotes": [
+     {
+      "line": 63,
+      "text": "用你们这个，是不是就给我们出那个桥梁的，那个检测结论也能有？我们报的时候最好写满一点。"
+     },
+     {
+      "line": 65,
+      "text": "不用，你看我这个是巡查，测什么评什么是另外签的。你们那边别弄一起了。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "买不买机器",
+    "statement": "袁工没计划买机器，是按次算；小贺他们要买他们买，袁工这边可以带个人跟着学。",
+    "rule": false,
+    "who": "袁工",
+    "quotes": [
+     {
+      "line": 69,
+      "text": "没这个计划。你问小贺，他们要买他们买，我这是按次的，他们上次电话不是问我能不能带个人跟着学吗？可以来嘛。"
+     }
+    ],
+    "audience": [
+     "小贺"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "机器的价",
+    "statement": "1号说话人要林可另外报一下机器的价。",
+    "rule": false,
+    "who": "1号说话人",
+    "quotes": [
+     {
+      "line": 71,
+      "text": "机器那个是我要问，另外报一下。"
+     }
+    ],
+    "audience": [
+     "林可"
+    ],
+    "secret": true,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "其他",
+    "subject": "拦污网子的事",
+    "statement": "林可上回说的拦污网子的事，1号说话人下午给林可打电话，邱主任那边等林可回。",
+    "rule": false,
+    "who": "1号说话人",
+    "quotes": [
+     {
+      "line": 71,
+      "text": "哦对，林可你上回说那个网子的事儿，那个拦污那个，下午我给你打，邱主任那边等你回呢。"
+     }
+    ],
+    "audience": [
+     "林可",
+     "邱主任"
+    ],
+    "secret": false,
+    "other": "拦污那个网子的事儿",
+    "follow": "在等别人",
+    "command": false
+   },
+   {
+    "topic": "其他",
+    "subject": "砚湖",
+    "statement": "林可提到砚湖，问是不是这边还有个网子。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 73,
+      "text": "你说你这边还有个网子？[两个人笑] 不对，砚湖，砚湖是吧。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": "砚湖",
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "人员",
+    "subject": "许嘉禾加微信",
+    "statement": "许嘉禾加了林可微信，名字是禾苗的禾。",
+    "rule": false,
+    "who": "许嘉禾",
+    "quotes": [
+     {
+      "line": 75,
+      "text": "加你了，我是许嘉禾，后面那个字是禾苗的禾啊。"
+     }
+    ],
+    "audience": [
+     "林可"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   }
+  ]
+ },
+ "读材料:39e0b3d1879c15e6": {
+  "people": [
+   {
+    "name": "袁工",
+    "org": null,
+    "role": null,
+    "quote": "袁工给我看去年那张，7号墩8号墩根本分不出来"
+   },
+   {
+    "name": "许工",
+    "org": null,
+    "role": null,
+    "quote": "许工那个小表还没收到，催下贺工"
+   },
+   {
+    "name": "贺工",
+    "org": null,
+    "role": null,
+    "quote": "周一5点前给贺工一页，记得写样例"
+   },
+   {
+    "name": "闫姐",
+    "org": null,
+    "role": null,
+    "quote": "6万8算的两座，只跑望桐怎么算？问闫姐"
+   }
+  ],
+  "present": [],
+  "facts": [
+   {
+    "topic": "资料",
+    "subject": "望桐桥的确认版文件",
+    "statement": "望桐桥要用的文件是群里找的“最终确认版二”，看第 17 页。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 2,
+      "text": "望桐桥，群里找“最终确认版二”，17页"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "去年那张的墩号区分",
+    "statement": "袁工给林可看的去年那张，7 号墩和 8 号墩分不出来。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 3,
+      "text": "袁工给我看去年那张，7号墩8号墩根本分不出来"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "照片跳到视频",
+    "statement": "还不知道能不能点照片直接跳到视频的那几秒，这是待问的问题。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 4,
+      "text": "能不能点照片直接跳到视频那几秒？"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": "没问清",
+    "command": false
+   },
+   {
+    "topic": "资料",
+    "subject": "许工的小表",
+    "statement": "许工的小表还没收到，要催贺工。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 5,
+      "text": "许工那个小表还没收到，催下贺工"
+     }
+    ],
+    "audience": [
+     "贺工"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "在等别人",
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "给贺工的一页",
+    "statement": "周一（12/21）5 点前要给贺工一页，上面要写明是样例。",
+    "rule": true,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 6,
+      "text": "周一5点前给贺工一页，记得写样例"
+     }
+    ],
+    "audience": [
+     "贺工"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "6万8的报价",
+    "statement": "6 万 8 是按两座算的，只跑望桐怎么算还没定，要问闫姐。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 7,
+      "text": "6万8算的两座，只跑望桐怎么算？问闫姐"
+     }
+    ],
+    "audience": [
+     "闫姐"
+    ],
+    "secret": true,
+    "other": null,
+    "follow": "没问清",
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "贺工他们买设备",
+    "statement": "贺工他们是不是想自己买一台设备，还没定。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 8,
+      "text": "贺工他们想自己买一台？"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": "没问清",
+    "command": false
+   }
+  ]
+ },
+ "读材料:3fbfc66653cb1522": {
+  "people": [
+   {
+    "name": "贺旭",
+    "org": "沅砺工程",
+    "role": null,
+    "quote": "12 月 18 日｜贺旭（沅砺工程）"
+   },
+   {
+    "name": "小许",
+    "org": null,
+    "role": null,
+    "quote": "小许刚发我的。他填了个7号，你们照这个做一页就行"
+   },
+   {
+    "name": "袁工",
+    "org": null,
+    "role": null,
+    "quote": "公司名先别放，我拿去给袁工看下"
+   },
+   {
+    "name": "林可",
+    "org": null,
+    "role": "销售",
+    "quote": "行。你们自己用的话，按上回那套标准包报？"
+   }
+  ],
+  "present": [
+   "贺旭",
+   "林可"
+  ],
+  "facts": [
+   {
+    "topic": "资料",
+    "subject": "望桐桥巡查影像索引",
+    "statement": "已收到贺旭发来的《望桐桥巡查影像索引.xlsx》，是小许刚发给他的。",
+    "rule": false,
+    "who": "贺旭",
+    "quotes": [
+     {
+      "line": 4,
+      "text": "📎 望桐桥巡查影像索引.xlsx"
+     },
+     {
+      "line": 8,
+      "text": "小许刚发我的。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "范围",
+    "subject": "望桐桥巡查影像页",
+    "statement": "照小许填的7号做一页就行。",
+    "rule": false,
+    "who": "贺旭",
+    "quotes": [
+     {
+      "line": 8,
+      "text": "他填了个7号，你们照这个做一页就行"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "不能做",
+    "subject": "影像页的公司名",
+    "statement": "这一页先不要放公司名，贺旭要拿去给袁工看。",
+    "rule": true,
+    "who": "贺旭",
+    "quotes": [
+     {
+      "line": 11,
+      "text": "公司名先别放，我拿去给袁工看下"
+     }
+    ],
+    "audience": [
+     "袁工"
+    ],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "机器的价",
+    "statement": "机器的价要单独发给贺旭，抬头开沅砺，不要放进给袁工的那份里。",
+    "rule": true,
+    "who": "贺旭",
+    "quotes": [
+     {
+      "line": 14,
+      "text": "机器那个价单独发我哈，抬头开沅砺，别放袁工那份里"
+     }
+    ],
+    "audience": [
+     "贺旭"
+    ],
+    "secret": true,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "机器的价",
+    "statement": "机器的价按上回那套标准包报，还是另有配件，还没定；贺旭要问干活的，晚上回话。",
+    "rule": false,
+    "who": "贺旭",
+    "quotes": [
+     {
+      "line": 17,
+      "text": "行。你们自己用的话，按上回那套标准包报？"
+     },
+     {
+      "line": 20,
+      "text": "我问问我们干活的，他们还提了个什么配件，晚上回你"
+     }
+    ],
+    "audience": [
+     "贺旭"
+    ],
+    "secret": true,
+    "other": null,
+    "follow": "在等别人",
+    "command": false
+   }
+  ]
+ },
+ "读材料:92cc787bab498ef6": {
+  "people": [],
+  "present": [],
+  "facts": []
+ },
+ "读材料:e18ed9e791d1a8c8": {
+  "people": [
+   {
+    "name": "林可",
+    "org": null,
+    "role": "经办",
+    "quote": "最后保存　2026-12-14 10:19　经办 林可"
+   },
+   {
+    "name": "贺旭",
+    "org": "沅砺工程服务有限公司",
+    "role": "工程部",
+    "quote": "代理单位　沅砺工程服务有限公司　贺旭（工程部）"
+   },
+   {
+    "name": "贺工",
+    "org": "沅砺工程服务有限公司",
+    "role": "工程部",
+    "quote": "贺工来电，望桐、南渡两座桥想一起看，问跑一趟多少钱。"
+   },
+   {
+    "name": "袁工",
+    "org": "澄浦市桥梁养护中心",
+    "role": "桥管科",
+    "quote": "业主单位　澄浦市桥梁养护中心　袁工（桥管科）"
+   }
+  ],
+  "present": [],
+  "facts": [
+   {
+    "topic": "范围",
+    "subject": "望桐、南渡两座桥巡查",
+    "statement": "望桐、南渡两座桥想一起看，贺工问跑一趟多少钱。",
+    "rule": false,
+    "who": "贺旭",
+    "quotes": [
+     {
+      "line": 11,
+      "text": "贺工来电，望桐、南渡两座桥想一起看，问跑一趟多少钱。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "两座桥巡查的价",
+    "statement": "两座桥一起巡查的价电话里只说了个大概，差旅还没算。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 12,
+      "text": "电话里说了个大概，差旅还没算。"
+     }
+    ],
+    "audience": [],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "客户要什么",
+    "subject": "去年照片位置对不上",
+    "statement": "去年拍的有些照片对不上位置，澄浦市桥梁养护中心那边一直在问。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 12,
+      "text": "去年拍的有些照片"
+     },
+     {
+      "line": 13,
+      "text": "对不上位置，中心那边一直在问。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "时间",
+    "subject": "现场交流时间",
+    "statement": "已约周五（12/18）上午，贺工带林可去找袁工。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 15,
+      "text": "12/14　约了周五上午，贺工带我去找袁工。"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "资料",
+    "subject": "S2 彩页",
+    "statement": "S2 的彩页之前已经寄过了。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 16,
+      "text": "S2 的彩页之前寄过了"
+     }
+    ],
+    "audience": [],
+    "secret": false,
+    "other": null,
+    "follow": null,
+    "command": false
+   },
+   {
+    "topic": "交付物",
+    "subject": "机器价格",
+    "statement": "贺工要一份机器价格，以后不一定每次都找人来拍。",
+    "rule": false,
+    "who": "贺旭",
+    "quotes": [
+     {
+      "line": 16,
+      "text": "贺工说机器价格也给他一份，"
+     },
+     {
+      "line": 17,
+      "text": "以后不一定每次都找人来拍。"
+     }
+    ],
+    "audience": [
+     "贺旭"
+    ],
+    "secret": true,
+    "other": null,
+    "follow": "答应了要做",
+    "command": false
+   },
+   {
+    "topic": "价格",
+    "subject": "北洄河跨河桥梁水下巡查预估金额",
+    "statement": "项目卡上北洄河跨河桥梁水下巡查的预估金额是 6.8 万元。",
+    "rule": false,
+    "who": "林可",
+    "quotes": [
+     {
+      "line": 8,
+      "text": "预估金额　6.8 万元"
+     }
+    ],
+    "audience": [],
+    "secret": true,
+    "other": null,
+    "follow": null,
+    "command": false
+   }
+  ]
+ },
+ "还算不算:16c122fd13231994": {
+  "reason": "机器价格还没报出去，贺旭后来还要求单独发他、抬头开沅砺，报价标准也还没定，仍要办。",
+  "because": 5,
+  "yes": false
+ },
+ "还算不算:5c8f46298e918136": {
+  "reason": "机器的价还没定，贺旭说要问干活的、晚上回话，还没单独发给贺旭。",
+  "because": 1,
+  "yes": false
+ },
+ "还算不算:686d784d4cabfd71": {
+  "reason": "林可周一五点前给贺工一页、写明是样例，只是约了时间，还没有说已经做完或交出去。",
+  "because": 3,
+  "yes": false
+ },
+ "还算不算:8906fee3f78c864a": {
+  "thing": "贺工他们是否想自己买一台设备",
+  "because": 1,
+  "other": "机器的价",
+  "reason": "贺旭来问机器按标准包还是另有配件的价，说明他们确实想买设备，只是配置还没定。",
+  "yes": true
+ },
+ "还算不算:bc9f4c9b94243388": {
+  "reason": "给贺工的一页还没人说起已经做完或交出去，仍要按周一5点前交。",
+  "because": null,
+  "yes": false
+ },
+ "还算不算:d48b2fb736c1be6b": {
+  "reason": "机器价还没报出去，林可说要问干活的，晚上回话，现在还没定。",
+  "because": 1,
+  "yes": false
+ },
+ "通看:16575cc05478491a": {
+  "problems": [
+   {
+    "no": 1,
+    "reason": "先只拍望桐桥，但6万8是按两座算的，只跑望桐怎么算还没定，要重新问价。",
+    "because": 16,
+    "as": "不能用"
+   },
+   {
+    "no": 16,
+    "reason": "6万8是按两座算的，现在先只拍望桐桥，价格要重新问。",
+    "because": 1,
+    "as": "不能用"
+   },
+   {
+    "no": 3,
+    "reason": "影像页先不要放公司名，但照小许填的7号做一页可能包含公司名。",
+    "because": 29,
+    "as": "不能用"
+   },
+   {
+    "no": 29,
+    "reason": "影像页先不要放公司名，但照小许填的7号做一页可能包含公司名。",
+    "because": 3,
+    "as": "不能用"
+   },
+   {
+    "no": 13,
+    "reason": "周一5点前要给贺工一页，但袁工希望周一发给他，周二带去例会，时间上冲突。",
+    "because": 22,
+    "as": "不能用"
+   },
+   {
+    "no": 22,
+    "reason": "袁工希望周一发给他，周二带去例会，但林可说周一五点前传给贺工，由贺工转给袁工，时间上冲突。",
+    "because": 13,
+    "as": "不能用"
+   }
+  ]
+ }
+}
