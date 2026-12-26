@@ -35,7 +35,7 @@ async function work({ runId, visitorId, projectId, hooks }: Job): Promise<void> 
     if (isA(error, "StoppedError")) throw error;
     console.error(`整理 ${runId} 没做完`, error);
     // 这句会显示在页面上
-    throw new Error(isA(error, "ModelsDownError") ? "助手暂时连不上，换了备用的也不行。" : "做到一半出了点问题，已经做完的都存着。");
+    throw new Error(isA(error, "ModelsDownError") ? (error as Error).message : "做到一半出了点问题，已经做完的都存着。");
   } finally {
     copies?.changed();
   }

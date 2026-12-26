@@ -20,7 +20,7 @@ export function explain(error: unknown): { status: number; body: ApiError } {
   if (isA(error, "Refusal")) return answer((error as Refusal).code, (error as Refusal).message);
   if (isA(error, "ConflictError")) return answer("conflict", "这份材料刚在别处改过。", { current: (error as ConflictError).current });
   if (isA(error, "NotFoundError")) return answer("not_found", "找不到这条内容，可能已经清空了。刷新一下再看。");
-  if (isA(error, "ModelsDownError")) return answer("models_down", "助手暂时连不上，过几分钟再试。");
+  if (isA(error, "ModelsDownError")) return answer("models_down", (error as Error).message);
   console.error(error);
   return answer("server", "服务器出了点问题，过一会儿再试。");
 }

@@ -90,7 +90,7 @@ const SCENARIOS: Record<string, (db: Db) => void> = {
   },
   down: db => {
     insertMaterial(db, NEWS);
-    db.run = makeRun("出错", { step: "读", done: 2, total: 12, error: "助手暂时连不上，换了备用的也不行。" });
+    db.run = makeRun("出错", { step: "读", done: 2, total: 12, error: "模型服务太忙或者连不上，过一会儿再点一次" });
   },
   full: db => { insertMaterial(db, NEWS); db.isFull = true; },
   elsewhere: db => {
