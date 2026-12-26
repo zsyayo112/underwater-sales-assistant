@@ -158,10 +158,15 @@ export async function askModel(item: AnswerItem, code: Verdict, result: Pipeline
   ].join("\n");
   try {
     // 用强的那个模型判：考过一遍，同样的说明，它放过的错只有快的那个的一半
-    const reply = await gate.json({ use: "合并", system: JUDGE_RULES, user, schema: JudgeReply }, caller);
+    const judge = (user: string) => gate.json({ use: "合并", system: JUDGE_RULES, user, schema: JudgeReply }, caller);
+    const isFound = ({ quote }: { quote: string }) => bare(quote).length >= 4 && bare(text).includes(bare(quote));
+    const needsProof = !code.ok && !item.absent;
+    let reply = await judge(user);
+    // 判了对，却常常忘了抄依据，或者抄的时候改了字：再请它抄一次，还是抄不出来才算没有
+    if (reply.pass && needsProof && !isFound(reply)) reply = await judge(`${user}\n\n## 你刚才判的\n${JSON.stringify(reply)}\n这句 quote 在整理结果里找不到。判对要有依据：重新看一遍，一字不差地抄一句能证明的；抄不出来，就改判错。`);
     // 代码没找到对的那句时，模型说对就得拿出依据，而且真的在结果里，否则它是在替助手圆
-    const found = bare(reply.quote).length >= 4 && bare(text).includes(bare(reply.quote));
-    if (reply.pass && !found && !code.ok && !item.absent) return { ok: false, quote: "", why: `模型说对，但它给的依据在结果里找不到：${reply.quote || "（空的）"}` };
+    const found = isFound(reply);
+    if (reply.pass && !found && needsProof) return { ok: false, quote: "", why: `模型说对，但它给的依据在结果里找不到：${reply.quote || "（空的）"}` };
     return { ok: reply.pass, quote: found ? reply.quote : "", why: reply.why };
   } catch (e) {
     return { ok: null, quote: "", why: `模型没判成：${e instanceof Error ? e.message : String(e)}` };

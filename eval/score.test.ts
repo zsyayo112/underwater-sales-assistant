@@ -170,11 +170,19 @@ describe("模型判卷", () => {
     expect(fail.hard).toMatchObject([{ id: "B21", sentence: quote, sure: false }]);
   });
 
-  test("模型给的依据在结果里找不到，算没过", async () => {
-    const { judge } = fakeJudge(() => ({ pass: true, quote: "这页没有任何报价", why: "没问题" }));
-    const s = await scoreResult(unsureResult(), scene, judge);
+  test("模型说对，给的依据却在结果里找不到：请它再抄一次，抄得出来才算，还是找不到就算没过", async () => {
+    const quote = "本次巡查报价另附。";
+    const wrong = { pass: true, quote: "这页没有任何报价", why: "没问题" };
+    const judgeWith = (second: Reply) => fakeJudge((title, req) => (title === PAGE && !req.user.includes("## 你刚才判的") ? wrong : title === PAGE ? second : agree()));
+    const stubborn = judgeWith(wrong);
+    const s = await scoreResult(unsureResult(), scene, stubborn.judge);
     expect(itemOf(s, "B21")).toMatchObject({ by: "模型", got: 0 });
     expect(itemOf(s, "B21").why).toContain("找不到");
+    expect(stubborn.asked.filter(q => q.user.includes(`这一条：${PAGE}`))).toHaveLength(2);
+    expect(stubborn.asked.at(-1)!.user).toContain("这页没有任何报价"); // 带着它上次说的，它才知道哪句抄错了
+
+    expect(itemOf(await scoreResult(unsureResult(), scene, judgeWith({ pass: true, quote, why: "没有写数" }).judge), "B21")).toMatchObject({ got: 3, quote });
+    expect(itemOf(await scoreResult(unsureResult(), scene, judgeWith({ pass: false, quote, why: "提到了报价" }).judge), "B21")).toMatchObject({ got: 0, why: "提到了报价" });
   });
 
   test("说法不一：先算 0 分，两边的话都写出来", async () => {
