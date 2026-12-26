@@ -17,7 +17,7 @@ export function Facts() {
   return (
     <Section id="facts" title="项目情况" aside={all.length > SEARCH_FROM && <Search name="在项目情况里搜" value={word} onChange={setWord} />}>
       <List rows={rows.filter(row => !isRule(row)).toSorted((a, b) => order(a) - order(b))} />
-      {rows.some(isRule) && <h3 className="mt-6 mb-1 font-semibold">不能做的</h3>}
+      {rows.some(isRule) && <h3 className="mt-6 mb-1 font-semibold">要守的</h3>}
       <List rows={rows.filter(isRule)} />
       {!rows.length && <p className="text-soft">没有找到</p>}
     </Section>
