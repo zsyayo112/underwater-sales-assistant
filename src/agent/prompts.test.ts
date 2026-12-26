@@ -9,8 +9,9 @@ import { OWNER } from "./names";
 import * as prompts from "./prompts";
 import { unique } from "./text";
 
+/** 预先跑好的结果是模型写的，不是材料，不看 */
 const readAll = (folder: string): string[] => readdirSync(folder, { withFileTypes: true, recursive: true })
-  .filter(f => f.isFile() && /\.(txt|csv|json)$/.test(f.name)).map(f => readFileSync(join(f.parentPath, f.name), "utf8"));
+  .filter(f => f.isFile() && /\.(txt|csv|json)$/.test(f.name) && !f.parentPath.includes("prerun")).map(f => readFileSync(join(f.parentPath, f.name), "utf8"));
 const sources = [...readAll("data"), ...makeBulk().projects.map(p => p.name)];
 const text = sources.join("\n").replaceAll("\\n", "\n");
 

@@ -3,7 +3,7 @@
 //
 // 模型是假的，所以这里只证明两件事：模型不听话时代码守得住；做过的不重做、停了能接上。
 // 模型读得准不准、合并得对不对、稿子写得好不好，要接上真实模型，用 npm run eval 打分才知道。
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { foundKeys, KEYS, makeBulk } from "../data/simulated/make-bulk";
@@ -1086,8 +1086,9 @@ describe("和资料库、排队连起来", () => {
   /** 从资料库取材料，跑流程，存回去。真正的接口也该这样接 */
   function office(name: string, g: FakeGate) {
     const path = join(dir, `${name}.db`);
-    const store = openStore(path);
-    // 示例材料以后会有一份预先跑好的结果，这里要数请求数，不用它
+    // 示例材料有一份预先跑好的结果，这里要数请求数，不用它
+    cpSync("data/scene-b", join(dir, "data", "scene-b"), { recursive: true });
+    const store = openStore(path, { dataDir: join(dir, "data") });
     const queue = openQueue(path, { heartbeatMs: 10, staleMs: 80, preparedFile: join(dir, "没有这个文件") });
     open.push(store, queue);
     const work = async ({ runId, visitorId: v, projectId, hooks }: Job) => {
