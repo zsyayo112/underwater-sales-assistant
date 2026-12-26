@@ -1,22 +1,35 @@
 @import "tailwindcss";
 
-/* 颜色只有一套名字，深色时换值。wash 是页面底色，paper 是要读的内容，main 是唯一的主色；
+/* 颜色只有一套名字，深色时换值。wash 是页面底色，paper 是要读的内容，surface 是嵌在纸上的浅层，
+   main 是唯一主色（深色下实心主按钮用 main-fill，保证不刺眼且文字清晰）。
    soon 表示快到期、还没定，late 表示过期、不能用。状态色旁边一定有文字。 */
 :root {
   color-scheme: light dark;
-  --wash: #f0f4f4;
+  --wash: #f5f7fa;
   --paper: #ffffff;
-  --ink: #15211f;
-  --soft: #54625f;
-  --line: #d6dedd;
-  --main: #0a5a68;
-  --main-soft: #dcebed;
+  --surface: #eef1f6;
+  --ink: #11161d;
+  --soft: #525e6e;
+  --muted: #637083;
+  --line: #dce1e8;
+  --line-strong: #c4ccd8;
+  --main: #0f4c81;
+  --main-soft: #e8f0f8;
+  --main-line: #bdd3e8;
   --on-main: #ffffff;
-  --soon: #874800;
-  --soon-soft: #fbecd0;
-  --late: #a5261c;
-  --late-soft: #fae5e2;
-  --mark: #ffe28a;
+  --main-fill: #0f4c81;
+  --main-hover: #0b3b66;
+  --on-fill: #ffffff;
+  --soon: #8a4605;
+  --soon-soft: #fdf3e3;
+  --soon-line: #e9cca0;
+  --late: #b42318;
+  --late-soft: #fdeceb;
+  --late-line: #f1c1bd;
+  --mark: #fde68a;
+  --control-shadow: 0 1px 2px rgb(17 22 29 / 0.05);
+  --menu-shadow: 0 10px 28px -6px rgb(17 22 29 / 0.14), 0 2px 6px -1px rgb(17 22 29 / 0.06);
+  --sheet-shadow: -8px 0 24px -8px rgb(17 22 29 / 0.1);
   /* 屏幕比 90rem 还宽时，左右各多出来的那一块 */
   --side: max(0px, (100vw - 90rem) / 2);
   /* 嵌在别的网站里时要让开的：右边缘的小标签、最下面被工具栏盖住的一截。见 components/frame.ts */
@@ -28,19 +41,31 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --wash: #0e1514;
-    --paper: #17201f;
-    --ink: #e5ecea;
-    --soft: #9fadaa;
-    --line: #2b3836;
-    --main: #7fcbd6;
-    --main-soft: #17353b;
-    --on-main: #06262c;
-    --soon: #f1b863;
-    --soon-soft: #38290f;
-    --late: #f49c92;
-    --late-soft: #41201c;
-    --mark: #67520f;
+    --wash: #0d1015;
+    --paper: #141820;
+    --surface: #1b212c;
+    --ink: #edf1f7;
+    --soft: #96a1b2;
+    --muted: #8591a3;
+    --line: #28303d;
+    --line-strong: #3a4557;
+    --main: #66a3e8;
+    --main-soft: #152538;
+    --main-line: #244061;
+    --on-main: #09131f;
+    --main-fill: #1c5ca8;
+    --main-hover: #256cc0;
+    --on-fill: #f5f9ff;
+    --soon: #e8a84c;
+    --soon-soft: #2b2010;
+    --soon-line: #4e391a;
+    --late: #f07a73;
+    --late-soft: #311718;
+    --late-line: #5b282a;
+    --mark: #5a4512;
+    --control-shadow: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.04);
+    --menu-shadow: 0 16px 36px -6px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.05);
+    --sheet-shadow: -12px 0 32px -8px rgb(0 0 0 / 0.55);
   }
 }
 
@@ -48,33 +73,48 @@
 
 @theme inline {
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", MiSans, "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
   --color-wash: var(--wash);
   --color-paper: var(--paper);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
+  --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-main: var(--main);
   --color-main-soft: var(--main-soft);
+  --color-main-line: var(--main-line);
   --color-on-main: var(--on-main);
+  --color-main-fill: var(--main-fill);
+  --color-main-hover: var(--main-hover);
+  --color-on-fill: var(--on-fill);
   --color-soon: var(--soon);
   --color-soon-soft: var(--soon-soft);
+  --color-soon-line: var(--soon-line);
   --color-late: var(--late);
   --color-late-soft: var(--late-soft);
+  --color-late-line: var(--late-line);
   --color-mark: var(--mark);
+  --shadow-control: var(--control-shadow);
+  --shadow-menu: var(--menu-shadow);
+  --shadow-sheet: var(--sheet-shadow);
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.45;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.6;
+  --text-sm--line-height: 1.5;
   --text-base: 1rem;
-  --text-base--line-height: 1.65;
-  --text-lg: 1.1875rem;
-  --text-lg--line-height: 1.5;
-  --text-xl: 1.3125rem;
-  --text-xl--line-height: 1.45;
-  --animate-from-right: from-right 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
-  --animate-from-below: from-below 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  --text-base--line-height: 1.6;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --animate-from-right: from-right 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-from-below: from-below 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes from-right {
-  from { transform: translateX(2.5rem); opacity: 0; }
+  from { transform: translateX(1.25rem); opacity: 0; }
 }
 @keyframes from-below {
   from { transform: translateY(100%); }
@@ -90,7 +130,11 @@
   body {
     color: var(--ink);
     font-size: 1rem;
-    line-height: 1.65;
+    line-height: 1.6;
+    /* 数字和时间纵向对齐 */
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     /* 中文和数字之间留一点空，不支持的浏览器会忽略 */
     text-autospace: normal;
     overflow-wrap: anywhere;
@@ -101,7 +145,7 @@
   button, select, summary, [role="button"] { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--main); outline-offset: 2px; border-radius: 4px; }
   ::selection { background: var(--main-soft); }
-  ::placeholder { color: var(--soft); opacity: 1; }
+  ::placeholder { color: var(--muted); opacity: 1; }
 }
 
 /* 左右两栏的留白。底色一直铺到屏幕边上，字留在中间，屏幕再宽也不用来回转头看 */
@@ -124,7 +168,7 @@
   }
 }
 
-/* 右边正在显示这件事的消息时，这一行变成白的，和右边连成一张纸 */
+/* 右边正在显示这件事的消息时，这一行变成纸色并带一条主色竖标，和右边连成一张纸 */
 @utility joined {
   @variant lg {
     position: relative;
@@ -136,6 +180,14 @@
       inset: 0 calc(-3rem - 1px) 0 calc(-0.75rem - var(--side));
       background: var(--paper);
       border-block: 1px solid var(--line);
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0 auto 0 -0.75rem;
+      width: 3px;
+      background: var(--main);
     }
     & + li { border-color: transparent; }
   }
@@ -156,6 +208,6 @@
 @media print {
   :root {
     color-scheme: light;
-    --paper: #fff; --wash: #fff; --ink: #000; --soft: #333; --line: #666;
+    --paper: #fff; --wash: #fff; --surface: #f5f5f5; --ink: #000; --soft: #333; --muted: #555; --line: #666;
   }
 }
