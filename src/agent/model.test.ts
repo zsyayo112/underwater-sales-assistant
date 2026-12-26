@@ -222,6 +222,35 @@ describe("发出去的内容和日志", () => {
     expect(sent).toBe(0);
   });
 
+  test("每次按官方价记一笔，回答不能用的也记：钱已经花了", async () => {
+    const usage = { prompt_tokens: 1_000_000, prompt_cache_hit_tokens: 400_000, completion_tokens: 100_000 };
+    const answers = ["", '{"hello":"好"}'];
+    const bills: number[] = [];
+    vi.useFakeTimers({ now: Date.parse("2026-12-26T10:00:00+08:00"), toFake: ["Date"] }); // 周六，不算高峰
+    try {
+      const gate = openGate({
+        ...quick, spend: yuan => { if (yuan) bills.push(yuan); return null; },
+        send: async () => Response.json({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: answers.shift() } }], usage }),
+      });
+      await gate.json(ask(), caller());
+    } finally {
+      vi.useRealTimers();
+    }
+    // flash：40 万按缓存价 0.02，60 万按 1 元，输出 10 万按 4 元
+    expect(bills.map(b => b.toFixed(3))).toEqual(["1.008", "1.008"]);
+  });
+
+  test("今天的钱花完了：一个请求都不发，把给使用者看的那句话带出来", async () => {
+    let sent = 0;
+    let left = 1;
+    const gate = openGate({ ...quick, spend: () => (left > 0 ? null : "今天的模型费用到上限了"), send: async () => { sent++; left--; return ok('{"hello":"好"}'); } });
+    const who = caller();
+    expect(await gate.json(ask(), who)).toEqual({ hello: "好" });
+    await expect(gate.json(ask(), who)).rejects.toMatchObject({ name: "ModelsDownError", message: "今天的模型费用到上限了" });
+    await expect(gate.chat("起草", who).primary.invoke([["user", "写"]])).rejects.toThrow("今天的模型费用到上限了");
+    expect(sent).toBe(1);
+  });
+
   test("记下用了多少字、按缓存价算了多少", async () => {
     const who = caller();
     await fakeGate({ replies }).json(ask(), who);

@@ -6,7 +6,7 @@ import { ConflictError, type Store } from "../shared/contracts";
 import type { Fact } from "../shared/types";
 import { openItems, type Basis, type Kinds, type Row } from "./items";
 import { saveKnowledge } from "./knowledge";
-import { takeQuota } from "./quota";
+import { spend, takeQuota } from "./quota";
 import { openSearch } from "./search";
 import { fillSample } from "./seed";
 import { atomic, openDb } from "./tables";
@@ -168,6 +168,7 @@ export function openStore(path: string, { dataDir = "data", many = 5_000 } = {})
 
     lookup: openSearch(db, join(dataDir, "product.txt")),
     takeQuota: (visitor, what, count) => takeQuota(db, visitor, what, count),
+    spend: yuan => spend(db, yuan),
     close: () => db.close(),
   };
 }

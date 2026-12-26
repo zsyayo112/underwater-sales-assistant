@@ -29,8 +29,9 @@ function open(file: string): Assistant {
   const networkDisk = process.env.BACKUP_DIR;
   const pretend = process.env.FAKE_MODEL === "1"; // 本地试页面用：按很粗的规则回答，不连网、不花钱
   if (networkDisk && restore(file, networkDisk)) console.log("数据库从网络盘拷回来了");
+  const store = openStore(file);
   return {
-    store: openStore(file), queue: openQueue(file), gate: pretend ? fakeGate({ latency: 400 }) : openGate(), product: readFileSync("data/product.txt", "utf8"),
+    store, queue: openQueue(file), gate: pretend ? fakeGate({ latency: 400 }) : openGate({ spend: store.spend }), product: readFileSync("data/product.txt", "utf8"),
     copies: networkDisk ? keepCopies(file, networkDisk) : undefined,
   };
 }

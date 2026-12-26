@@ -8,10 +8,10 @@ import type { RunLog, RunStep } from "../shared/types";
 import { stamp } from "./dates";
 import { ASK_ADMIN, BAD_ANSWER, BUSY, isStopped } from "./errors";
 import { formatNote, readJson } from "./json";
+import { FLASH, PRO, yuanFor } from "./prices";
 import { sharedSlots, Slots } from "./slots";
 
-export const FLASH = "deepseek-flash";
-export const PRO = "deepseek-v4-pro";
+export { FLASH, PRO };
 
 /** 量大又简单的用快的那个，要动脑筋的用强的那个 */
 export const PRIMARY: Record<ModelUse, string> = { 看图: FLASH, 分项目: FLASH, 读: FLASH, 挑错: FLASH, 摘要: FLASH, 合并: PRO, 起草: PRO, 回答: PRO };
@@ -48,6 +48,8 @@ export interface GateOptions {
   waitMs?: number;
   /** 真正发请求的函数，测试时换成假的 */
   send?: Send;
+  /** 花钱的上限，见 Store.spend。不给就不管 */
+  spend?: (yuan?: number) => string | null;
 }
 
 /** 这一次没成。message 是原话，只写进日志；tell 是给使用者看的，只有三种 */
@@ -121,12 +123,18 @@ export function openGate(options: GateOptions = {}): ModelGate {
       release = await slots.take(a.caller.visitorId, a.caller.signal);
       // 刚领到号就点了停止：还没发出去，就不发了
       stopIfAsked(a.caller.signal);
+      const spentUp = options.spend?.();
+      if (spentUp) throw new Trouble("今天的花费到上限了", spentUp, "换模型");
       started = Date.now();
       // 外面传来的停止信号不往下传：已经发出去的要等它做完，结果还要存
       const res = await send(String(url), { ...init, signal: AbortSignal.timeout(timeoutMs) }, { use: a.use, model: a.model, visitorId: a.caller.visitorId });
       const body = await res.text();
       if (!res.ok) throw badStatus(res.status, body);
-      trip.tokens = checkReply(body);
+      const reply = readReply(body);
+      // 回答不能用，钱也已经花了，所以先记账再检查
+      trip.tokens = tokensOf(reply);
+      if (trip.tokens) options.spend?.(yuanFor(a.model, trip.tokens, stamp()));
+      checkReply(reply);
       return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
     } catch (e) {
       trip.error = explain(e);
@@ -264,21 +272,24 @@ const UNFINISHED: Record<string, [string, string]> = {
   insufficient_system_resource: ["对方资源不够，中途停了", BUSY], aborted: ["对方中途停了", BUSY],
 };
 
-/** 检查回答完不完整，返回用了多少字 */
-function checkReply(body: string): RunLog["tokens"] {
-  let reply: ReplyBody;
+function readReply(body: string): ReplyBody {
   try {
-    reply = JSON.parse(body) as ReplyBody;
+    return JSON.parse(body) as ReplyBody;
   } catch {
     throw new Trouble("回答读不出来");
   }
+}
+
+const tokensOf = ({ usage: u }: ReplyBody): RunLog["tokens"] =>
+  u ? { input: u.prompt_tokens ?? 0, cached: u.prompt_cache_hit_tokens ?? 0, output: u.completion_tokens ?? 0 } : null;
+
+/** 回答完不完整 */
+function checkReply(reply: ReplyBody): void {
   const choice = reply.choices?.[0];
   const cutOff = UNFINISHED[choice?.finish_reason ?? ""];
   if (cutOff) throw new Trouble(...cutOff);
   // JSON 模式偶尔会回一串空格，也算空回答
   if (!choice?.message?.content?.trim() && !choice?.message?.tool_calls?.length) throw new Trouble("空回答", BAD_ANSWER);
-  const u = reply.usage;
-  return u ? { input: u.prompt_tokens ?? 0, cached: u.prompt_cache_hit_tokens ?? 0, output: u.completion_tokens ?? 0 } : null;
 }
 
 /** 把各种报错换成一句看得懂的话。停止不是出错，原样留着 */

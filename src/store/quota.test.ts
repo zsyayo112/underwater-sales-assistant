@@ -88,3 +88,29 @@ test("没填环境变量用默认的数；填 0 就是一次都不让用", () =>
   vi.stubEnv("RUNS_PER_DAY", "0");
   expect(store.takeQuota("甲", "整理").ok).toBe(false);
 });
+
+test("全站每天几元：记到上限就谁都不能再整理、再提问，说清明天可以再来；北京时间零点重新算", () => {
+  vi.stubEnv("YUAN_PER_DAY", "0.5");
+  const store = open();
+  expect(store.spend()).toBeNull();
+  expect(store.spend(0.4999)).toBeNull();
+  expect(store.takeQuota("甲", "整理").ok).toBe(true);
+  const full = store.spend(0.0001);
+  expect(full).toBe("今天的模型费用到上限了，明天可以再来。现在可以先看已有的结果。");
+  for (const what of ["整理", "提问"] as const) expect(store.takeQuota("乙", what)).toEqual({ ok: false, left: 0, message: full });
+  at("2026-12-26T00:00:00+08:00");
+  expect(store.spend()).toBeNull();
+  expect(store.takeQuota("乙", "提问").ok).toBe(true);
+});
+
+test("一次不到一厘的也记得住，不会都舍成 0；没填环境变量就是 3 元，填 0 就是一次都不让用", () => {
+  vi.stubEnv("YUAN_PER_DAY", "0.001");
+  const store = open();
+  for (let i = 0; i < 9; i++) expect(store.spend(0.0001)).toBeNull();
+  expect(store.spend(0.0001)).not.toBeNull();
+  vi.stubEnv("YUAN_PER_DAY", "");
+  expect(store.spend(2.99)).toBeNull();
+  expect(store.spend(0.01)).not.toBeNull();
+  vi.stubEnv("YUAN_PER_DAY", "0");
+  expect(open().spend()).not.toBeNull();
+});

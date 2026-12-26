@@ -213,6 +213,8 @@ export interface Store {
 
   /** 今天还能整理几次、问几次。到了上限就只看示例结果。count 传 0 表示只看不扣 */
   takeQuota(visitorId: string, what: "整理" | "提问", count?: 0 | 1): { ok: boolean; left: number; message: string | null };
+  /** 全站今天的花费。带 yuan 是记下刚花了多少元，不带是问还能不能花：能就返回 null，不能就返回给使用者看的一句话 */
+  spend(yuan?: number): string | null;
 }
 
 // ---------- 任务排队：src/store/queue.ts ----------

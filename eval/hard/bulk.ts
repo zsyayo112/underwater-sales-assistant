@@ -2,8 +2,9 @@
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { foundKeys, KEYS, makeBulk, type BulkMaterial } from "../../data/simulated/make-bulk";
 import type { Knowledge, NewMaterial } from "../../src/shared/contracts";
+import { isPeak } from "../../src/agent/prices";
 import type { Fact } from "../../src/shared/types";
-import { billFor, isPeak, type Bill, type Meter } from "./meter";
+import { billFor, type Bill, type Meter } from "./meter";
 import { cell, short, table, type Check } from "./report";
 import { type Finished, openRoom, organize, type Room, secondsSince } from "./room";
 

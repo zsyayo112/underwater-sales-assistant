@@ -3,7 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { KEYS, makeBulk } from "../../data/simulated/make-bulk";
-import { FLASH, PRO } from "../../src/agent/model";
+import { FLASH, isPeak, PRO } from "../../src/agent/prices";
 import type { Knowledge, ModelGate, PipelineResult } from "../../src/shared/contracts";
 import { draft, fact, person, result, todo } from "../../src/store/testing";
 import { goodResult } from "../samples/good";
@@ -11,7 +11,7 @@ import { loadScene } from "../scene";
 import { type BulkRaw, judgeBulk, type Phase, whichRead } from "./bulk";
 import { chatSources, type ChatRaw, judge, judgeChat, readChat, stanceOn } from "./chat";
 import { type CutRaw, firstDifference, judgeCut, readLog } from "./cut";
-import { type Asked, billFor, isPeak, openMeter } from "./meter";
+import { type Asked, billFor, openMeter } from "./meter";
 import { conclusion, type Check } from "./report";
 import { judgeOnce, judgeSecond, readSecond, type SecondRun, worstOf } from "./second";
 

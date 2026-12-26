@@ -190,6 +190,15 @@ describe("重新整理", () => {
     expect(await start(lin)).toMatchObject({ status: 429, data: { code: "too_many", message: expect.stringContaining("分钟以后") } });
   });
 
+  test("今天的钱花完了：不再整理，说清明天可以再来；已经有的结果照样看得到", async () => {
+    const lin = browser();
+    const before = (await lin(getState)).data;
+    vi.stubEnv("YUAN_PER_DAY", "1");
+    store.spend(1);
+    expect(await start(lin)).toMatchObject({ status: 429, data: { code: "too_many", message: expect.stringContaining("今天的模型费用到上限了") } });
+    expect((await lin(getState)).data.todos).toEqual(before.todos);
+  });
+
   test("人太多排不进去：不扣次数", async () => {
     vi.stubEnv("RUNS_PER_HOUR", "1");
     for (let i = 0; i < 3; i++) await start(browser());
