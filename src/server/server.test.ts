@@ -1,15 +1,17 @@
 // 从接口进、从接口看：访客分不分得开、出错时说不说人话、连点会不会多跑。
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { PATCH as editMaterial } from "@/app/api/materials/[id]/route";
+import { POST as editMaterial } from "@/app/api/materials/[id]/route";
 import { POST as addMaterial } from "@/app/api/materials/route";
 import { POST as addProject } from "@/app/api/projects/route";
 import { POST as reset } from "@/app/api/reset/route";
 import { GET as getRun, POST as actOnRun } from "@/app/api/runs/[id]/route";
 import { POST as startRun } from "@/app/api/runs/route";
-import { PATCH as editSettings } from "@/app/api/settings/route";
+import { POST as editSettings } from "@/app/api/settings/route";
 import { GET as getState } from "@/app/api/state/route";
-import { PATCH as editTodo } from "@/app/api/todos/[id]/route";
+import { POST as editTodo } from "@/app/api/todos/[id]/route";
 import { PageState, VISITOR_HEADER } from "../shared/api";
 import type { ModelGate } from "../shared/contracts";
 import { openStore } from "../store/db";
@@ -38,7 +40,7 @@ function browser() {
 
 const note = { projectId: "bridge", kind: "note", title: "便签", time: null, by: "林可", text: "南渡也一起拍" };
 const post = (body: unknown, more: Options = {}): Options => ({ method: "POST", body, ...more });
-const patch = (id: string, body: unknown): Options => ({ method: "PATCH", id, body });
+const patch = (id: string, body: unknown): Options => ({ method: "POST", id, body });
 
 let store: ReturnType<typeof openStore>;
 let queue: ReturnType<typeof openQueue>;
@@ -54,6 +56,14 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   clean();
+});
+
+test("只用 GET 和 POST：别的办法会被线上的网关拦下，勾待办、改材料就全都不管用", () => {
+  const routes = readdirSync("app/api", { recursive: true, encoding: "utf8" }).filter(file => file.endsWith("route.ts")).map(file => readFileSync(join("app/api", file), "utf8"));
+  const handled = routes.flatMap(code => [...code.matchAll(/export (?:const|(?:async )?function) ([A-Z]+)\b/g)].map(m => m[1]));
+  const sent = [...readFileSync("components/api.ts", "utf8").matchAll(/request\("([A-Z]+)"/g)].map(m => m[1]);
+  expect([routes.length > 10, sent.length > 10]).toEqual([true, true]);
+  expect([...handled, ...sent].filter(method => method !== "GET" && method !== "POST")).toEqual([]);
 });
 
 describe("打开页面", () => {

@@ -1,4 +1,5 @@
 // 网页和后端之间的接口。访客编号放在 cookie 里，不出现在网址和请求内容里。
+// 只用 GET 和 POST：线上的魔搭网关会拦下 PATCH、PUT、DELETE，回 403，请求到不了我们这里。
 import { z } from "zod";
 import { Change, ChatTurn, Draft, Fact, Habit, Material, MaterialKind, Person, Project, RunView, Sheet, Todo } from "./types";
 
@@ -61,7 +62,7 @@ export const AddMaterial = z.object({
 });
 export type AddMaterial = z.infer<typeof AddMaterial>;
 
-/** PATCH /api/materials/[id] → Material；version 对不上返回 409 conflict */
+/** POST /api/materials/[id] → Material；version 对不上返回 409 conflict */
 export const EditMaterial = z.object({
   version: z.number().int(),
   patch: AddMaterial.partial().extend({ removed: z.boolean().optional() }),
@@ -82,15 +83,15 @@ export type StartRunResult = z.infer<typeof StartRunResult>;
 export const RunAction = z.object({ action: z.enum(["stop", "resume"]) });
 export type RunAction = z.infer<typeof RunAction>;
 
-/** PATCH /api/facts/[id] → Fact */
+/** POST /api/facts/[id] → Fact */
 export const EditFact = z.object({ statement: z.string().trim().min(1).max(500), status: Fact.shape.status }).partial();
 export type EditFact = z.infer<typeof EditFact>;
 
-/** PATCH /api/todos/[id] → Todo */
+/** POST /api/todos/[id] → Todo */
 export const EditTodo = z.object({ title: z.string().trim().min(1).max(200), state: Todo.shape.state, removed: z.boolean(), missing: z.string().max(200).nullable() }).partial();
 export type EditTodo = z.infer<typeof EditTodo>;
 
-/** PATCH /api/drafts/[id] → Draft */
+/** POST /api/drafts/[id] → Draft */
 export const EditDraft = z.object({ title: z.string().max(100), body: z.string().max(5_000), sheet: Sheet.nullable() }).partial();
 export type EditDraft = z.infer<typeof EditDraft>;
 
@@ -98,17 +99,17 @@ export type EditDraft = z.infer<typeof EditDraft>;
 export const Ask = z.object({ projectId: z.string(), question: z.string().trim().min(1).max(1_000) });
 export type Ask = z.infer<typeof Ask>;
 
-/** POST /api/habits → Habit；PATCH /api/habits/[id] 去掉或恢复 → Habit */
+/** POST /api/habits → Habit；POST /api/habits/[id] 去掉或恢复 → Habit */
 export const AddHabit = z.object({ text: z.string().trim().min(1).max(200), to: z.string().nullable() });
 export type AddHabit = z.infer<typeof AddHabit>;
 export const EditHabit = z.object({ removed: z.boolean() });
 export type EditHabit = z.infer<typeof EditHabit>;
 
-/** PATCH /api/people/[id] → Person */
+/** POST /api/people/[id] → Person */
 export const EditPerson = z.object({ name: z.string().max(50), aliases: z.array(z.string().max(50)).max(10), org: z.string().max(100).nullable(), role: z.string().max(100).nullable() }).partial();
 export type EditPerson = z.infer<typeof EditPerson>;
 
-/** PATCH /api/settings → PageState 里对应的几项 */
+/** POST /api/settings → PageState 里对应的几项 */
 export const EditSettings = z.object({ now: z.string().nullable(), pretendPrimaryDown: z.boolean() }).partial();
 export type EditSettings = z.infer<typeof EditSettings>;
 

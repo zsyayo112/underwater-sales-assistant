@@ -77,7 +77,7 @@ export const realBackend: Backend = {
   load: projectId => request("GET", projectId ? `/api/state?project=${encodeURIComponent(projectId)}` : "/api/state"),
   addProject: input => request("POST", "/api/projects", input),
   addMaterial: input => request("POST", "/api/materials", input),
-  editMaterial: (id, input) => request("PATCH", at("materials", id), input),
+  editMaterial: (id, input) => request("POST", at("materials", id), input),
   upload(file) {
     const form = new FormData();
     form.append("file", file);
@@ -86,13 +86,13 @@ export const realBackend: Backend = {
   startRun: projectId => request("POST", "/api/runs", { projectId }),
   getRun: id => request("GET", at("runs", id)),
   actOnRun: (id, action) => request("POST", at("runs", id), { action }),
-  editFact: (id, patch) => request("PATCH", at("facts", id), patch),
-  editTodo: (id, patch) => request("PATCH", at("todos", id), patch),
-  editDraft: (id, patch) => request("PATCH", at("drafts", id), patch),
+  editFact: (id, patch) => request("POST", at("facts", id), patch),
+  editTodo: (id, patch) => request("POST", at("todos", id), patch),
+  editDraft: (id, patch) => request("POST", at("drafts", id), patch),
   ask: input => request("POST", "/api/ask", input),
   addHabit: input => request("POST", "/api/habits", input),
-  editHabit: (id, patch) => request("PATCH", at("habits", id), patch),
-  editPerson: (id, patch) => request("PATCH", at("people", id), patch),
-  editSettings: patch => request("PATCH", "/api/settings", patch),
+  editHabit: (id, patch) => request("POST", at("habits", id), patch),
+  editPerson: (id, patch) => request("POST", at("people", id), patch),
+  editSettings: patch => request("POST", "/api/settings", patch),
   reset: () => request("POST", "/api/reset"),
 };
