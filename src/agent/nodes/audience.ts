@@ -116,8 +116,18 @@ export function setsOurPrice(name: string, facts: Fact[], { people, product, ros
 }
 
 /** 是不是自己公司的人 */
-export const isColleague = (name: string, facts: Fact[], around: Around) =>
-  isOwnTeam(name, around) || setsOurPrice(name, facts, around) || isListedColleague(name, around);
+export const isColleague = (name: string, facts: Fact[], around: Around) => setsOurPrice(name, facts, around) || isMate(name, facts, around);
+
+/** 不管价的同事 */
+const isMate = (name: string, facts: Fact[], around: Around) => isOwnTeam(name, around) || isListedColleague(name, around) || isOurHelper(name, facts);
+
+/** 使用者自己说过"我得去找我们做某某的"，那"做某某的同事"就是自己公司的 */
+function isOurHelper(name: string, facts: Fact[]): boolean {
+  const work = /^(.{2,8})的同事$/.exec(name)?.[1];
+  if (!work) return false;
+  const ours = new RegExp(`(?:我们|咱们)(?:公司|这边|那边)?${escape(work)}`);
+  return facts.some(f => f.who === OWNER && f.quotes.some(q => ours.test(q.text)));
+}
 
 /** 卡片上写着是自己公司的，而且原话里真有公司的名字，不是模型猜的 */
 const isListedColleague = (name: string, { people, product }: Around) =>
@@ -125,17 +135,20 @@ const isListedColleague = (name: string, { people, product }: Around) =>
 
 const actionOf = (t: Todo) => t.key.split("|")[1];
 
+/** 使用者记的是"（他）让我带一段……"：事情是他交代的，他当然知道 */
+const ASKED_ME = /(?:让|叫|请|托)我(?!们)/;
+
 /**
  * 要去问同事、回同事，就得让他知道说的是什么事。这是唯一会往名单里加人的地方，带着价的、内部的、要瞒人的事都不加：
  * - 部门和同事，只加这条待办依据的那几条。他来问客户那边的事，客户要什么也加上，不然答不了他。
  * - 管价的同事，也加依据的那几条，不然不知道另外还加了什么；还有现在要做哪几处，和价怎么算、怎么给（"单独发我，抬头写某某"）。
- * - 外单位的人，只加使用者自己记下来、现在正要去问他的那个问题。
+ * - 外单位的人，只加使用者自己记下来、现在正要去问他的那个问题，和他自己让她做的那件事。
  */
 export function tellAsked(facts: Fact[], todos: Todo[], around: Around, follow: Record<string, Follow> = {}): Fact[] {
   const asks = todos.filter(t => t.to && !t.removed);
   const names = unique(asks.map(t => t.to!));
   const pricers = names.filter(name => setsOurPrice(name, facts, around));
-  const mates = names.filter(name => !pricers.includes(name) && (isOwnTeam(name, around) || isListedColleague(name, around)));
+  const mates = names.filter(name => !pricers.includes(name) && isMate(name, facts, around));
   const curious = mates.filter(name => facts.some(f => follow[f.id] === "要回答" && f.who === name && asks.some(t => t.to === name && actionOf(t) === "发送" && t.factIds.includes(f.id))));
   const whoNeeds = (f: Fact): string[] => {
     const citing = asks.filter(t => t.factIds.includes(f.id));
@@ -145,7 +158,8 @@ export function tellAsked(facts: Fact[], todos: Todo[], around: Around, follow: 
       .filter(name => name !== PRICER || !hushed); // 不知道是谁，要瞒的可能就是他
     if (f.rule || hushed || talksPrice(wordsOf(f))) return forPrice;
     const herQuestion = f.who === OWNER && follow[f.id] === "没问清" ? citing.filter(t => actionOf(t) === "询问").map(t => t.to!) : [];
-    return [...forPrice, ...cited.filter(name => mates.includes(name) || pricers.includes(name)), ...herQuestion, ...(f.topic === "客户要什么" ? curious : [])];
+    const hisRequest = f.quotes.some(q => ASKED_ME.test(q.text)) ? cited.filter(name => name === f.who) : [];
+    return [...forPrice, ...cited.filter(name => mates.includes(name) || pricers.includes(name)), ...herQuestion, ...hisRequest, ...(f.topic === "客户要什么" ? curious : [])];
   };
   return facts.map(f => {
     const names = f.status === "有效" && !f.confirmedByUser ? whoNeeds(f) : [];

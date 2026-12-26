@@ -7,7 +7,7 @@ import { amounts, amountsIn, isKnown } from "../../shared/money";
 import { OWNER, type Roster } from "../names";
 import { ANSWERED, type Ask, CONFIRM, CROSS_CHECK, type Follow, MERGE, PROMPT_VERSION, STILL, STILL_ASKS } from "../prompts";
 import { allOf, askJson, both, type Run } from "../run";
-import { batches, fingerprint, groupBy, orElse, pairs, similarTo } from "../text";
+import { batches, fingerprint, groupBy, orElse, pairs, similarity, similarTo } from "../text";
 import { PRICER } from "./audience";
 import { sameAsBefore } from "./changes";
 import type { Candidate, Replies } from "./collect";
@@ -273,11 +273,20 @@ interface Check {
   clues: Fact[];
 }
 
+/** 甲是不是说在乙后面。一份录音里的话时间都一样，就看谁排在后面 */
+function saidAfter(run: Run, a: Fact, b: Fact): boolean {
+  const order = compareTime(a.time, b.time);
+  const [here, there] = [a.quotes[0]!, b.quotes[0]!];
+  if (order || here.materialId !== there.materialId) return order > 0;
+  const text = run.materials.find(m => m.id === here.materialId)?.text ?? "";
+  return text.indexOf(here.text) > text.indexOf(there.text);
+}
+
 /**
  * 金额和没办完的事最容易过时，由代码点名，再找出可能有答案的几条：
  * 金额，看别处谁也提到这个数、现在要做几处、有没有说"上回那个数不算了"；没办完的事，看后来谁又说到了同一个人、同一样东西。
  */
-function mustCheck(all: Fact[], follow: Merged["follow"], roster: Roster): Check[] {
+function mustCheck(run: Run, all: Fact[], follow: Merged["follow"], roster: Roster): Check[] {
   const alive = all.filter(f => f.status === "有效");
   // 结论里不一定写着是谁说的，所以说话的人也算上
   const people = new Map(alive.map(f => [f, roster.mentionedIn(`${wordsOf(f)}\n${f.who ?? ""}`).filter(name => name !== OWNER)]));
@@ -290,8 +299,11 @@ function mustCheck(all: Fact[], follow: Merged["follow"], roster: Roster): Check
     const shared = (f: Fact) => people.get(f)!.filter(name => people.get(fact)!.includes(name)).length;
     const samePrice = (f: Fact) => f.topic === "范围" || (f.topic === "价格" && !prices.get(f)!.length) || amounts(wordsOf(f)).some(a => isKnown(a, prices.get(fact)!));
     const isLater = (f: Fact) => compareTime(f.time, fact.time) > 0 && (shared(f) > 0 || like(f.statement) >= LIKE_ENOUGH);
+    // 她当场问的，对方接着就答了。长录音切成几段读，问和答落在两段里，读的时候就当成没人答
+    const isHerQuestion = fact.who === OWNER && ["没问清", "在等别人"].includes(follow[fact.id] ?? "");
+    const answersHer = (f: Fact) => isHerQuestion && f.who !== null && f.who !== OWNER && saidAfter(run, f, fact) && (similarity(f.subject, fact.subject) >= 0.5 || like(f.statement) >= LIKE_ENOUGH);
     // 说到的人一样得越多，越可能是同一件事
-    const clues = alive.filter(f => f !== fact && (isPrice(fact) ? samePrice(f) : isLater(f)))
+    const clues = alive.filter(f => f !== fact && (isPrice(fact) ? samePrice(f) : isLater(f) || answersHer(f)))
       .map(f => ({ f, score: shared(f) + like(f.statement) })).sort((a, b) => b.score - a.score).slice(0, MOST_CLUES).map(c => c.f);
     // 问价的时候是只做一段，后来改成两段都做了：先看原来那样问还对不对
     const newScope = fact.topic === "价格" && follow[fact.id] === "没问清" ? alive.find(s => s.topic === "范围" && compareTime(s.time, fact.time) > 0
@@ -447,7 +459,7 @@ export async function crossCheck(run: Run, merged: Merged[], roster: Roster, rep
   const alive = [...all.values()].filter(f => f.status === "有效");
   // 问过了、他说回头答复的，等他那句答复就行，不用单独问；他那句已经并到别处去了，才接着问
   for (const f of alive) if (replies[f.id] && !all.has(replies[f.id]!)) follow[f.id] ??= "没问清";
-  const checks = mustCheck([...all.values()], follow, roster);
+  const checks = mustCheck(run, [...all.values()], follow, roster);
   const [named, spotted] = await both(askEach(run, checks, roster), alive.length > 1 ? askAll(run, alive, roster) : Promise.resolve([]));
   // 没办完的事已经单独问过了，以那次为准
   const claims = spotted.filter(d => d.as === "重复" || !follow[d.fact.id] || !checks.some(c => c.fact === d.fact)).slice(0, MOST_CHECKS);
@@ -475,7 +487,7 @@ export async function crossCheck(run: Run, merged: Merged[], roster: Roster, rep
       all.delete(drop.id);
       absorbedBy.set(drop.id, keep.id);
       if (follow[drop.id]) follow[keep.id] ??= follow[drop.id]!;
-    } else if ((fact.rule || follow[fact.id]) && compareTime(because.time, fact.time) <= 0) {
+    } else if ((fact.rule || follow[fact.id]) && !saidAfter(run, because, fact)) {
       // 规矩、还没做完的事、还没答案的问题，只有更晚的话才能取消。判断错一次，不该说的就说出去了，该问的就忘了问
       continue;
     } else if (p.as === "不能用") {

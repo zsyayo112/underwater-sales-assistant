@@ -70,9 +70,9 @@ describe("叫法对到人", () => {
     expect(new Roster(["周明远", "孔远", "阿远"]).nameOf("阿远")).toBe("阿远");
   });
 
-  test("群里、管理员、师弟这些不是具体的人，不做成卡片", async () => {
-    const people = [["周明远", "周明远说发群李"], ["群李", "周明远说发群李"], ["管理员", "回头问管理员"], ["师弟", "怕师弟用错"]].map(([name, quote]) => ({ name, org: null, role: null, quote }));
-    const { run } = bench({ replies: { 读材料: { people, present: [], facts: [] } } }, { materials: [note("便签", "周明远说发群李\n回头问管理员\n怕师弟用错")] });
+  test("群里、管理员、师弟、只有一个字的、微信头像，都不是具体的人，不做成卡片", async () => {
+    const people = [["周明远", "周明远说发群李"], ["群李", "周明远说发群李"], ["管理员", "回头问管理员"], ["师弟", "怕师弟用错"], ["孔", "报价发孔"], ["小海马头像", "小海马头像就是她"]].map(([name, quote]) => ({ name, org: null, role: null, quote }));
+    const { run } = bench({ replies: { 读材料: { people, present: [], facts: [] } } }, { materials: [note("便签", "周明远说发群李\n回头问管理员\n怕师弟用错\n报价发孔\n小海马头像就是她")] });
     expect((await run()).people.map(p => p.name)).toEqual(["周明远"]);
   });
 });

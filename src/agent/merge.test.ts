@@ -81,6 +81,20 @@ describe("还算不算", () => {
     expect(asked[0]!.user).not.toContain("午饭");
   });
 
+  test("她在录音里问的，对方接着就答了：两条时间一样，也认得出是答案；对方早说的、问的不是她的，都不算", async () => {
+    const said = (id: string, who: string, statement: string, subject: string): Fact => fact(id, statement, { who, subject, quotes: [{ materialId: "录音", text: statement }] });
+    const [ask, reply] = [said("问", OWNER, "清单发到哪里还没定", "清单发到哪"), said("答", "周工", "发到上回那个群", "清单发到哪")];
+    const talk = async (...facts: Fact[]) => {
+      const { gate, run } = open(YES);
+      run.materials.push({ id: "录音", projectId: "p", kind: "recording", text: facts.map(f => f.statement).join("\n") } as Material);
+      const after = await crossCheck(run, [{ facts, follow: { 问: "没问清" } }], roster);
+      return [gate.requests.filter(q => q.step === "还算不算").length, after.facts.find(f => f.id === "问")!.replacedBy, Object.keys(after.follow)];
+    };
+    expect(await talk(ask, reply)).toEqual([1, "答", []]);
+    expect(await talk(reply, ask)).toEqual([0, null, ["问"]]);
+    expect(await talk({ ...ask, who: "孔工" }, reply)).toEqual([0, null, ["问"]]);
+  });
+
   test("通看时提出来的，单独核对过才算；说是一个意思、其实还多说了内容的，不并掉", async () => {
     const other = fact("甲", "周工不打算买");
     const say = (as: string, verdict?: string) => ({ ...spot(1, 2, as), ...(verdict && { 再核对: { why: "", verdict } }) });

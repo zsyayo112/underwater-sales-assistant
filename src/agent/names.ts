@@ -10,9 +10,12 @@ const TITLES = "工程师|工|总监|总|姐|哥|主任|老师|经理|处长|处
 const YOUNG_OLD = /^[小老大阿]([一-龥])$/;
 const WITH_TITLE = new RegExp(`^(${COMPOUND}|(?![小老大阿])[一-龥])(?:${TITLES})$`);
 
-/** 部门、单位、笼统的称呼，都不是一个具体的人。"群里"常打错成同音字 */
-const NOT_A_PERSON = /(部|组|方|团队|公司|中心|处里|科室|班|人员|大家|客户|业主|同事|研发|采购|财务|领导|单位|不明|对方|工人|司机|内部|别人|所有人|管理员|负责人|师兄|师弟|师姐|师妹|学生|同学)$|^群.$/;
-export const isPersonal = (call: string) => !NOT_A_PERSON.test(clean(call));
+/** 部门、单位、笼统的称呼，都不是一个具体的人。"群里"常打错成同音字；"某某头像"说的是微信上的一张图 */
+const NOT_A_PERSON = /(部|组|方|团队|公司|中心|处里|科室|班|人员|大家|客户|业主|同事|研发|采购|财务|领导|单位|不明|对方|工人|司机|内部|别人|所有人|管理员|负责人|师兄|师弟|师姐|师妹|学生|同学|头像|昵称)$|^群.$/;
+export const isPersonal = (call: string) => isCall(call) && !NOT_A_PERSON.test(clean(call));
+
+/** 只有一个字的不是谁的叫法，多半是打错的、听漏的 */
+export const isCall = (call: string) => clean(call).length > 1;
 
 /** "某工""小某"这类叫法里的姓；全名返回 null */
 const surnameInCall = (call: string) => WITH_TITLE.exec(call)?.[1] ?? YOUNG_OLD.exec(call)?.[1] ?? null;

@@ -2,7 +2,7 @@
 import type { Fact, Material, Person, Quote } from "../../shared/types";
 import { compareTime, lineTimes } from "../dates";
 import { amountsIn, spokenHints } from "../../shared/money";
-import { isPersonal, type Mention, OWNER, peopleCards, Roster, typedCalls } from "../names";
+import { isCall, isPersonal, type Mention, OWNER, peopleCards, Roster, typedCalls } from "../names";
 import type { Follow } from "../prompts";
 import { allOf, both, type Run } from "../run";
 import { findQuote, fingerprint, groupBy, isPlain, linesOf, pairs, similarity, unique } from "../text";
@@ -74,7 +74,7 @@ function toItem(run: Run, notes: PieceNotes, raw: RawFact): Item | null {
   // 有一句核对上了就够，对不上的那几句不要
   const good = quotes.some(q => q.proven) ? quotes.filter(q => q.proven) : quotes;
   return {
-    raw, material, speakers: notes.piece.speakers, projectId: material.projectId,
+    raw: { ...raw, audience: raw.audience.filter(isCall) }, material, speakers: notes.piece.speakers, projectId: material.projectId,
     quotes: unique(good.map(q => q.text)).map(text => ({ materialId: material.id, text })),
     lines: good.map(q => q.line),
     proven: good[0]!.proven,

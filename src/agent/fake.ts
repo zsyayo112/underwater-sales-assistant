@@ -21,7 +21,7 @@ import { talksPrice } from "../shared/money";
 import { bare, similarity, unique } from "./text";
 
 export type Fault = "超时" | "400" | "401" | "402" | "429" | "500" | "503" | "断网" | "空回答" | "坏 JSON" | "格式不对" | "截断";
-export type Step = "认人" | "对号" | "听错的字" | "分项目" | "归项目" | "读材料" | "合并" | "还算不算" | "通看" | "再核对" | "列待办" | "写稿" | "挑错" | "回答" | "摘要" | "看图";
+export type Step = "认人" | "对号" | "听错的字" | "分项目" | "归项目" | "读材料" | "合并" | "还算不算" | "通看" | "再核对" | "列待办" | "再看一眼" | "写稿" | "挑错" | "回答" | "摘要" | "看图";
 
 export interface FakeRequest {
   step: Step;
@@ -183,6 +183,7 @@ const DEFAULTS: Record<Step, (q: FakeRequest) => Reply> = {
   通看: () => ({ problems: [] }),
   再核对: q => ({ why: "通看时就是这么说的", verdict: q.user.includes("是不是一个意思") ? "一个意思" : "甲不能用了" }),
   列待办: planByMark,
+  再看一眼: () => ({ because: [], reason: "", whom: [], yes: false }),
   写稿: q => {
     const facts = [...part(q.user, "可以用的记录").matchAll(/^(R\d+)\. (?:[^：\n]*)：(.*?)（[^（）]*）$/gm)].slice(0, 3);
     const columns = part(q.user, "表格的列，照抄").split("\n")[0]?.split("、").filter(Boolean) ?? [];

@@ -164,6 +164,20 @@ describe("要去问人、回人，就得让他知道说的是什么；主要对�
     expect([knows("发送", follow), knows("询问")]).toEqual([[], []]);
   });
 
+  test("使用者说过“我去找我们做支架的”，“做支架的同事”就是自己人；没说过的、别人说的都不算", () => {
+    const maker = (text: string, who = OWNER) => [fact("找他", "要去问做没做过这种支架", { who, audience: [], quotes: [{ materialId: "m", text }] }), fact("预算", "他们预算只有三万", { audience: [] })];
+    const knows = (list: Fact[], to = "做支架的同事") => tellAsked(list, [asking(to, ["找他", "预算"])], { materials: [], people: [], product: "蓝湾公司", roster }).filter(f => f.audience.includes(to)).map(f => f.id);
+    expect(knows(maker("这个我得去找我们做支架的，看人家做过没有"))).toEqual(["找他"]);
+    expect([knows(maker("这个得找做支架的问问")), knows(maker("你去找我们做支架的", "周明远")), knows(maker("我得去找我们做支架的"), "周工的同事")]).toEqual([[], [], []]);
+  });
+
+  test("他自己让她做的事，做好了回他，他当然可以知道；给别人的、带着价的不行", () => {
+    const his = [fact("视频", "孔工让带一段放水的视频", { who: "孔工", audience: [], quotes: [{ materialId: "m", text: "让我带段放水的视频" }] }), fact("带价的", "孔工让带报价单", { who: "孔工", audience: [], quotes: [{ materialId: "m", text: "让我带份报价" }] }), fact("没说让她", "孔工要去看现场", { who: "孔工", audience: [], quotes: [{ materialId: "m", text: "周三去看现场" }] })];
+    const knows = (to: string) => tellAsked(his, [asking(to, his.map(f => f.id), "发送")], { materials: [], people: [], product: "蓝湾公司", roster }).filter(f => f.audience.includes(to)).map(f => f.id);
+    expect(knows("孔工")).toEqual(["视频"]);
+    expect(knows("周明远")).toEqual([]);
+  });
+
   test("同事来问客户那边的事：客户要什么也让他知道，不然答不了他；没来问的不多给", () => {
     const wants = [fact("他问的用途", "吴波问客户拿去做什么，还没答他", { who: "吴波", audience: ["吴波"] }), fact("要什么", "拿去跟水位对着看", { topic: "客户要什么" }), fact("预算", "预算只有三万", { topic: "客户要什么" }), fact("别的", "周三去现场", { topic: "时间" })];
     const wu = [{ name: "吴波", org: "蓝湾工程团队", quotes: [{ materialId: "m", text: "吴波（蓝湾工程团队）" }] }] as Person[];

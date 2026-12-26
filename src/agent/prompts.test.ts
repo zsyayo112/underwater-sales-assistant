@@ -40,7 +40,7 @@ describe("提示词换个客户也能用", () => {
     expect(people.length).toBeGreaterThan(20);
     expect(places.length).toBeGreaterThan(20);
     expect(amounts.length).toBeGreaterThan(10);
-    expect(written).toHaveLength(17);
+    expect(written).toHaveLength(18);
   });
 
   test.each(written.map(w => [w.split("\n")[0]!, w]))("%s：没有材料里的人名、地名、单位和金额", (_title, prompt) => {
