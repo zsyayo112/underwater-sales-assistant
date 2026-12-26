@@ -155,13 +155,14 @@ describe("故意没写的：只列真有可能误写进去的", () => {
     price("租船的钱", "租船大概要八千块钱", { status: "待确认", audience: [] }),
     price("吊车的钱", "吊车费用还没人说过", { audience: [] }),
     fact("旧期限", "样品周三前交", { subject: "样品的期限", status: "已过时", replacedBy: "期限", audience: [] }),
+    fact("旧样子", "样品大概想要木头的", { subject: "样品要哪种", status: "已过时", audience: [] }),
     fact("期限", "样品周一前交", { subject: "样品的期限", audience: ["周明远"] }),
     fact("开会", "周四上午开会", { subject: "开会", audience: [] }),
   ];
   const todos = [{ key: "设备|报价|周明远", factIds: ["设备的价", "设备的价按哪套"] }, { key: "样品|发送|孔工", factIds: ["期限"] }] as Todo[];
-  const leftOut = (to: string, factIds: string[]) => {
+  const leftOut = (to: string, factIds: string[], action = "发送") => {
     const run = { input: { projectId: "p", product: "蓝湾公司", habits: [], previous: { facts: [] } } } as unknown as Run;
-    const job: WriteJob = { draftId: "d", todoKey: "", what: "样品", about: "", action: "发送", to, via: null, kind: "消息", table: null, attached: null, due: null, factIds };
+    const job: WriteJob = { draftId: "d", todoKey: "", what: "样品", about: "", action, to, via: null, kind: "消息", table: null, attached: null, due: null, factIds };
     const known: Known = { facts, people: [], roster, materials: [], todos, follow: {} };
     return finishDraft(run, openBrief(run, job, known), {}).leftOut.map(x => `${x.what}：${x.why}`);
   };
@@ -170,8 +171,12 @@ describe("故意没写的：只列真有可能误写进去的", () => {
     expect(leftOut("孔工", [])).toEqual(["设备的价：只能告诉周明远", "检查的价：只能告诉周明远", "卡片上的预算：已经不算数"]);
   });
 
-  test("他已经看得到现在的说法，旧的就不提；数他没看过的旧价要提", () => {
-    expect(leftOut("周明远", ["期限"])).toEqual(["上回的总价：已经不算数", "租船的钱：还没定"]);
+  test("只是问外单位的人一件事：说了别给他的还是要列，别的价和这件事没关系，不列", () => {
+    expect(leftOut("孔工", [], "询问")).toEqual(["设备的价：只能告诉周明远"]);
+  });
+
+  test("他已经看得到现在的说法，旧的就不提；数他没看过的旧价要提；说不出数、说不出哪天的旧说法不提", () => {
+    expect(leftOut("周明远", ["期限", "旧样子"])).toEqual(["上回的总价：已经不算数", "租船的钱：还没定"]);
   });
 
   test("问自己公司的部门一个功能：价钱和它没关系，一条都不列；这件事自己的旧说法才列", () => {

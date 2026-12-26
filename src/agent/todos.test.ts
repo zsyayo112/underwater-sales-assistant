@@ -44,7 +44,8 @@ describe("列得不对，说清哪里不对，请它重列", () => {
   test("没有价却要现在就报：说了也不改，或者前面有一条正要去问，代码都让它等着，不会写出一条“价格发你了”", async () => {
     const quote = (m: Matter): Todo => ({ ...m.todos[1]!, state: "要做", waitingFor: undefined, write: [{ to: "贺旭", kind: "消息", about: "把机器的价格发他" }] });
     const stubborn = await planWith("机器报价", m => ({ todos: [quote(m)] }));
-    const askFirst = (to: string) => planWith("机器报价", m => ({ todos: [{ ...m.todos[0]!, action: "询问", to, title: "问机器的价怎么算", state: "要做", waitingFor: undefined }, quote(m)] }));
+    const settled = (m: Matter) => [m.from.at(-1)!]; // 只写报给谁的那条，不写还在等他回的那条
+    const askFirst = (to: string) => planWith("机器报价", m => ({ todos: [{ ...m.todos[0]!, action: "询问", to, title: "问机器的价怎么算", state: "要做", waitingFor: undefined, facts: settled(m) }, quote(m)] }));
     const asking = await askFirst("闫姐");
     expect([stubborn.asked.length, asking.asked.length]).toEqual([2, 1]);
     expect(todo(stubborn.result, QUOTE)).toMatchObject({ state: "在等", waitingFor: "贺旭", draftId: null });
@@ -169,6 +170,19 @@ describe("列得不对，说清哪里不对，请它重列", () => {
     expect(gate.requests[0]!.user).toMatch(/# 要跟进的\nR1\. .*西段也一起做.*【要跟进：没问清，还没照这个问过价，原来问的是 R2】\n[\s\S]*# 不能再用的说法\nR2\. .*只做东段/);
   });
 
+  test("要哪种还在等他回，就先去问公司里的人多少钱：问早了，请它改成等着；不改就由代码改", async () => {
+    const early = (m: Matter): Todo => ({ ...m.todos[0]!, action: "询问", to: "闫姐", title: "问闫姐机器怎么报", state: "要做", waitingFor: undefined, facts: m.from, write: [{ to: "闫姐", kind: "消息", about: "问机器的价" }] });
+    const fixed = await planWith("机器报价", (m, round) => (round > 1 ? {} : { todos: [early(m), m.todos[1]!] }));
+    expect(fixed.asked).toHaveLength(2);
+    expect(fixed.asked[1]!.user).toMatch(/“问闫姐机器怎么报”问早了：依据里的“[^”]+”还在等贺旭答复/);
+    expect(keys(fixed.result)).toEqual(keys((await ready()).first));
+    const stubborn = await planWith("机器报价", m => ({ todos: [early(m), m.todos[1]!] }));
+    expect(todo(stubborn.result, "机器报价|询问|闫姐")).toMatchObject({ state: "在等", waitingFor: "贺旭", draftId: null });
+    // 问的就是要等的那个人，不算早
+    const himself = await planWith("机器报价", m => ({ todos: [{ ...early(m), to: "贺旭", title: "问贺旭要不要加配件，加了才好报价" }, m.todos[1]!] }));
+    expect(himself.asked).toHaveLength(1);
+  });
+
   test("一直列得很好，就只问一次", async () => expect((await planWith("样例页", () => ({}))).asked).toHaveLength(1));
 });
 
@@ -189,7 +203,7 @@ describe("小毛病由代码直接改", () => {
     expect(pageFor(held.result)).toMatchObject({ to: "袁工", via: "贺旭", status: "可以用" });
     // 只列了"准备"，可是写好了要给谁的，就是发给他
     const only = await planWith("样例页", m => ({ todos: [{ ...m.todos[0]!, action: "准备", to: undefined, title: "做一页样例" }] }));
-    expect(todo(only.result, SEND)).toMatchObject({ to: "贺旭", state: "要做", draftId: only.result.drafts.find(d => d.to === "贺旭")!.id });
+    expect(todo(only.result, SEND)).toMatchObject({ to: "贺旭", title: "发样例页给贺旭", state: "要做", draftId: only.result.drafts.find(d => d.to === "贺旭")!.id });
     const price = await planWith("拍桥的价格", m => ({ todos: [m.todos[0]!, { ...m.todos[0]!, action: "等回复", state: "在等", waitingFor: "闫姐", write: [] }] }));
     expect(keys(price.result).filter(k => k.startsWith("拍桥的价格"))).toEqual([ASK]);
   });

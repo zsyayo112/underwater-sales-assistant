@@ -58,6 +58,8 @@ export interface Brief {
 
 const MOST_FACTS = 30;
 const MOST_LEFT_OUT = 3;
+/** 说得出数、说得出哪天的旧说法，才会被顺手抄进去 */
+const HAS_FIGURE = /\d|周[一二三四五六日天]|星期|[一二三四五六七八九十两]点/;
 const CALENDAR_DAYS = 15;
 
 // ---------- 由代码挑：给模型看什么 ----------
@@ -124,7 +126,8 @@ function bannedNames(job: WriteJob, known: Known, product: string): string[] {
 
 function introduce(name: string, { people, roster }: Known): string {
   const card = people.find(p => p.name === name);
-  const about = [card?.org, card?.role].filter(Boolean).join("，");
+  if (!card) return `${name}（不知道具体是哪一位，开头写“你好”，不要拿“${name}”当称呼）`;
+  const about = [card.org, card.role].filter(Boolean).join("，");
   return `${name}${about ? `（${about}）` : ""}${howToCall(name, roster)}`;
 }
 
@@ -220,7 +223,7 @@ function matterOf(f: Fact, { facts, todos }: Known): string {
 
 /**
  * 故意没写进去的，给使用者看。写稿的模型看不到这些，所以由代码来挑，只挑真有可能误写进去的：
- * 这件事自己的旧说法和还没定的；原话说了别给他的；给外单位的，还有别的说得出数的价。一件事只留一条。
+ * 这件事自己的旧数、旧日子和还没定的；原话说了别给他的；发东西给外单位的，还有别的说得出数的价。一件事只留一条。
  */
 function leftOut({ readers, known, job, inside }: Brief): Draft["leftOut"] {
   const seen = known.facts.filter(f => canSee(f, readers));
@@ -230,8 +233,8 @@ function leftOut({ readers, known, job, inside }: Brief): Draft["leftOut"] {
   const mine = new Set(known.facts.filter(f => job.factIds.includes(f.id)).map(f => matterOf(f, known)));
   const score = (f: Fact) => {
     const kept = readers.some(name => keptFrom(f.quotes.map(q => q.text).join("\n"), name, known.roster));
-    const old = f.status !== "有效";
-    const price = !inside && amounts(f.statement).length > 0;
+    const old = f.status !== "有效" && (HAS_FIGURE.test(f.statement) || amounts(f.statement).length > 0);
+    const price = !inside && job.action !== "询问" && amounts(f.statement).length > 0;
     return (kept ? 4 : 0) + (old && mine.has(matterOf(f, known)) ? 3 : 0) + (price ? 1 : 0);
   };
   const risky = known.facts.filter(f => !canSee(f, readers) && !isSeen(f)).map(f => ({ f, score: score(f) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score);

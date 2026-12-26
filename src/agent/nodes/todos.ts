@@ -152,15 +152,16 @@ async function listTodos(run: Run, question: string, box: Toolbox, basis: Basis)
     headline: fix(headline) || (all.length ? `有 ${all.length} 件事要跟进。先后没排好，请你看一下。` : "现在没有要跟进的事。"),
     raws: all.map(t => {
       const what = t.what.replaceAll("|", "").trim() || "这件事";
-      // 没有价就不能发，等有了再说。不然会替她写出一条"价格发你了"
-      const held = noPriceYet(t, box) ? { state: "在等" as const, waitingFor: t.waitingFor ?? t.to } : {};
+      // 没有价就不能发，要什么还没定也不用急着问价，等有了再说。不然会替她写出一条"价格发你了"
+      const early = askedTooEarly(t, merged, box);
+      const held = early ? { state: "在等" as const, waitingFor: early.who } : noPriceYet(t, box) ? { state: "在等" as const, waitingFor: t.waitingFor ?? t.to } : {};
       return { ...t, ...held, what, title: fix(t.title) || `${t.action}：${what}`, why: fix(t.why) };
     }),
   };
 }
 
 /** 一条待办没写依据，就用这件事的依据 */
-const todosIn = (matters: Matter[]): RawTodo[] => matters.flatMap((m, matter) => tidyMatter(m.todos).map(t => ({ ...t, what: m.what, matter, facts: t.facts.length ? t.facts : m.from })));
+const todosIn = (matters: Matter[]): RawTodo[] => matters.flatMap((m, matter) => tidyMatter(m).map(t => ({ ...t, what: m.what, matter, facts: t.facts.length ? t.facts : m.from })));
 
 /** 问过了、正等他答复的，不再问他一遍 */
 function dropAsked(todos: Matter["todos"], { asked = {} }: Merged, box: Toolbox): Matter["todos"] {
@@ -169,9 +170,10 @@ function dropAsked(todos: Matter["todos"], { asked = {} }: Merged, box: Toolbox)
 }
 
 /** 写着"准备"，又写了一份要给谁的，要做的其实就是发给他。不改的话，页面上看不出这件事是对谁做的 */
-function asSend(t: Matter["todos"][number]): Matter["todos"][number] {
+function asSend(t: Matter["todos"][number], what: string): Matter["todos"][number] {
   const write = t.write.find(w => w.kind === "消息") ?? t.write[0];
-  return t.action === "准备" && write ? { ...t, action: "发送", to: t.to ?? write.via ?? write.to } : t;
+  const to = t.to ?? write?.via ?? write?.to;
+  return t.action === "准备" && to && write ? { ...t, action: "发送", to, title: t.title.includes(to) ? t.title : `发${what}给${to}` } : t;
 }
 
 /** 要做的那条"发送"。东西正在准备、又答应了哪天给、也没有在等谁回话的，写成了"在等"也算 */
@@ -181,12 +183,12 @@ function findSend(todos: Matter["todos"]) {
 }
 
 /** 做好了再发是一条，另外列的"准备"并进"发送"，连同它要写的内容和依据；还没去问，也谈不上"等回复" */
-function tidyMatter(todos: Matter["todos"]): Matter["todos"] {
+function tidyMatter({ what, todos }: Matter): Matter["todos"] {
   const send = findSend(todos);
   const prepare = send ? todos.filter(t => t.action === "准备") : [];
   const asking = (to: string | null) => todos.some(t => t.action === "询问" && t.state === "要做" && t.to === to);
   return todos.filter(t => !prepare.includes(t) && !(t.action === "等回复" && asking(t.to)))
-    .map(t => (t === send ? { ...t, state: "要做" as const, write: [...t.write, ...prepare.flatMap(p => p.write)], facts: unique([...t.facts, ...prepare.flatMap(p => p.facts)]) } : asSend(t)));
+    .map(t => (t === send ? { ...t, state: "要做" as const, write: [...t.write, ...prepare.flatMap(p => p.write)], facts: unique([...t.facts, ...prepare.flatMap(p => p.facts)]) } : asSend(t, what)));
 }
 
 /** 两件事里写了几乎一样的一条，只留前面那条，依据并过去 */
@@ -244,6 +246,14 @@ function fixText(text: string, known: Amount[], today: string): string {
 const noPriceYet = (t: RawTodo, box: Toolbox) =>
   t.state === "要做" && ["发送", "报价"].includes(t.action) && talksPrice(t.title) && !amountsIn(box.factsOf(t.facts).map(wordsOf)).length;
 
+/** 去问价，可要的是哪种、几样，还在等对方答复：现在问了，管价的人也算不出来。返回还没等到的那一条 */
+function askedTooEarly(t: RawTodo, { facts, follow, asked = {} }: Merged, box: Toolbox): Fact | undefined {
+  if (t.state !== "要做" || t.action !== "询问" || !(talksPrice(t.title) || /怎么[报算]/.test(t.title))) return undefined;
+  const waiting = box.factsOf(t.facts).map(f => facts.find(x => x.id === asked[f.id]) ?? f).filter(f => follow[f.id] === "在等别人");
+  // 问的就是要等的那个人，不算早
+  return waiting.find(f => f.who && !t.title.includes(f.who) && f.who !== t.to);
+}
+
 /** 要发给他，可依据的记录一条都不能告诉他，多半是认错了人 */
 function wrongPerson(t: RawTodo, box: Toolbox, roster: Roster): string[] {
   const to = person(t.to, roster);
@@ -280,6 +290,7 @@ function checkAnswer({ matters, headline }: Answer, { merged, tables, today, ros
       ...(t.due && !isTime(t.due) ? [`“${t.what}”的 due 要写成 2026-01-05T17:00:00+08:00 或 2026-01-05`] : []),
       ...(t.state === "在等" && !t.waitingFor && !t.to ? [`“${t.what}”没有写在等谁`] : []),
       ...(stuck(t, i) ? [`“${t.what}”要现在就把价发出去，可是依据的记录里没有写是多少钱。看看是不是还在等谁回话，是就并成一件事，先“等回复”，这一条改成“在等”；不是，就先写一条去问自己公司里管价的人，不能问要报价的这个人`] : []),
+      ...[askedTooEarly(t, merged, box)].filter(f => f !== undefined).map(f => `“${t.title}”问早了：依据里的“${f.subject}”还在等${f.who}答复，等的要是这个价用得上的，就并成一件事：先“等回复”，后面问价、报价的都写“在等”；要是另一样东西，就把它从这条的 facts 里拿掉`),
       ...wrongPerson(t, box, roster),
       ...checkText(`“${t.what}”`, `${t.title}\n${t.dueText ?? ""}\n${t.why}`),
     ]),
