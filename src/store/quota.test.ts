@@ -11,6 +11,7 @@ beforeEach(() => {
   vi.stubEnv("RUNS_PER_HOUR", "3");
   vi.stubEnv("ASKS_PER_HOUR", "2");
   vi.stubEnv("RUNS_PER_DAY", "5");
+  vi.stubEnv("ASKS_PER_DAY", "4");
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -56,11 +57,20 @@ test("全站每天：按北京时间零点重新算，不是这台电脑的零�
   at("2026-12-25T17:59:00+08:00"); // 夏威夷 12-24 23:59
   expect(["甲", "乙", "丙", "丁", "戊"].map(visitor => store.takeQuota(visitor, "整理").ok)).toEqual([true, true, true, true, true]);
   expect(store.takeQuota("己", "整理")).toMatchObject({ ok: false, left: 0, message: expect.stringContaining("明天") });
-  expect(store.takeQuota("己", "提问").ok).toBe(true); // 提问不受这个影响
+  expect(store.takeQuota("己", "提问").ok).toBe(true); // 提问另外算
   at("2026-12-25T18:01:00+08:00"); // 夏威夷已经是第二天，北京还是 25 日
   expect(store.takeQuota("己", "整理").ok).toBe(false);
   at("2026-12-26T00:00:00+08:00");
   expect(store.takeQuota("己", "整理").ok).toBe(true);
+});
+
+test("提问也有全站每天的上限：换很多个访客来刷，到数就停，整理不受影响", () => {
+  const store = open();
+  expect(["甲", "乙", "丙", "丁"].map(visitor => store.takeQuota(visitor, "提问").ok)).toEqual([true, true, true, true]);
+  expect(store.takeQuota("戊", "提问")).toMatchObject({ ok: false, left: 0, message: expect.stringContaining("今天大家一共提问了 4 次") });
+  expect(store.takeQuota("戊", "整理").ok).toBe(true);
+  at("2026-12-26T00:00:00+08:00");
+  expect(store.takeQuota("戊", "提问").ok).toBe(true);
 });
 
 test("清空自己的数据，不会把次数也清掉", () => {
@@ -73,7 +83,7 @@ test("清空自己的数据，不会把次数也清掉", () => {
 
 test("没填环境变量用默认的数；填 0 就是一次都不让用", () => {
   const store = open();
-  for (const name of ["RUNS_PER_HOUR", "ASKS_PER_HOUR", "RUNS_PER_DAY"]) vi.stubEnv(name, "");
+  for (const name of ["RUNS_PER_HOUR", "ASKS_PER_HOUR", "RUNS_PER_DAY", "ASKS_PER_DAY"]) vi.stubEnv(name, "");
   expect([store.takeQuota("甲", "整理").left, store.takeQuota("甲", "提问").left]).toEqual([9, 59]);
   vi.stubEnv("RUNS_PER_DAY", "0");
   expect(store.takeQuota("甲", "整理").ok).toBe(false);

@@ -26,7 +26,7 @@ export function tempFolder(): { path: string; remove(): void } {
 /** 网站的后端，只换了资料库放哪里、用哪个闸口 */
 export function openBackend(file: string, gate: ModelGate, options: Partial<QueueOptions> = {}): Room {
   // 测试要连着点很多次。用到的时候才读，所以现在改就行
-  for (const name of ["RUNS_PER_HOUR", "RUNS_PER_DAY", "ASKS_PER_HOUR"]) process.env[name] = "1000000";
+  for (const name of ["RUNS_PER_HOUR", "RUNS_PER_DAY", "ASKS_PER_HOUR", "ASKS_PER_DAY"]) process.env[name] = "1000000";
   const store = openStore(file);
   // 不用示例材料预先跑好的小块：那样省下来的请求，不是这次跑出来的
   const queue = openQueue(file, { preparedFile: "", ...options });
