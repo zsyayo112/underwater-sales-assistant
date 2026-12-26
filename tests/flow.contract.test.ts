@@ -1089,7 +1089,7 @@ describe("和资料库、排队连起来", () => {
     // 示例材料有一份预先跑好的结果，这里要数请求数，不用它
     cpSync("data/scene-b", join(dir, "data", "scene-b"), { recursive: true });
     const store = openStore(path, { dataDir: join(dir, "data") });
-    const queue = openQueue(path, { heartbeatMs: 10, staleMs: 80, preparedFile: join(dir, "没有这个文件") });
+    const queue = openQueue(path, { heartbeatMs: 10, staleMs: 80, preparedIn: join(dir, "没有这个文件夹") });
     open.push(store, queue);
     const work = async ({ runId, visitorId: v, projectId, hooks }: Job) => {
       const { facts, todos, drafts } = store.knowledge(v, projectId);

@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 import type { z } from "zod";
-import { VISITOR_HEADER } from "../shared/api";
+import { PROJECT_HEADER, VISITOR_HEADER } from "../shared/api";
 import { assistant } from "./assistant";
 import { explain, Refusal } from "./errors";
 
@@ -11,6 +11,7 @@ const KEEP_SECONDS = 7 * 24 * 3600;
 const MAX_BYTES = 10 * 1024 * 1024;
 
 export interface Call<P> {
+  /** 东西放在谁名下：哪个访客、看的是哪一场 */
   visitor: string;
   params: P;
   request: NextRequest;
@@ -26,9 +27,10 @@ export function route<P = object>(handle: (call: Call<P>) => unknown) {
     const visitor = known ?? randomUUID();
     const response = await answer(request, async () => {
       refuseOtherSites(request);
-      assistant().store.openVisitor(visitor);
+      const room = roomFor(visitor, request);
+      assistant().store.openVisitor(room);
       return handle({
-        visitor, request,
+        visitor: room, request,
         params: await context.params,
         body: async schema => check(schema, await readBytes(request)),
         form: async () => new Response(await readBytes(request), { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData(),
@@ -38,6 +40,13 @@ export function route<P = object>(handle: (call: Call<P>) => unknown) {
     remember(response, visitor, request);
     return response;
   };
+}
+
+/** 照他开着的项目，找到是哪一场。没带、或者项目已经没了，就是第一场 */
+function roomFor(visitor: string, request: NextRequest): string {
+  const wanted = request.nextUrl.searchParams.get("project") ?? request.headers.get(PROJECT_HEADER);
+  const all = assistant().store.everyProject(visitor);
+  return (all.find(({ project }) => project.id === wanted) ?? all[0]!).room;
 }
 
 async function answer(request: NextRequest, work: () => Promise<unknown>): Promise<NextResponse> {

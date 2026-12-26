@@ -21,7 +21,8 @@ export function pageState(visitor: string, wanted: string | null): PageState {
   const shown = new Set([PRODUCT_ID, ...materials.map(material => material.id)]);
 
   return {
-    ...knowledge, facts, projects, projectId, materials, product, pretendPrimaryDown,
+    ...knowledge, facts, projectId, materials, product, pretendPrimaryDown,
+    projects: store.everyProject(visitor).map(({ project }) => project),
     todos: connect(todos),
     now: now ?? beijing(),
     nowIsSet: now !== null,

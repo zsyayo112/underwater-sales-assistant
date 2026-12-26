@@ -8,7 +8,7 @@ import { openItems, type Basis, type Kinds, type Row } from "./items";
 import { saveKnowledge } from "./knowledge";
 import { spend, takeQuota } from "./quota";
 import { openSearch } from "./search";
-import { fillSample } from "./seed";
+import { fillSample, ownerOf, roomsOf, sampleProject } from "./seed";
 import { atomic, openDb } from "./tables";
 import { beijing } from "./time";
 
@@ -109,6 +109,10 @@ export function openStore(path: string, { dataDir = "data", many = 5_000 } = {})
     },
 
     projects: visitor => items.list(visitor, "project"),
+    everyProject: visitor => roomsOf(ownerOf(visitor)).flatMap(room => {
+      const projects = items.list(room, "project");
+      return (projects.length ? projects : [sampleProject(room, dataDir)]).map(project => ({ room, project }));
+    }),
     addProject: (visitor, project) => void items.save(visitor, "project", project),
 
     materials: (visitor, { projectId, includeRemoved = false } = {}) =>
@@ -167,7 +171,7 @@ export function openStore(path: string, { dataDir = "data", many = 5_000 } = {})
     saveChatSummary: (visitor, projectId, text, upTo) => void items.save(visitor, "summary", { id: projectId, projectId, text, upTo }),
 
     lookup: openSearch(db, join(dataDir, "product.txt")),
-    takeQuota: (visitor, what, count) => takeQuota(db, visitor, what, count),
+    takeQuota: (visitor, what, count) => takeQuota(db, ownerOf(visitor), what, count),
     spend: yuan => spend(db, yuan),
     close: () => db.close(),
   };

@@ -5,7 +5,7 @@ import type {
 } from "@/src/shared/api";
 import type { ChatTurn, Draft, Fact, Habit, Material, Person, Project, RunView, Todo } from "@/src/shared/types";
 import { keep, recall } from "./saved";
-import { VISITOR_HEADER } from "./shared-names";
+import { PROJECT_HEADER, VISITOR_HEADER } from "./shared-names";
 
 export interface Backend {
   /** 第一次打开还不知道有哪些项目，传 null，由后端挑一个 */
@@ -42,7 +42,9 @@ async function send(method: string, path: string, body?: object): Promise<Respon
   const isForm = body instanceof FormData;
   const headers = new Headers(body && !isForm ? { "content-type": "application/json" } : undefined);
   const visitor = recall("visitor");
+  const project = recall("project");
   if (visitor) headers.set(VISITOR_HEADER, visitor);
+  if (project) headers.set(PROJECT_HEADER, project);
   const response = await fetch(path, { method, headers, body: isForm ? body : body && JSON.stringify(body), cache: "no-store" });
   const told = response.headers.get(VISITOR_HEADER);
   if (told && told !== visitor) keep("visitor", told);

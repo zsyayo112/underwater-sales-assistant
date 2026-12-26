@@ -37,12 +37,11 @@ function useNow(state: PageState | null): number {
   return base ? toMs(base) + (isSet ? 0 : passed) : 0;
 }
 
-/** 刷新以后还在同一个项目。写进网址，也记在浏览器里：嵌在别的网站里时，刷新会把网址还原 */
-function rememberProject(id: string, demo: boolean) {
+/** 刷新以后还在同一个项目。除了记在浏览器里，也写进网址，发给别人能直接打开 */
+function showInAddress(id: string) {
   const url = new URL(window.location.href);
   url.searchParams.set("project", id);
   window.history.replaceState(null, "", url.pathname + url.search);
-  if (!demo) keep("project", id);
 }
 
 /** 网址里记的项目可能已经清掉了，这时候打开第一个，不要停在报错上 */
@@ -95,8 +94,9 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
     const next = await loadProject(await ready, project.current);
     // 连着点了几个项目时只认最后一次，免得先发的后到，盖掉新的
     if (mine === latest.current) {
-      if (project.current && project.current !== next.projectId) rememberProject(next.projectId, demo);
+      if (project.current && project.current !== next.projectId) showInAddress(next.projectId);
       project.current = next.projectId;
+      if (!demo) keep("project", next.projectId);
       setState(next);
       setLoadError(null);
     }
@@ -183,8 +183,11 @@ export function useAssistant(demo: boolean, scenario: string | null, firstProjec
 
   const switchProject = useCallback(async (id: string) => {
     project.current = id;
+    if (!demo) keep("project", id);
     setRunProblem(null);
-    rememberProject(id, demo);
+    setToast(null); // "去掉了，恢复"说的是上一个项目里的事
+    showInAddress(id);
+    window.scrollTo({ top: 0 });
     await load().catch(error => setToast({ text: messageOf(error) }));
   }, [load, demo]);
 

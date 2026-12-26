@@ -12,7 +12,7 @@ import { POST as startRun } from "@/app/api/runs/route";
 import { POST as editSettings } from "@/app/api/settings/route";
 import { GET as getState } from "@/app/api/state/route";
 import { POST as editTodo } from "@/app/api/todos/[id]/route";
-import { PageState, VISITOR_HEADER } from "../shared/api";
+import { PageState, PROJECT_HEADER, VISITOR_HEADER } from "../shared/api";
 import type { ModelGate } from "../shared/contracts";
 import { openStore } from "../store/db";
 import { openQueue } from "../store/queue";
@@ -116,6 +116,51 @@ describe("打开页面", () => {
     expect((await lin(getState, { query: `?project=${wharf.id}` })).data.projectId).toBe(wharf.id);
   });
 
+  test("示例有三场拜访：点项目名换过去，各有各的材料、结果和现在", async () => {
+    const lin = browser();
+    const bridge = (await lin(getState)).data;
+    expect(bridge.projects.map((p: { id: string }) => p.id)).toEqual(["bridge", "university", "reservoir"]);
+    for (const [id, now] of [["university", "2026-12-16T15:30:00+08:00"], ["reservoir", "2026-12-22T17:45:00+08:00"]] as const) {
+      const { data } = await lin(getState, { query: `?project=${id}` });
+      expect(PageState.parse(data)).toMatchObject({ projectId: id, now, projects: bridge.projects });
+      expect(data.materials).toHaveLength(5);
+      expect(data.materials.every((m: { projectId: string }) => m.projectId === id)).toBe(true);
+    }
+    expect((await lin(getState)).data).toEqual(bridge);
+  });
+
+  test("在哪一场里改的，就只改那一场；别的编号混不进来", async () => {
+    const lin = browser();
+    const inside = (project: string, options: Options = {}): Options => ({ ...options, headers: { [PROJECT_HEADER]: project } });
+    await lin(getState);
+    const added = (await lin(addMaterial, inside("reservoir", post({ ...note, projectId: "reservoir" })))).data;
+    await lin(editSettings, inside("reservoir", patch("", { now: "2026-12-25T10:00:00+08:00" })));
+    const at = async (project: string) => (await lin(getState, inside(project))).data;
+    expect([(await at("bridge")).materials.length, (await at("reservoir")).materials.length]).toEqual([5, 6]);
+    expect([(await at("bridge")).now, (await at("reservoir")).now]).toEqual(["2026-12-18T14:10:00+08:00", "2026-12-25T10:00:00+08:00"]);
+    // 拿着水库的编号去改桥，找不到
+    expect((await lin(editMaterial, inside("bridge", patch(added.id, { version: 1, patch: { removed: true } })))).status).toBe(404);
+    expect((await lin(addMaterial, inside("bridge", post({ ...note, projectId: "reservoir" })))).status).toBe(404);
+    // 清空也只清开着的那一场
+    await lin(addMaterial, inside("bridge", post(note)));
+    await lin(reset, inside("reservoir", { method: "POST" }));
+    expect([(await at("bridge")).materials.length, (await at("reservoir")).materials.length]).toEqual([6, 5]);
+    // 不认识的项目，就打开第一场
+    expect((await at("no-such-project")).projectId).toBe("bridge");
+  });
+
+  test("自己建的项目放在建的时候正看着的那一场里，从哪一场都能打开", async () => {
+    const lin = browser();
+    await lin(getState);
+    const mine = (await lin(addProject, post({ name: "码头", code: null }, { headers: { [PROJECT_HEADER]: "reservoir" } }))).data;
+    const { data } = await lin(getState);
+    expect(data.projectId).toBe("bridge");
+    expect(data.projects.map((p: { name: string }) => p.name).at(-1)).toBe("码头");
+    const opened = (await lin(getState, { query: `?project=${mine.id}` })).data;
+    expect(opened).toMatchObject({ projectId: mine.id, now: "2026-12-22T17:45:00+08:00", materials: [], isSample: false });
+    expect((await browser()(getState, { query: `?project=${mine.id}` })).data.projectId).toBe("bridge"); // 别人打不开
+  });
+
   test("拨时间、清空，都马上生效", async () => {
     const lin = browser();
     await lin(getState);
@@ -191,6 +236,14 @@ describe("重新整理", () => {
     expect((await start(lin)).data.reused).toBe(false); // 第 2 次还有
     await lin(addMaterial, post(note));
     expect((await start(lin)).data.reused).toBe(true); // 用完了，但正在排队的那次还能看
+  });
+
+  test("三场合起来算次数，换一场不会多出来", async () => {
+    vi.stubEnv("RUNS_PER_HOUR", "1");
+    const lin = browser();
+    await lin(getState);
+    expect((await start(lin)).status).toBe(200);
+    expect(await lin(startRun, post({ projectId: "reservoir" }, { headers: { [PROJECT_HEADER]: "reservoir" } }))).toMatchObject({ status: 429, data: { code: "too_many" } });
   });
 
   test("次数用完，又没有在跑的：说明什么时候可以再来", async () => {

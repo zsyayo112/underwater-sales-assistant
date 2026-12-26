@@ -1,6 +1,7 @@
 // 一小块一小块地做，每块只做一次。
 // key 由内容算出来，做完就存：停止、断电、去掉再恢复，再来时直接用存好的。
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { StoppedError } from "../shared/contracts";
@@ -55,15 +56,15 @@ interface Waiting {
 }
 
 /** 示例材料预先跑好的小块，谁都能用：第一次点"重新整理"，没变过的材料就不用再问模型 */
-function readPrepared(file: string): Map<string, string> {
-  if (!existsSync(file)) return new Map();
-  const all = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
-  return new Map(Object.entries(all).map(([key, result]) => [key, JSON.stringify(result)]));
+function readPrepared(folder: string): Map<string, string> {
+  const files = existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith(".pieces.json")) : [];
+  const all = files.flatMap(name => Object.entries(JSON.parse(readFileSync(join(folder, name), "utf8")) as Record<string, unknown>));
+  return new Map(all.map(([key, result]) => [key, JSON.stringify(result)]));
 }
 
 /** me 是这个进程的名字；stillOn 告诉我们这次整理还要不要往下做 */
-export function openPieces(db: DatabaseSync, me: string, limits: Limits, checkEveryMs: number, preparedFile: string, stillOn: (run: Run) => boolean) {
-  const prepared = readPrepared(preparedFile);
+export function openPieces(db: DatabaseSync, me: string, limits: Limits, checkEveryMs: number, preparedIn: string, stillOn: (run: Run) => boolean) {
+  const prepared = readPrepared(preparedIn);
   const look = db.prepare(`
     select result, owner <> $me and owner in (select worker from alive) as elsewhere
     from piece where visitor = $visitor and key = $key`);

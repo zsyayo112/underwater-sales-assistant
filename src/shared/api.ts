@@ -8,6 +8,8 @@ import { Change, ChatTurn, Draft, Fact, Habit, Material, MaterialKind, Person, P
  * 所以每次回应都在这个头里带上访客编号，网页记下来，以后每次请求再用同一个头带回去。
  */
 export const VISITOR_HEADER = "x-visitor";
+/** 现在开着哪个项目。每次请求都带上，后端照它找到东西放在哪：示例有三场拜访，一场一份 */
+export const PROJECT_HEADER = "x-project";
 
 /** GET /api/state?project=项目编号 → 整个页面要用的数据 */
 export const PageState = z.object({
@@ -15,6 +17,7 @@ export const PageState = z.object({
   /** 演示时把"现在"拨过；false 表示用真实时间 */
   nowIsSet: z.boolean(),
   pretendPrimaryDown: z.boolean(),
+  /** 能打开的全部项目：三场示例，和他自己建的 */
   projects: z.array(Project),
   projectId: z.string(),
   headline: z.string().nullable(),
@@ -113,4 +116,4 @@ export type EditPerson = z.infer<typeof EditPerson>;
 export const EditSettings = z.object({ now: z.string().nullable(), pretendPrimaryDown: z.boolean() }).partial();
 export type EditSettings = z.infer<typeof EditSettings>;
 
-/** POST /api/reset → 清空自己的数据，回到示例 */
+/** POST /api/reset → 清空现在这一场里自己加的、改的，回到示例。另外两场不动 */

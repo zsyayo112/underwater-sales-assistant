@@ -1,5 +1,5 @@
 "use client";
-// 页面最下面：清掉自己加的、改的，恢复示例
+// 页面最下面：清掉这个项目里自己加的、改的，恢复示例
 import { useState } from "react";
 import { useApp } from "./app-context";
 import { Button } from "./ui";
@@ -19,7 +19,7 @@ export function Footer() {
     <footer className="mt-16 border-t border-line pt-2">
       {asking ? (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <p>你加的、改的都会清掉，不能恢复。</p>
+          <p>你在这里加的、改的都会清掉，不能恢复。</p>
           <Button onClick={reset}>清掉</Button>
           <Button look="quiet" onClick={() => setAsking(false)}>取消</Button>
         </div>

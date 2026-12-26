@@ -182,6 +182,11 @@ export interface Store {
   saveSettings(visitorId: string, patch: Partial<VisitorSettings>): VisitorSettings;
 
   projects(visitorId: string): Project[];
+  /**
+   * 他能打开的全部项目，和每个项目放在哪间屋子。示例有三场拜访，一场一间，见 seed.ts；
+   * 他自己建的，在建的时候正看着的那间。别的方法要的 visitorId，都给屋子的名字
+   */
+  everyProject(visitorId: string): { room: string; project: Project }[];
   addProject(visitorId: string, project: Project): void;
 
   materials(visitorId: string, opts?: { projectId?: string; includeRemoved?: boolean }): Material[];

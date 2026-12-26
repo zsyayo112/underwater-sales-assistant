@@ -1,5 +1,5 @@
-// 把示例材料用真的模型预先跑一遍：npm run prerun [-- 放到哪个文件夹]
-// 产出两份，都放在 data/prerun：
+// 把示例材料用真的模型预先跑一遍：npm run prerun -- scene-b [放到哪个文件夹]
+// 一次跑一场。产出两份，都放在 data/prerun：
 //   scene-b.json         新访客一打开就看到的结果
 //   scene-b.pieces.json  每一小块的结果。第一次点"重新整理"，没变过的材料就不用再问模型
 // 走的是和线上一样的资料库、排队和流程。FAKE_MODEL=1 时用假模型试脚本，结果默认放到 .data/tmp/prerun。
@@ -14,22 +14,27 @@ import { startWork } from "../src/server/work";
 import type { RunView } from "../src/shared/types";
 import { openStore } from "../src/store/db";
 import { openQueue } from "../src/store/queue";
+import { roomsOf, SAMPLES } from "../src/store/seed";
 import { beijing } from "../src/store/time";
 
-const SCENE = "scene-b";
 const fake = process.env.FAKE_MODEL === "1";
-const out = process.argv[2] ?? (fake ? join(".data", "tmp", "prerun") : join("data", "prerun"));
+const [scene, out = fake ? join(".data", "tmp", "prerun") : join("data", "prerun")] = process.argv.slice(2);
+const nth = SAMPLES.findIndex(name => name === scene);
+if (nth < 0) {
+  console.error(`要跑哪一场？${SAMPLES.join("、")}，选一个写在后面`);
+  process.exit(1);
+}
 const room = join(".data", "tmp", `prerun-${process.pid}`);
 const file = join(room, "assistant.db");
 
 // 示例材料单独放一份，不带上次预先跑好的结果：每次都从头跑
-for (const part of [SCENE, "product.txt"]) cpSync(join("data", part), join(room, "data", part), { recursive: true });
+for (const part of [scene!, "product.txt"]) cpSync(join("data", part), join(room, "data", part), { recursive: true });
 const store = openStore(file, { dataDir: join(room, "data") });
-const queue = openQueue(file, { preparedFile: "" });
+const queue = openQueue(file, { preparedIn: "" });
 useAssistant({ store, queue, gate: fake ? fakeGate() : openGate(), product: readFileSync("data/product.txt", "utf8") });
 startWork();
 
-const VISITOR = "prerun";
+const VISITOR = roomsOf("prerun")[nth]!;
 store.openVisitor(VISITOR);
 const project = store.projects(VISITOR)[0]!.id;
 
@@ -70,8 +75,8 @@ try {
   const pieces = db.prepare("select key, result from piece where result is not null order by key").all() as { key: string; result: string }[];
   db.close();
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, `${SCENE}.json`), JSON.stringify(result, null, 1) + "\n");
-  writeFileSync(join(out, `${SCENE}.pieces.json`), JSON.stringify(Object.fromEntries(pieces.map(p => [p.key, JSON.parse(p.result)])), null, 1) + "\n");
+  writeFileSync(join(out, `${scene}.json`), JSON.stringify(result, null, 1) + "\n");
+  writeFileSync(join(out, `${scene}.pieces.json`), JSON.stringify(Object.fromEntries(pieces.map(p => [p.key, JSON.parse(p.result)])), null, 1) + "\n");
   console.log(`存好了：${facts.length} 条结论，${todos.length} 件待办，${drafts.length} 份稿子，${pieces.length} 小块 → ${out}`);
 } catch (error) {
   console.error(error);

@@ -29,7 +29,7 @@ export function openBackend(file: string, gate: ModelGate, options: Partial<Queu
   for (const name of ["RUNS_PER_HOUR", "RUNS_PER_DAY", "ASKS_PER_HOUR", "ASKS_PER_DAY"]) process.env[name] = "1000000";
   const store = openStore(file);
   // 不用示例材料预先跑好的小块：那样省下来的请求，不是这次跑出来的
-  const queue = openQueue(file, { preparedFile: "", ...options });
+  const queue = openQueue(file, { preparedIn: "", ...options });
   let finish = async () => {};
   const shared: Queue = { ...queue, start: work => (finish = queue.start(work)) };
   useAssistant({ store, queue: shared, gate, product: readFileSync("data/product.txt", "utf8") });

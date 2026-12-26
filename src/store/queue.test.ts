@@ -80,17 +80,18 @@ describe("预先跑好的小块", () => {
   test("示例材料不用再做，谁都能用；没预先跑过的照常做", async () => {
     const folder = tempFolder();
     cleanups.push(folder.remove);
-    const file = folder.file("pieces.json");
-    writeFileSync(file, JSON.stringify({ "读 块0": { facts: ["预先跑好的"] } }));
-    const t = setup({ preparedFile: file });
+    writeFileSync(folder.file("一场.pieces.json"), JSON.stringify({ "读 块0": { facts: ["预先跑好的"] } }));
+    writeFileSync(folder.file("另一场.pieces.json"), JSON.stringify({ "读 块1": { facts: ["也是预先跑好的"] } }));
+    const t = setup({ preparedIn: folder.path });
     t.start();
     for (const visitor of ["甲", "乙"]) {
       t.store.openVisitor(visitor);
-      t.addBlocks(visitor, 2);
+      t.addBlocks(visitor, 3);
       await t.reach(visitor, t.add(visitor).run.id, "完成");
-      expect(t.got.get(`${visitor} bridge`)).toContainEqual({ facts: ["预先跑好的"] });
-      expect(t.made).toContain(`${visitor} 块1`);
+      expect(t.got.get(`${visitor} bridge`)).toEqual(expect.arrayContaining([{ facts: ["预先跑好的"] }, { facts: ["也是预先跑好的"] }]));
+      expect(t.made).toContain(`${visitor} 块2`);
       expect(t.made).not.toContain(`${visitor} 块0`);
+      expect(t.made).not.toContain(`${visitor} 块1`);
     }
   });
 });
