@@ -278,7 +278,8 @@ interface Check {
  */
 function mustCheck(all: Fact[], follow: Merged["follow"], roster: Roster): Check[] {
   const alive = all.filter(f => f.status === "有效");
-  const people = new Map(alive.map(f => [f, roster.mentionedIn(wordsOf(f)).filter(name => name !== OWNER)]));
+  // 结论里不一定写着是谁说的，所以说话的人也算上
+  const people = new Map(alive.map(f => [f, roster.mentionedIn(`${wordsOf(f)}\n${f.who ?? ""}`).filter(name => name !== OWNER)]));
   const prices = new Map(alive.map(f => [f, amounts(f.statement)]));
   // 自己就在问价的，要看的是有没有答案；别的带着价的，先看这个价还能不能用
   const isPrice = (f: Fact) => prices.get(f)!.length > 0 && !["没问清", "在等别人"].includes(follow[f.id] ?? "");
@@ -309,15 +310,31 @@ interface Doubt {
   reason: string;
 }
 
+/** 单独问过的一条。没有 doubt 就是还算数，basis 是凭哪一条这么说的 */
+interface Answer {
+  check: Check;
+  doubt?: Doubt;
+  basis?: Fact;
+}
+
 /** 点名的一条一条单独问。放在一张单子里问过，前几条答了"没有"，后面就跟着全答"没有" */
-async function askStill(run: Run, { fact, kind, clues }: Check, roster: Roster): Promise<Doubt[]> {
+async function askStill(run: Run, check: Check, roster: Roster): Promise<Answer> {
+  const { fact, kind, clues } = check;
   // "问到了""算好了"这样的话，转述时常常丢了，光看转述认不出是回话，所以后来这几条带上原话
   const later = clues.map((f, i) => `${i + 1}. ${describeFact(f)}\n   ${quotesOf(f)}`).join("\n");
   const list = `# 这一条\n${describeFact(fact)}\n\n# 可能有关系的几条\n${later}`;
   const how: Ask<{ yes: boolean; because: number | null; reason: string }> = kind === "没问清" ? ANSWERED : STILL;
   const { yes, because, reason } = await askJson(run, how, `${list}\n${roster.whoIsWho(list)}\n\n# 要回答的\n${STILL_ASKS[kind]}`);
-  const by = yes && clues[(because ?? 0) - 1];
-  return by ? [{ fact, because: by, as: "不能用", reason: withoutNumbers(reason, clues) }] : [];
+  const basis = clues[(because ?? 0) - 1];
+  return { check, basis, ...(yes && basis && { doubt: { fact, because: basis, as: "不能用", reason: withoutNumbers(reason, clues) } }) };
+}
+
+/** 说"还在等清单"，凭的是便签上那句"还没收到"，可那句自己也过时了：把过时的拿掉，再问一次 */
+async function askEach(run: Run, checks: Check[], roster: Roster): Promise<Doubt[]> {
+  const first = await allOf(checks, c => askStill(run, c, roster));
+  const gone = new Set(first.flatMap(a => (a.doubt ? [a.doubt.fact] : [])));
+  const again = first.filter(a => !a.doubt && a.basis && gone.has(a.basis)).map(({ check }) => ({ ...check, clues: check.clues.filter(c => !gone.has(c)) })).filter(c => c.clues.length);
+  return [...first, ...(await allOf(again, c => askStill(run, c, roster)))].flatMap(a => a.doubt ?? []);
 }
 
 /** 通看一遍，提出别的可能有问题的 */
@@ -390,10 +407,10 @@ export async function crossCheck(run: Run, merged: Merged[], roster: Roster, rep
   // 问过了、他说回头答复的，等他那句答复就行，不用单独问；他那句已经并到别处去了，才接着问
   for (const f of alive) if (replies[f.id] && !all.has(replies[f.id]!)) follow[f.id] ??= "没问清";
   const checks = mustCheck([...all.values()], follow, roster);
-  const [named, spotted] = await both(allOf(checks, c => askStill(run, c, roster)), alive.length > 1 ? askAll(run, alive, roster) : Promise.resolve([]));
+  const [named, spotted] = await both(askEach(run, checks, roster), alive.length > 1 ? askAll(run, alive, roster) : Promise.resolve([]));
   // 没办完的事已经单独问过了，以那次为准
   const claims = spotted.filter(d => d.as === "重复" || !follow[d.fact.id] || !checks.some(c => c.fact === d.fact)).slice(0, MOST_CHECKS);
-  const doubts = [...named.flat(), ...(await allOf(claims, d => confirm(run, d, roster))).flat()];
+  const doubts = [...named, ...(await allOf(claims, d => confirm(run, d, roster))).flat()];
 
   const absorbedBy = new Map<string, string>();
   /** 甲并进乙、乙又并进丙，要一直找到丙 */

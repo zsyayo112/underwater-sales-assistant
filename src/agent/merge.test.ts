@@ -63,6 +63,24 @@ describe("还算不算", () => {
     expect(asked[0]!.user).toMatch(/周工问到了[\s\S]*设备要两台/);
   });
 
+  test("说还在等，凭的是一句自己也过时了的话：拿掉那句，再问一次", async () => {
+    const facts = [fact("给", "清单中午给周工", { time: day(2) }), fact("催", "清单还没收到，要催周工", { time: day(3) }), fact("到", "周工把清单发来了", { time: day(4) })];
+    const find = (user: string, words: string) => Number(new RegExp(`^(\\d+)\\. .*${words}`, "m").exec(user)?.[1]) || null;
+    const { asked, find: now, follow } = await check(facts, { 给: "在等别人", 催: "在等别人" }, { 还算不算: ({ user }) => {
+      const missing = find(user, "还没收到");
+      return missing ? { yes: false, because: missing, reason: "还没收到" } : { yes: true, because: find(user, "发来了"), reason: "他发来了" };
+    } });
+    expect(asked).toHaveLength(3);
+    expect(["给", "催"].map(id => now(id))).toEqual(Array(2).fill(expect.objectContaining({ status: "已过时", replacedBy: "到", reason: "他发来了" })));
+    expect(follow).toEqual({});
+  });
+
+  test("结论里没写是谁说的，也看得出后来是同一个人又说了一句", async () => {
+    const { asked } = await check([fact("甲", "设备要几台还没定", { time: day(3) }), fact("乙", "两台，加长的那种", { time: day(4) }), fact("丙", "午饭去二楼吃", { time: day(4), who: "孔工" })], { 甲: "在等别人" }, YES);
+    expect(asked[0]!.user).toContain("加长的那种");
+    expect(asked[0]!.user).not.toContain("午饭");
+  });
+
   test("通看时提出来的，单独核对过才算；说是一个意思、其实还多说了内容的，不并掉", async () => {
     const other = fact("甲", "周工不打算买");
     const say = (as: string, verdict?: string) => ({ ...spot(1, 2, as), ...(verdict && { 再核对: { why: "", verdict } }) });
