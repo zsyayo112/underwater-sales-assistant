@@ -1,14 +1,14 @@
 {
- "at": "2026-12-26T10:02:55+08:00",
- "headline": "周一五点前把影像页样例发给贺旭。机器价等他回按标准包还是另有配件。",
+ "at": "2026-12-26T10:43:41+08:00",
+ "headline": "周一五点前把样例目录发给贺工。机器价等贺工回配件和标准。",
  "assigned": [],
  "facts": [
   {
-   "id": "f608fc04e74",
+   "id": "fe3fcf825b7",
    "projectId": "bridge",
    "topic": "范围",
    "subject": "先拍哪座桥",
-   "statement": "望桐、南渡两座桥想一起看，贺工问跑一趟多少钱。",
+   "statement": "望桐、南渡两座桥想一起看。",
    "status": "已过时",
    "rule": false,
    "who": "贺旭",
@@ -16,12 +16,12 @@
    "quotes": [
     {
      "materialId": "b-card",
-     "text": "贺工来电，望桐、南渡两座桥想一起看，问跑一趟多少钱。"
+     "text": "望桐、南渡两座桥想一起看"
     }
    ],
    "audience": [],
    "replacedBy": "f2181a1ca85",
-   "reason": "后来袁工当面说先只拍望桐桥，南渡还没列进去",
+   "reason": "后来袁工明确说先只拍望桐桥，南渡桥还没列进去",
    "confirmedByUser": false
   },
   {
@@ -29,7 +29,7 @@
    "projectId": "bridge",
    "topic": "范围",
    "subject": "先拍哪座桥",
-   "statement": "贺旭提议两处一趟一起跑，袁工没同意，说先把望桐桥拍回来看看。",
+   "statement": "贺旭提议两处一趟跑完，袁工没同意，说后面是后面。",
    "status": "已过时",
    "rule": false,
    "who": "贺旭",
@@ -50,7 +50,7 @@
     "许嘉禾"
    ],
    "replacedBy": "f2181a1ca85",
-   "reason": "袁工没同意两处一起跑，说先把望桐桥拍回来看看",
+   "reason": "贺旭提议两处一趟跑完，袁工没同意，说后面是后面",
    "confirmedByUser": false
   },
   {
@@ -58,7 +58,7 @@
    "projectId": "bridge",
    "topic": "范围",
    "subject": "先拍哪座桥",
-   "statement": "先只拍望桐桥，南渡还没列进去，也没跟处里谈。",
+   "statement": "先只拍现在脚底下这座桥，望桐桥；南渡还没列进去，跟处里没谈。",
    "status": "有效",
    "rule": false,
    "who": "袁工",
@@ -84,23 +84,19 @@
    "confirmedByUser": false
   },
   {
-   "id": "f30c320fe74",
+   "id": "f0e0b820b0e",
    "projectId": "bridge",
    "topic": "范围",
    "subject": "出不出检测结论",
-   "statement": "袁工这边是巡查，测什么评什么是另外签的，不出桥梁检测结论，别弄一起。",
+   "statement": "袁工这边是巡查，测什么评什么是另外签的，不出桥梁检测结论，别弄一起；上次就是章盖不下来拖了小半个月。",
    "status": "有效",
    "rule": true,
-   "who": "贺旭",
+   "who": "袁工",
    "time": "2026-12-18T09:46:00+08:00",
    "quotes": [
     {
      "materialId": "b-recording",
-     "text": "用你们这个，是不是就给我们出那个桥梁的，那个检测结论也能有？我们报的时候最好写满一点。"
-    },
-    {
-     "materialId": "b-recording",
-     "text": "不用，你看我这个是巡查，测什么评什么是另外签的。你们那边别弄一起了。"
+     "text": "不用，你看我这个是巡查，测什么评什么是另外签的。你们那边别弄一起了。上次就是这个章盖不下来，拖了小半个月。"
     }
    ],
    "audience": [
@@ -113,34 +109,10 @@
    "confirmedByUser": false
   },
   {
-   "id": "f63b01ff8e2",
-   "projectId": "bridge",
-   "topic": "范围",
-   "subject": "望桐桥巡查影像页",
-   "statement": "照小许填的7号做一页就行。",
-   "status": "有效",
-   "rule": false,
-   "who": "贺旭",
-   "time": "2026-12-18T13:48:00+08:00",
-   "quotes": [
-    {
-     "materialId": "b-chat-hexu",
-     "text": "他填了个7号，你们照这个做一页就行"
-    }
-   ],
-   "audience": [
-    "贺旭",
-    "闫姐"
-   ],
-   "replacedBy": null,
-   "reason": null,
-   "confirmedByUser": false
-  },
-  {
    "id": "f5de3e4072f",
    "projectId": "bridge",
    "topic": "客户要什么",
-   "subject": "照片要能定位",
+   "subject": "照片要能对上位置",
    "statement": "去年拍的有些照片对不上位置，澄浦市桥梁养护中心那边一直在问。",
    "status": "已过时",
    "rule": false,
@@ -157,16 +129,37 @@
     }
    ],
    "audience": [],
-   "replacedBy": "f43c745de6d",
-   "reason": "后来袁工明确要求照片能看出哪一面、上次在哪拍的、两次是否同一位置，光清楚不够。",
+   "replacedBy": "f27a31c7d94",
+   "reason": "后来袁工明确要求照片能看出是哪一面、上次在哪拍的、两次是不是一个位置，光清楚不够。",
    "confirmedByUser": false
   },
   {
-   "id": "f43c745de6d",
+   "id": "f04206018ca",
    "projectId": "bridge",
    "topic": "客户要什么",
-   "subject": "照片要能定位",
-   "statement": "袁工要照片能看出是哪一面、上次在哪拍的、两次是不是同一位置，光清楚不够。",
+   "subject": "以后是否找人拍",
+   "statement": "贺工说以后不一定每次都找人来拍。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-14T10:19:00+08:00",
+   "quotes": [
+    {
+     "materialId": "b-card",
+     "text": "以后不一定每次都找人来拍。"
+    }
+   ],
+   "audience": [],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f27a31c7d94",
+   "projectId": "bridge",
+   "topic": "客户要什么",
+   "subject": "照片要能对上位置",
+   "statement": "袁工要照片能看出是哪一面、上次在哪拍的、两次是不是一个位置，光清楚不够。",
    "status": "有效",
    "rule": false,
    "who": "袁工",
@@ -174,7 +167,7 @@
    "quotes": [
     {
      "materialId": "b-recording",
-     "text": "等一下，不光清楚，上头我怎么知道哪儿？你到时候再给我一百张我还是没办法。我拿去，他们会问这是哪一面，上次是在哪拍的，两次是不是一个位置，你说呢？"
+     "text": "不光清楚，上头我怎么知道哪儿？你到时候再给我一百张我还是没办法。我拿去，他们会问这是哪一面，上次是在哪拍的，两次是不是一个位置，你说呢？"
     }
    ],
    "audience": [
@@ -190,8 +183,8 @@
    "id": "fbf7b4b1911",
    "projectId": "bridge",
    "topic": "客户要什么",
-   "subject": "买不买机器",
-   "statement": "袁工没计划买机器，是按次算；小贺他们要买他们买，袁工这边可以带个人跟着学。",
+   "subject": "买机器",
+   "statement": "袁工没计划买机器，他按次做；小贺他们要买他们买，袁工可以带个人跟着学。",
    "status": "有效",
    "rule": false,
    "who": "袁工",
@@ -209,27 +202,6 @@
    ],
    "replacedBy": null,
    "reason": null,
-   "confirmedByUser": false
-  },
-  {
-   "id": "fced0a6a3d4",
-   "projectId": "bridge",
-   "topic": "客户要什么",
-   "subject": "贺工他们买设备",
-   "statement": "贺工他们是不是想自己买一台设备，还没定。",
-   "status": "已过时",
-   "rule": false,
-   "who": "林可",
-   "time": "2026-12-18T11:58:00+08:00",
-   "quotes": [
-    {
-     "materialId": "b-note",
-     "text": "贺工他们想自己买一台？"
-    }
-   ],
-   "audience": [],
-   "replacedBy": "fac8e45ff2c",
-   "reason": "贺旭来问机器按标准包还是另有配件的价，说明他们确实想买设备，只是配置还没定。",
    "confirmedByUser": false
   },
   {
@@ -254,11 +226,32 @@
    "confirmedByUser": false
   },
   {
+   "id": "fced0a6a3d4",
+   "projectId": "bridge",
+   "topic": "客户要什么",
+   "subject": "贺工他们买设备",
+   "statement": "还不知道贺工他们是不是想自己买一台。",
+   "status": "已过时",
+   "rule": false,
+   "who": "林可",
+   "time": "2026-12-18T11:58:00+08:00",
+   "quotes": [
+    {
+     "materialId": "b-note",
+     "text": "贺工他们想自己买一台？"
+    }
+   ],
+   "audience": [],
+   "replacedBy": "fac8e45ff2c",
+   "reason": "贺旭来问自己用的机器按什么标准报价，说明他们确实想自己买一台。",
+   "confirmedByUser": false
+  },
+  {
    "id": "f89d88bf6e3",
    "projectId": "bridge",
    "topic": "客户要什么",
-   "subject": "照片跳到视频",
-   "statement": "还不知道能不能点照片直接跳到视频的那几秒，这是待问的问题。",
+   "subject": "照片跳视频",
+   "statement": "还不知道能不能点照片直接跳到视频的那几秒。",
    "status": "有效",
    "rule": false,
    "who": "林可",
@@ -277,11 +270,11 @@
    "confirmedByUser": false
   },
   {
-   "id": "fc45b9678d0",
+   "id": "fe17f8fed29",
    "projectId": "bridge",
    "topic": "交付物",
    "subject": "机器价格给谁",
-   "statement": "贺工要一份机器价格，以后不一定每次都找人来拍。",
+   "statement": "贺工要一份机器价格。",
    "status": "有效",
    "rule": false,
    "who": "贺旭",
@@ -289,11 +282,7 @@
    "quotes": [
     {
      "materialId": "b-card",
-     "text": "贺工说机器价格也给他一份，"
-    },
-    {
-     "materialId": "b-card",
-     "text": "以后不一定每次都找人来拍。"
+     "text": "贺工说机器价格也给他一份"
     }
    ],
    "audience": [
@@ -307,10 +296,10 @@
    "id": "f2690f3bab7",
    "projectId": "bridge",
    "topic": "交付物",
-   "subject": "照片登记表内容",
-   "statement": "许嘉禾那边有现成的空表，栏有桥的编号、墩的编号、哪一侧、文件名，还有一栏叫病什么；文件名不能给会过期的链接。",
+   "subject": "照片小表内容",
+   "statement": "照片要配一张小表，栏有桥的编号、墩的编号、哪一侧、文件名，还有一栏叫病什么；文件名不能给会过期的链接。",
    "status": "有效",
-   "rule": false,
+   "rule": true,
    "who": "许嘉禾",
    "time": "2026-12-18T09:46:00+08:00",
    "quotes": [
@@ -333,7 +322,7 @@
    "projectId": "bridge",
    "topic": "交付物",
    "subject": "原始照片要求",
-   "statement": "袁工要拿到原始照片，能找着位置、能取回来，不要去年那种画了圈、点开就那么大的一张。",
+   "statement": "袁工要拿到原始的东西，能找着、能取回来；去年给的是画了圈的，点开就那么大。",
    "status": "有效",
    "rule": false,
    "who": "袁工",
@@ -354,11 +343,37 @@
    "confirmedByUser": false
   },
   {
+   "id": "fdf0c41dc91",
+   "projectId": "bridge",
+   "topic": "交付物",
+   "subject": "样例目录要求",
+   "statement": "先看一页目录：哪一座、哪个墩、什么时间拍的，能按目录点回视频第几分钟几秒；先不提进场。",
+   "status": "有效",
+   "rule": false,
+   "who": "袁工",
+   "time": "2026-12-18T09:46:00+08:00",
+   "quotes": [
+    {
+     "materialId": "b-recording",
+     "text": "就先看一页，哪一座，哪个墩，什么时间拍的，能按你这个目录点回那个视频第几分钟几秒。我现在连去年那盘子都读不了。先不提进场。"
+    }
+   ],
+   "audience": [
+    "贺旭",
+    "袁工",
+    "许嘉禾",
+    "研发"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
    "id": "f20e5f71795",
    "projectId": "bridge",
    "topic": "交付物",
-   "subject": "样例的标注",
-   "statement": "样例用现成别的场景的片子，要打上“样例”两个字，别让人以为已经来干过了。",
+   "subject": "样例标注方式",
+   "statement": "样例用现成别的场景，打上“样例”两个字，别让人以为已经来干过了。",
    "status": "有效",
    "rule": true,
    "who": "林可",
@@ -379,44 +394,19 @@
    "confirmedByUser": false
   },
   {
-   "id": "fdf0c41dc91",
+   "id": "f052ae38324",
    "projectId": "bridge",
    "topic": "交付物",
-   "subject": "先看的一页样例",
-   "statement": "袁工先看一页：哪一座、哪个墩、什么时间拍的，能按目录点回视频第几分钟几秒；先不提进场。",
+   "subject": "照片小表交给谁",
+   "statement": "许嘉禾中午到了把照片小表给贺旭；不是电脑上那个带地址电话的大表，只给小的。",
    "status": "有效",
-   "rule": false,
-   "who": "袁工",
-   "time": "2026-12-18T09:46:00+08:00",
-   "quotes": [
-    {
-     "materialId": "b-recording",
-     "text": "就先看一页，哪一座，哪个墩，什么时间拍的，能按你这个目录点回那个视频第几分钟几秒。我现在连去年那盘子都读不了。先不提进场。"
-    }
-   ],
-   "audience": [
-    "贺旭",
-    "袁工",
-    "许嘉禾"
-   ],
-   "replacedBy": null,
-   "reason": null,
-   "confirmedByUser": false
-  },
-  {
-   "id": "fae984c04f0",
-   "projectId": "bridge",
-   "topic": "交付物",
-   "subject": "照片小表给谁",
-   "statement": "许嘉禾中午到了把照片的小表给贺旭，不是电脑上那个带地址电话的大表。",
-   "status": "有效",
-   "rule": false,
+   "rule": true,
    "who": "许嘉禾",
    "time": "2026-12-18T09:46:00+08:00",
    "quotes": [
     {
      "materialId": "b-recording",
-     "text": "行啊，照片我们那个小表我中午到了给贺旭。不是你电脑上那个大表，大的有地址电话的不给，就那个小的。"
+     "text": "照片我们那个小表我中午到了给贺旭。不是你电脑上那个大表，大的有地址电话的不给，就那个小的。"
     }
    ],
    "audience": [
@@ -433,7 +423,7 @@
    "projectId": "bridge",
    "topic": "交付物",
    "subject": "给贺工的一页",
-   "statement": "周一（12/21）5 点前要给贺工一页，上面要写明是样例。",
+   "statement": "周一（12/21）5 点前给贺工一页，要写明是样例。",
    "status": "有效",
    "rule": true,
    "who": "林可",
@@ -450,11 +440,34 @@
    "confirmedByUser": false
   },
   {
+   "id": "f63b01ff8e2",
+   "projectId": "bridge",
+   "topic": "交付物",
+   "subject": "按索引7号做一页",
+   "statement": "照《望桐桥巡查影像索引.xlsx》里填的7号做一页。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-18T13:48:00+08:00",
+   "quotes": [
+    {
+     "materialId": "b-chat-hexu",
+     "text": "他填了个7号，你们照这个做一页就行"
+    }
+   ],
+   "audience": [
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
    "id": "f383d588025",
    "projectId": "bridge",
    "topic": "价格",
-   "subject": "6万8的报价",
-   "statement": "项目卡上北洄河跨河桥梁水下巡查的预估金额是 6.8 万元。",
+   "subject": "北洄河跨河桥梁水下巡查的预估金额",
+   "statement": "项目卡上北洄河跨河桥梁水下巡查的预估金额是6.8万元。",
    "status": "已过时",
    "rule": false,
    "who": "林可",
@@ -467,20 +480,24 @@
    ],
    "audience": [],
    "replacedBy": "f0380e60621",
-   "reason": "后来林可确认6.8万是按两座算的，且只跑望桐怎么算还没定",
+   "reason": "6.8万元是按两座桥算的，现在先只跑望桐桥，只跑一座怎么算还没定，要问闫姐，这个数不能再用。",
    "confirmedByUser": false
   },
   {
-   "id": "f67aea7c62c",
+   "id": "f37410267c2",
    "projectId": "bridge",
    "topic": "价格",
-   "subject": "6万8的报价",
-   "statement": "两座桥一起巡查的价电话里只说了个大概，差旅还没算。",
+   "subject": "望桐桥的报价",
+   "statement": "贺工问望桐、南渡两座桥一起看跑一趟多少钱；电话里只说了个大概，差旅还没算。",
    "status": "已过时",
    "rule": false,
-   "who": "林可",
+   "who": "贺旭",
    "time": "2026-12-14T10:19:00+08:00",
    "quotes": [
+    {
+     "materialId": "b-card",
+     "text": "问跑一趟多少钱。"
+    },
     {
      "materialId": "b-card",
      "text": "电话里说了个大概，差旅还没算。"
@@ -488,15 +505,15 @@
    ],
    "audience": [],
    "replacedBy": "f0380e60621",
-   "reason": "后来林可确认6.8万是按两座算的，且只跑望桐怎么算还没定",
+   "reason": "后来林可确认6万8是按两座算的，只跑望桐怎么算还没定",
    "confirmedByUser": false
   },
   {
    "id": "f621cce0f5d",
    "projectId": "bridge",
    "topic": "价格",
-   "subject": "6万8的报价",
-   "statement": "贺旭问上次按六万八算的价，林可说那是问两个地方跑一次大概怎么弄，还没让算出差，等会儿车上说。",
+   "subject": "望桐桥的报价",
+   "statement": "贺旭问上次是不是按六万八算的；林可说那是上回问两个地方跑一次大概怎么弄，还没让算出差，等会儿车上说。",
    "status": "已过时",
    "rule": false,
    "who": "贺旭",
@@ -513,15 +530,15 @@
    ],
    "audience": [],
    "replacedBy": "f0380e60621",
-   "reason": "后来林可确认6.8万是按两座算的，且只跑望桐怎么算还没定",
+   "reason": "后来林可确认6万8是按两座算的，只跑望桐怎么算还没定",
    "confirmedByUser": false
   },
   {
    "id": "fc9a6ddc0db",
    "projectId": "bridge",
    "topic": "价格",
-   "subject": "机器价怎么报",
-   "statement": "贺旭要林可另外报一下机器的价。",
+   "subject": "机器报价要另外报",
+   "statement": "贺旭要问机器价，另外报一下。",
    "status": "有效",
    "rule": false,
    "who": "贺旭",
@@ -533,8 +550,7 @@
     }
    ],
    "audience": [
-    "贺旭",
-    "闫姐"
+    "贺旭"
    ],
    "replacedBy": null,
    "reason": null,
@@ -544,7 +560,7 @@
    "id": "f0380e60621",
    "projectId": "bridge",
    "topic": "价格",
-   "subject": "6万8的报价",
+   "subject": "望桐桥的报价",
    "statement": "6 万 8 是按两座算的，只跑望桐怎么算还没定，要问闫姐。",
    "status": "有效",
    "rule": false,
@@ -580,8 +596,30 @@
     }
    ],
    "audience": [
-    "贺旭",
-    "闫姐"
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
+  },
+  {
+   "id": "f65b2a398d8",
+   "projectId": "bridge",
+   "topic": "价格",
+   "subject": "机器价不要放进给袁工的那份",
+   "statement": "机器的价不要放进给袁工的那份里。",
+   "status": "有效",
+   "rule": true,
+   "who": "贺旭",
+   "time": "2026-12-18T13:52:00+08:00",
+   "quotes": [
+    {
+     "materialId": "b-chat-hexu",
+     "text": "别放袁工那份里"
+    }
+   ],
+   "audience": [
+    "贺旭"
    ],
    "replacedBy": null,
    "reason": null,
@@ -591,10 +629,10 @@
    "id": "fac8e45ff2c",
    "projectId": "bridge",
    "topic": "价格",
-   "subject": "机器的价",
-   "statement": "机器的价按上回那套标准包报，还是另有配件，还没定；贺旭要问干活的，晚上回话。",
+   "subject": "机器报价",
+   "statement": "沅砺自己用的机器价是否按上回那套标准包报还没定，贺旭要问干活的，晚上回。",
    "status": "有效",
-   "rule": false,
+   "rule": true,
    "who": "林可",
    "time": "2026-12-18T14:07:00+08:00",
    "quotes": [
@@ -605,18 +643,21 @@
     {
      "materialId": "b-chat-hexu",
      "text": "我问问我们干活的，他们还提了个什么配件，晚上回你"
+    },
+    {
+     "materialId": "b-chat-hexu",
+     "text": "抬头开沅砺"
     }
    ],
    "audience": [
-    "贺旭",
-    "闫姐"
+    "贺旭"
    ],
    "replacedBy": null,
    "reason": null,
    "confirmedByUser": false
   },
   {
-   "id": "fcafa782b07",
+   "id": "fd57bfcf134",
    "projectId": "bridge",
    "topic": "时间",
    "subject": "现场交流时间",
@@ -628,7 +669,7 @@
    "quotes": [
     {
      "materialId": "b-card",
-     "text": "12/14　约了周五上午，贺工带我去找袁工。"
+     "text": "约了周五上午，贺工带我去找袁工。"
     }
    ],
    "audience": [],
@@ -640,8 +681,8 @@
    "id": "fb1f7a8f00d",
    "projectId": "bridge",
    "topic": "时间",
-   "subject": "周二机器能不能到",
-   "statement": "贺旭问周二（12/22）机器能不能过来拍，林可说周二之前能先给看个样子，机器进场还没拿到。",
+   "subject": "机器进场时间",
+   "statement": "贺旭问下周二（12/22）机器能不能过来拍；林可说周二之前能先给看个样子，机器进场还没拿到。",
    "status": "有效",
    "rule": false,
    "who": "贺旭",
@@ -653,7 +694,7 @@
     },
     {
      "materialId": "b-recording",
-     "text": "啊？我说周二之前能给您看个样子。机器过来要……那个进场的我都还没拿到。"
+     "text": "我说周二之前能给您看个样子。机器过来要……那个进场的我都还没拿到。"
     }
    ],
    "audience": [
@@ -669,8 +710,8 @@
    "id": "fdd690dc1cb",
    "projectId": "bridge",
    "topic": "时间",
-   "subject": "样例什么时候发",
-   "statement": "袁工希望周一（12/21）发给他，周二（12/22）带去例会；林可说周一五点前传给贺工，由贺工转给袁工。",
+   "subject": "样例目录的期限",
+   "statement": "袁工要最好周一（12/21）发他，周二（12/22）带去例会；林可答应周一（12/21）五点前传给贺工，由贺工转袁工。",
    "status": "有效",
    "rule": false,
    "who": "袁工",
@@ -686,8 +727,8 @@
     }
    ],
    "audience": [
-    "贺旭",
     "袁工",
+    "贺旭",
     "许嘉禾"
    ],
    "replacedBy": null,
@@ -698,8 +739,8 @@
    "id": "fa420d2a766",
    "projectId": "bridge",
    "topic": "资料",
-   "subject": "S2 彩页寄没寄",
-   "statement": "S2 的彩页之前已经寄过了。",
+   "subject": "S2彩页寄给谁",
+   "statement": "S2的彩页之前已经寄给贺工了。",
    "status": "有效",
    "rule": false,
    "who": "林可",
@@ -716,11 +757,11 @@
    "confirmedByUser": false
   },
   {
-   "id": "fdf198c751f",
+   "id": "fa5073ed883",
    "projectId": "bridge",
    "topic": "资料",
-   "subject": "看哪一页的图",
-   "statement": "看第 17 页的图，不是 17 号墩。",
+   "subject": "桥的图纸看哪页",
+   "statement": "看群文件里“最终确认版二”的第17页；许嘉禾手上那张还是旧的，他们昨天换过。",
    "status": "有效",
    "rule": false,
    "who": "许嘉禾",
@@ -728,36 +769,7 @@
    "quotes": [
     {
      "materialId": "b-recording",
-     "text": "十七，十七。"
-    },
-    {
-     "materialId": "b-recording",
-     "text": "十七页，页码！"
-    }
-   ],
-   "audience": [
-    "贺旭",
-    "袁工",
-    "许嘉禾"
-   ],
-   "replacedBy": null,
-   "reason": null,
-   "confirmedByUser": false
-  },
-  {
-   "id": "fa6f304d143",
-   "projectId": "bridge",
-   "topic": "资料",
-   "subject": "用哪版图",
-   "statement": "许嘉禾手上那张图还是老的，昨天换过，群文件里叫“最终确认版二”的是新图。",
-   "status": "有效",
-   "rule": false,
-   "who": "许嘉禾",
-   "time": "2026-12-18T09:46:00+08:00",
-   "quotes": [
-    {
-     "materialId": "b-recording",
-     "text": "哎这张咋还是老的，他们昨天换给我。我发过群文件的，叫那个，最终确认版二。"
+     "text": "十七页，页码！等下。哎这张咋还是老的，他们昨天换给我。我发过群文件的，叫那个，最终确认版二。"
     }
    ],
    "audience": [
@@ -789,15 +801,42 @@
     "贺旭"
    ],
    "replacedBy": "fdf2a110b98",
-   "reason": "后来贺旭发来了《望桐桥巡查影像索引.xlsx》，说明小表已收到。",
+   "reason": "贺旭已经把许工的小表发来了，就是《望桐桥巡查影像索引.xlsx》，不用再催贺工了。",
+   "confirmedByUser": false
+  },
+  {
+   "id": "f04177e053a",
+   "projectId": "bridge",
+   "topic": "资料",
+   "subject": "索引表里哪些字段空着",
+   "statement": "望桐桥巡查影像索引.xlsx 里已列到望桐桥 P07 桥墩，朝向、拍摄时间、原始文件名、视频时间点、现场备注都还空着。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-18T13:46:00+08:00",
+   "quotes": [
+    {
+     "materialId": "b-sheet",
+     "text": "桥名,桥墩编号,朝向,拍摄时间,原始文件名,视频时间点,现场备注"
+    },
+    {
+     "materialId": "b-sheet",
+     "text": "望桐桥,P07,,,,,"
+    }
+   ],
+   "audience": [
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
    "confirmedByUser": false
   },
   {
    "id": "fdf2a110b98",
    "projectId": "bridge",
    "topic": "资料",
-   "subject": "许工的小表收到没",
-   "statement": "已收到贺旭发来的《望桐桥巡查影像索引.xlsx》，是小许刚发给他的。",
+   "subject": "望桐桥巡查影像索引怎么填",
+   "statement": "贺旭发来《望桐桥巡查影像索引.xlsx》，是小许刚发给他的，内容节选里填了7号。",
    "status": "有效",
    "rule": false,
    "who": "贺旭",
@@ -809,36 +848,11 @@
     },
     {
      "materialId": "b-chat-hexu",
-     "text": "小许刚发我的。"
+     "text": "小许刚发我的。他填了个7号，你们照这个做一页就行"
     }
    ],
    "audience": [
     "贺旭"
-   ],
-   "replacedBy": null,
-   "reason": null,
-   "confirmedByUser": false
-  },
-  {
-   "id": "fb308483fc5",
-   "projectId": "bridge",
-   "topic": "人员",
-   "subject": "许嘉禾加微信",
-   "statement": "许嘉禾加了林可微信，名字是禾苗的禾。",
-   "status": "有效",
-   "rule": false,
-   "who": "许嘉禾",
-   "time": "2026-12-18T09:46:00+08:00",
-   "quotes": [
-    {
-     "materialId": "b-recording",
-     "text": "加你了，我是许嘉禾，后面那个字是禾苗的禾啊。"
-    }
-   ],
-   "audience": [
-    "贺旭",
-    "袁工",
-    "许嘉禾"
    ],
    "replacedBy": null,
    "reason": null,
@@ -873,7 +887,7 @@
    "id": "fcacec0c011",
    "projectId": "bridge",
    "topic": "不能做",
-   "subject": "影像页放不放公司名",
+   "subject": "公司名放不放",
    "statement": "这一页先不要放公司名，贺旭要拿去给袁工看。",
    "status": "有效",
    "rule": true,
@@ -891,82 +905,37 @@
    "replacedBy": null,
    "reason": null,
    "confirmedByUser": false
+  },
+  {
+   "id": "ff75412b1c6",
+   "projectId": "bridge",
+   "topic": "其他",
+   "subject": "配件",
+   "statement": "贺旭那边干活的还提了一个配件，具体是什么还没说，贺旭晚上回。",
+   "status": "有效",
+   "rule": false,
+   "who": "贺旭",
+   "time": "2026-12-18T14:09:00+08:00",
+   "quotes": [
+    {
+     "materialId": "b-chat-hexu",
+     "text": "他们还提了个什么配件，晚上回你"
+    }
+   ],
+   "audience": [
+    "贺旭"
+   ],
+   "replacedBy": null,
+   "reason": null,
+   "confirmedByUser": false
   }
  ],
  "todos": [
   {
-   "id": "t3ea3de8383",
+   "id": "tc15af51eaf",
    "projectId": "bridge",
-   "key": "机器价格|等回复|贺旭",
-   "title": "等贺旭回机器按标准包还是另有配件",
-   "to": "贺旭",
-   "due": null,
-   "dueText": null,
-   "state": "在等",
-   "waitingFor": "贺旭",
-   "after": [],
-   "missing": null,
-   "why": "他问干活的去了，晚上回话",
-   "factIds": [
-    "fac8e45ff2c"
-   ],
-   "draftId": null,
-   "removed": false,
-   "editedByUser": false
-  },
-  {
-   "id": "ta6607878ec",
-   "projectId": "bridge",
-   "key": "机器价格|询问|闫姐",
-   "title": "问闫姐机器价怎么报",
-   "to": "闫姐",
-   "due": null,
-   "dueText": null,
-   "state": "在等",
-   "waitingFor": "贺旭",
-   "after": [
-    "机器价格|等回复|贺旭"
-   ],
-   "missing": null,
-   "why": "贺旭要单独报机器价，抬头开沅砺",
-   "factIds": [
-    "fc9a6ddc0db",
-    "fec57c0bf5f",
-    "fac8e45ff2c"
-   ],
-   "draftId": null,
-   "removed": false,
-   "editedByUser": false
-  },
-  {
-   "id": "t58b9ea92d0",
-   "projectId": "bridge",
-   "key": "机器价格|报价|贺旭",
-   "title": "把机器价单独发给贺旭",
-   "to": "贺旭",
-   "due": null,
-   "dueText": null,
-   "state": "在等",
-   "waitingFor": "闫姐",
-   "after": [
-    "机器价格|等回复|贺旭",
-    "机器价格|询问|闫姐"
-   ],
-   "missing": null,
-   "why": "抬头开沅砺，不要放进给袁工那份",
-   "factIds": [
-    "fec57c0bf5f",
-    "fc9a6ddc0db"
-   ],
-   "draftId": null,
-   "removed": false,
-   "editedByUser": false
-  },
-  {
-   "id": "tf557ece685",
-   "projectId": "bridge",
-   "key": "望桐桥巡查影像页|发送|贺旭",
-   "title": "发影像页样例给贺旭",
+   "key": "样例目录|发送|贺旭",
+   "title": "发样例目录给贺工",
    "to": "贺旭",
    "due": "2026-12-21T17:00:00+08:00",
    "dueText": null,
@@ -974,41 +943,70 @@
    "waitingFor": null,
    "after": [],
    "missing": null,
-   "why": "贺旭转给袁工，周二带去例会",
+   "why": "袁工要周一发他，周二带去例会；贺工转交",
    "factIds": [
     "feaa8d5c76a",
-    "fdd690dc1cb"
+    "fdd690dc1cb",
+    "fdf0c41dc91",
+    "f63b01ff8e2",
+    "f04177e053a",
+    "fdf2a110b98"
    ],
-   "draftId": "d1cc02bb308",
+   "draftId": "dc96cf5cdfc",
    "removed": false,
    "editedByUser": false
   },
   {
-   "id": "t663115df1c",
+   "id": "t3ea3de8383",
    "projectId": "bridge",
-   "key": "照片跳转视频|询问|研发",
-   "title": "问研发照片能否跳转视频",
-   "to": "研发",
+   "key": "机器价格|等回复|贺旭",
+   "title": "等贺工回配件和机器价标准",
+   "to": "贺旭",
    "due": null,
    "dueText": null,
-   "state": "要做",
-   "waitingFor": null,
+   "state": "在等",
+   "waitingFor": "贺旭",
    "after": [],
    "missing": null,
-   "why": "袁工要能按目录点回视频第几秒",
+   "why": "配件具体是什么、是否按上回标准包报，他晚上回",
    "factIds": [
-    "f89d88bf6e3",
-    "fdf0c41dc91"
+    "ff75412b1c6",
+    "fac8e45ff2c"
    ],
-   "draftId": "d86e3c2eddc",
+   "draftId": null,
    "removed": false,
    "editedByUser": false
   },
   {
-   "id": "t3073e26fc7",
+   "id": "t8d7675e9ea",
    "projectId": "bridge",
-   "key": "只跑望桐桥的报价|询问|闫姐",
-   "title": "问闫姐只跑望桐怎么算",
+   "key": "机器价格|发送|贺旭",
+   "title": "发机器价格给贺工",
+   "to": "贺旭",
+   "due": null,
+   "dueText": "贺工回复后",
+   "state": "在等",
+   "waitingFor": "贺旭",
+   "after": [
+    "机器价格|等回复|贺旭"
+   ],
+   "missing": null,
+   "why": "抬头开沅砺，单独发，不放进给袁工那份",
+   "factIds": [
+    "fec57c0bf5f",
+    "fe17f8fed29",
+    "fc9a6ddc0db",
+    "f65b2a398d8"
+   ],
+   "draftId": null,
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t8726d67e35",
+   "projectId": "bridge",
+   "key": "望桐桥报价|询问|闫姐",
+   "title": "问闫姐只跑望桐桥怎么算",
    "to": "闫姐",
    "due": null,
    "dueText": null,
@@ -1018,34 +1016,59 @@
    "missing": null,
    "why": "6万8是按两座算的，不能直接用",
    "factIds": [
-    "f0380e60621"
+    "f0380e60621",
+    "f383d588025",
+    "f37410267c2",
+    "f621cce0f5d"
    ],
-   "draftId": "d87a2f1af48",
+   "draftId": "d97dbef2e2e",
+   "removed": false,
+   "editedByUser": false
+  },
+  {
+   "id": "t723ecdff76",
+   "projectId": "bridge",
+   "key": "照片跳视频|询问|研发",
+   "title": "问研发照片能否跳视频",
+   "to": "研发",
+   "due": null,
+   "dueText": null,
+   "state": "要做",
+   "waitingFor": null,
+   "after": [],
+   "missing": null,
+   "why": "客户要能按目录点回视频第几分钟几秒",
+   "factIds": [
+    "f89d88bf6e3",
+    "fdf0c41dc91"
+   ],
+   "draftId": "d84f172b21f",
    "removed": false,
    "editedByUser": false
   }
  ],
  "drafts": [
   {
-   "id": "d1cc02bb308",
+   "id": "dc96cf5cdfc",
    "projectId": "bridge",
    "to": "贺旭",
    "via": null,
    "kind": "消息",
-   "title": "望桐桥巡查影像页",
-   "body": "贺工，望桐桥巡查影像页的样例发你了，照小许填的7号做的，桥名望桐桥、桥墩P07，其余格子还空着。这页是样例，用的现成别的场景的片子，麻烦转给袁工。",
+   "title": "样例目录",
+   "body": "贺工，样例目录发你了，照《望桐桥巡查影像索引》做的，桥名望桐桥、桥墩编号P07，朝向、拍摄时间、原始文件名、视频时间点、现场备注这几栏还空着。麻烦转给袁工。",
    "sheet": null,
    "factIds": [
+    "f04177e053a",
     "fdd690dc1cb",
-    "f63b01ff8e2",
-    "fdf2a110b98",
-    "fcacec0c011",
     "fdf0c41dc91",
-    "f20e5f71795"
+    "fdf2a110b98",
+    "f63b01ff8e2",
+    "f20e5f71795",
+    "fcacec0c011"
    ],
    "leftOut": [
     {
-     "what": "6万8的报价",
+     "what": "北洄河跨河桥梁水下巡查的预估金额",
      "why": "已经不算数"
     }
    ],
@@ -1054,7 +1077,7 @@
    "editedByUser": false
   },
   {
-   "id": "d909f080937",
+   "id": "dbff7fef0b5",
    "projectId": "bridge",
    "to": "袁工",
    "via": "贺旭",
@@ -1063,7 +1086,7 @@
    "body": "",
    "sheet": {
     "heading": "望桐桥巡查影像索引（样例）",
-    "notice": "样例：影像取自别的场景，不是望桐桥实拍",
+    "notice": "样例：照片取自别的场景，不是望桐桥实拍",
     "columns": [
      "桥名",
      "桥墩编号",
@@ -1088,35 +1111,37 @@
    "factIds": [
     "fdd690dc1cb",
     "fdf0c41dc91",
+    "f2690f3bab7",
     "f20e5f71795",
-    "fdf198c751f"
+    "f2181a1ca85"
    ],
    "leftOut": [
     {
      "what": "机器价抬头开沅砺",
-     "why": "只能告诉贺旭、闫姐"
+     "why": "只能告诉贺旭"
     },
     {
-     "what": "6万8的报价",
+     "what": "北洄河跨河桥梁水下巡查的预估金额",
      "why": "已经不算数"
     }
    ],
    "status": "可以用",
    "problems": [],
    "editedByUser": false,
-   "sendWith": "d1cc02bb308"
+   "sendWith": "dc96cf5cdfc"
   },
   {
-   "id": "d86e3c2eddc",
+   "id": "d97dbef2e2e",
    "projectId": "bridge",
-   "to": "研发",
+   "to": "闫姐",
    "via": null,
    "kind": "消息",
-   "title": "照片跳转视频",
-   "body": "你好，想请教一下：客户提了个要求，问照片能不能直接跳转到视频里的某几秒。现在还不清楚技术上能不能做到，麻烦帮忙看看。",
+   "title": "望桐桥报价",
+   "body": "闫姐，望桐桥的报价想跟你对一下。之前那个 6 万 8 是按两座桥算的，现在先只跑望桐桥这一座，南渡还没列进去。只跑望桐桥的话，该怎么算？",
    "sheet": null,
    "factIds": [
-    "f89d88bf6e3"
+    "f0380e60621",
+    "f2181a1ca85"
    ],
    "leftOut": [],
    "status": "可以用",
@@ -1124,17 +1149,17 @@
    "editedByUser": false
   },
   {
-   "id": "d87a2f1af48",
+   "id": "d84f172b21f",
    "projectId": "bridge",
-   "to": "闫姐",
+   "to": "研发",
    "via": null,
    "kind": "消息",
-   "title": "只跑望桐桥的报价",
-   "body": "闫姐，6万8是按两座桥算的，现在先只跑望桐桥，南渡还没列进去。只跑望桐的话怎么算？",
+   "title": "照片跳视频",
+   "body": "你好，客户这边提了个要求：照片能不能直接跳到视频对应的那几秒？就是点一张照片，直接跳到视频里对应的位置。现在还不知道能不能做到，想问问研发这边。",
    "sheet": null,
    "factIds": [
-    "f0380e60621",
-    "f2181a1ca85"
+    "fdf0c41dc91",
+    "f89d88bf6e3"
    ],
    "leftOut": [],
    "status": "可以用",
@@ -1170,11 +1195,11 @@
     },
     {
      "materialId": "b-recording",
-     "text": "箱子是贺工他们的。"
+     "text": "箱子是贺工他们的"
     },
     {
      "materialId": "b-recording",
-     "text": "照片我们那个小表我中午到了给贺旭。"
+     "text": "照片我们那个小表我中午到了给贺旭"
     },
     {
      "materialId": "b-note",
@@ -1221,7 +1246,7 @@
     "小许"
    ],
    "org": null,
-   "role": null,
+   "role": "许嘉禾",
    "projectIds": [
     "bridge"
    ],
@@ -1232,7 +1257,7 @@
     },
     {
      "materialId": "b-recording",
-     "text": "加你了，我是许嘉禾，后面那个字是禾苗的禾啊。"
+     "text": "我是许嘉禾，后面那个字是禾苗的禾啊"
     },
     {
      "materialId": "b-note",
@@ -1250,14 +1275,14 @@
    "name": "邱主任",
    "aliases": [],
    "org": null,
-   "role": null,
+   "role": "等林可回话",
    "projectIds": [
     "bridge"
    ],
    "quotes": [
     {
      "materialId": "b-recording",
-     "text": "邱主任那边等你回呢。"
+     "text": "邱主任那边等你回呢"
     }
    ],
    "sure": true
